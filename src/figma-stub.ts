@@ -12,6 +12,33 @@
 let idc = 0
 const nid = (p: string) => `${p}_${++idc}`
 
+// Font-load tracking — models real Figma's rule that a text node's font must be loaded
+// (figma.loadFontAsync) before `characters` can be written, AND that a freshly INSTANTIATED
+// (cloned) text node needs its font (re)loaded AFTER instantiation before it can be edited.
+// Reset per createFigmaStub(). Makes the harness reproduce the real-Figma bug where an instance
+// text override is silently dropped when the renderer edits the text without reloading the font.
+let fontTick = 0
+const loadedFontAt = new Map<string, number>()
+function fontKey(fn: any): string {
+	return fn && typeof fn === "object" ? `${fn.family}|${fn.style}` : "?"
+}
+function defineCharacters(node: any): void {
+	Object.defineProperty(node, "characters", {
+		configurable: true,
+		enumerable: true,
+		get() {
+			return this._characters || ""
+		},
+		set(v: any) {
+			const at = loadedFontAt.get(fontKey(this.fontName))
+			// Must be loaded; for a clone (instance), loaded AFTER the clone was created.
+			const ready = at !== undefined && (!this._cloneTick || at > this._cloneTick)
+			if (!ready) throw new Error(`Cannot write to node: font "${fontKey(this.fontName)}" is not loaded`)
+			this._characters = String(v)
+		},
+	})
+}
+
 const SCALAR_KEYS = [
 	"name",
 	"layoutMode",
@@ -122,12 +149,19 @@ function makeNode(type: string): any {
 
 function deepClone(src: any): any {
 	const c = makeNode(src.type)
-	for (const k of SCALAR_KEYS) if (src[k] !== undefined) c[k] = src[k]
+	for (const k of SCALAR_KEYS) if (k !== "characters" && src[k] !== undefined) c[k] = src[k]
 	c.fills = JSON.parse(JSON.stringify(src.fills || []))
 	c.strokes = JSON.parse(JSON.stringify(src.strokes || []))
 	c.effects = JSON.parse(JSON.stringify(src.effects || []))
 	c.boundVariables = JSON.parse(JSON.stringify(src.boundVariables || {}))
 	if (src.fontName) c.fontName = src.fontName
+	// A cloned (instance) text node carries the master's text but must have its font (re)loaded
+	// AFTER instantiation before it can be edited — mirrors the real-Figma instance-text rule.
+	if (src.type === "TEXT") {
+		c._characters = src._characters || ""
+		c._cloneTick = fontTick
+		defineCharacters(c)
+	}
 	for (const ch of src.children || []) c.appendChild(deepClone(ch))
 	return c
 }
@@ -145,10 +179,11 @@ function makeComponent(): any {
 
 function makeText(): any {
 	const t = makeNode("TEXT")
-	t.characters = ""
+	t._characters = ""
 	t.fontName = { family: "Inter", style: "Regular" }
 	t.fontSize = 14
 	t.textAutoResize = "NONE"
+	defineCharacters(t)
 	return t
 }
 
@@ -206,6 +241,8 @@ function makeVariables(created: Created): any {
 }
 
 export function createFigmaStub(): any {
+	fontTick = 0
+	loadedFontAt.clear()
 	const created: Created = { collections: [], variables: [], textStyles: [], effectStyles: [] }
 	const root: any = {
 		type: "DOCUMENT",
@@ -288,7 +325,9 @@ export function createFigmaStub(): any {
 			return es
 		},
 		variables: makeVariables(created),
-		async loadFontAsync(_f: any) {},
+		async loadFontAsync(f: any) {
+			loadedFontAt.set(fontKey(f), ++fontTick)
+		},
 		async loadAllPagesAsync() {},
 		showUI() {},
 		ui: { onmessage: null, postMessage() {} },

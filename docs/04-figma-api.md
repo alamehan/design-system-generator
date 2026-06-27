@@ -30,7 +30,7 @@ function af(name, dir /* "HORIZONTAL"|"VERTICAL" */) {
   return f;
 }
 ```
-**4. Text:** buat dgn `textAutoResize="WIDTH_AND_HEIGHT"`, set `characters` SETELAH `await figma.loadFontAsync(textNode.fontName)`, jangan hard-resize text node.
+**4. Text:** buat dgn `textAutoResize="WIDTH_AND_HEIGHT"`, set `characters` SETELAH `await figma.loadFontAsync(textNode.fontName)`, jangan hard-resize text node. **Termasuk override teks pada INSTANCE** — `makeInstance` WAJIB `await figma.loadFontAsync(t.fontName)` sebelum set `characters`; kalau tidak, Figma asli menolak diam-diam & instance tetap pakai teks default master (bug ketemu di P5; stub kini menegakkan ini, harness reproduksi & jaga).
 **5.** Semua mutasi lewat helper aman → rule 1–4 otomatis dipatuhi (renderer tak boleh sentuh node langsung).
 
 ## 4.2 Variables / styles / binding (the cascade)

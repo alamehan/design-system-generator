@@ -2,11 +2,11 @@
 
 > **Kalau cuma membangun satu hal duluan, bangun ini.** Ini antidot untuk seluruh pola gagal DSG.
 
-## Status: ✅ terimplementasi (P0) + token (P1) + binding (P2)
+## Status: ✅ P0 struktural + P1 token + P2 binding + P2.2/P3 layout & paint + P4 pages + P5 multi-page
 - Stub: `src/figma-stub.ts` — fake Figma API in-memory. `figma._created` merekam semua collection,
   variable, dan style yang dibuat token pass → bisa diintrospeksi harness.
 - Harness: `test/harness.ts` — jalankan pipeline penuh tanpa Figma lalu assert.
-- Assertion token P1: `test/assert-tokens.ts`. Assertion binding P2: `test/assert-bindings.ts`.
+- Assertions: token `assert-tokens.ts` · binding `assert-bindings.ts` · variant-set `assert-variant-layout.ts` · layout `assert-component-layout.ts` · paint `assert-paints.ts` · pages `assert-pages.ts`.
 - Jalankan: `npm test` (atau `npm test -- path/ke/file.json`).
 
 ## Ide
@@ -42,11 +42,23 @@ variant set  → >1 varian = COMPONENT_SET dgn jumlah child == jumlah varian
 tiap varian  → minimal 1 binding terverifikasi (tak ada komponen "semua lepas")
 ```
 
+## Assertion pages P4 (`test/assert-pages.ts`)
+`buildPages` menyimpan root tiap page ke registry `PAGES` → harness walk pohon nyata (bukan cuma hitungan).
+Per page: non-empty · tiap node `instance` author berpasangan **1:1 (urutan dokumen)** dgn node INSTANCE
+ter-render · tiap instance resolve ke **varian benar** (`mainComponent` == varian prop-match; prop
+tak-match di-flag) · **override teks benar-benar diterapkan**. Selain itu `checkRawPaints` kini juga
+mengunjungi pages (no raw paint di komponen **dan** page).
+
 ## Terbukti bukan asal-hijau
 - **Uji negatif schema (P0):** color dangling → ❌, instance → ❌, text style → ❌.
 - **Uji negatif level-kode (P1):** alias semantic dimatikan → ❌; nama mode dirusak → ❌.
 - **Uji negatif level-kode (P2):** binding fill/stroke dimatikan → ❌ "not bound"; combine variant-set
   dimatikan → ❌ "expected COMPONENT_SET". Tiap kali kode di-restore & hijau lagi.
+- **Uji negatif level-kode (P4):** instance abaikan prop + skip override → 7 error (3 wrong-variant + 4
+  override-not-applied); raw fill di page root → "raw fill not bound" (paint hygiene mencakup pages).
+  Restore → hijau.
+- **Uji negatif level-kode (P5):** loop page di-`break` (1 page) → 3 error (page hilang + tagged page
+  hilang + count salah); reuse page dimatikan → re-run "duplicated pages 4→6". Restore → hijau.
 - **Deterministik:** output identik antar run (md5 sama).
 
 ## Pembagian peran
@@ -68,3 +80,11 @@ Fix dua sisi:
 2. **Stub** (`figma-stub.ts`): node baru menempel ke `currentPage`; `combineAsVariants` melempar error yang
    sama persis bila ada node yang page-nya ≠ parent. Plus `runAll` memanggil `loadAllPagesAsync()` (dynamic-page).
 Bukti: dgn stub setia + kode belum di-fix → harness ❌ reproduksi error; setelah fix → ✅ PASS, deterministik.
+
+## Fidelity stub: font wajib loaded sebelum tulis `characters` (fix override instance, P5)
+Gejala di Figma: instance tetap nampilin teks default master ("Button"/"Status"), override diam-diam gagal.
+Root cause: Golden Rule #4 — `makeInstance` tulis `characters` tanpa `loadFontAsync` dulu (`makeStyledText`
+sudah benar). Stub lama tak menegakkan → harness lolos padahal Figma gagal. Fix dua sisi: (1) stub menegakkan
+"font wajib loaded; text hasil clone/instance wajib reload font setelah instansiasi" → harness reproduksi
+8 error "override not applied" (Sample + Showcase); (2) `makeInstance` `await loadFontAsync(t.fontName)`
+sebelum set `characters` → hijau. Red sebelum fix, green sesudah, deterministik.

@@ -29,3 +29,8 @@ export type MasterEntry = {
 	variants: Array<{ props: Record<string, string>; component: any }>
 }
 export const MASTERS = new Map<string, MasterEntry>()
+
+// Rendered page roots, keyed by page name. Populated by buildPages so the headless
+// harness can introspect the actual rendered tree (instances, overrides) — not just counts.
+export type PageEntry = { node: any }
+export const PAGES = new Map<string, PageEntry>()

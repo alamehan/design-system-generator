@@ -9,7 +9,7 @@
 //
 // Both return string[] of failures (empty = green).
 
-import { MASTERS } from "../src/registry"
+import { MASTERS, PAGES } from "../src/registry"
 
 function rgbToHex(c: any): string {
 	if (!c) return "?"
@@ -42,6 +42,8 @@ export function checkRawPaints(_schema: any): string[] {
 	}
 
 	for (const [name, m] of MASTERS) visit(m.node, name)
+	// Pages are rendered nodes too: instances + their containing frames must be paint-clean.
+	for (const [name, p] of PAGES) visit(p.node, "page " + name)
 	return errors
 }
 

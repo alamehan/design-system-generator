@@ -188,6 +188,25 @@
           { "kind": "instance", "component": "StatusChip", "props": { "type": "Error" }, "overrides": { "text": "Failed" } }
         ]
       }
+    },
+    {
+      "name": "Showcase",
+      "node": {
+        "kind": "frame", "dir": "col", "width": 360,
+        "pad": ["space/lg", "space/lg"], "gap": ["space/lg", 12],
+        "fill": ["color/surface-soft", "#F9FAFB"],
+        "children": [
+          { "kind": "text", "value": "Showcase", "style": "body-md/bold", "color": "color/text-head" },
+          { "kind": "frame", "dir": "row", "gap": ["space/sm", 8], "children": [
+            { "kind": "instance", "component": "Button", "props": { "type": "Filled" }, "overrides": { "text": "Save" } },
+            { "kind": "instance", "component": "Button", "props": { "type": "Tonal" }, "overrides": { "text": "Cancel" } }
+          ] },
+          { "kind": "frame", "dir": "row", "gap": ["space/sm", 8], "children": [
+            { "kind": "instance", "component": "StatusChip", "props": { "type": "Success" }, "overrides": { "text": "Done" } },
+            { "kind": "instance", "component": "StatusChip", "props": { "type": "Default" }, "overrides": { "text": "Idle" } }
+          ] }
+        ]
+      }
     }
   ]
 }

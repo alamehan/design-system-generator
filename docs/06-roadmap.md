@@ -4,9 +4,11 @@
 > Figma. Jangan mulai fase berikutnya sebelum dua-duanya. Update tabel ini tiap ada progress.
 
 ## Status sekarang
-- **Tahap aktif:** **P2** — komponen Button sebagai variant set, semua prop ter-bind.
-- **Internal:** 2705 harness hijau & stabil (deterministik 300d7; bug runtime `combineAsVariants` same-page sudah ditangkap harness & diperbaiki).
-- **Next action:** **tes manual P2 oleh user** (lihat §Cara tes manual P2). Lolos → lanjut P3.
+- **Tahap aktif:** **P5** — `buildPages` multi-page (semua page) + idempotent, terverifikasi headless.
+- **Internal:** P0–P5 harness hijau & stabil. Deterministik: `code.js` md5 `0B93ACBAA8A1F666E448F96C4477BBB4` (2 build identik); output harness md5 `016222fd31ce885295c6855066731bba` (3 run identik). Summary: `tokens(colors=43, numbers=7, text=1, effects=1) | components=2 | variants=6 | bindings=59 | pages=2, instances=8`.
+- **P3 & P4: ✅ LOLOS tes manual user (27 Jun 2026).**
+- **Next action:** **tes manual P5 oleh user** (lihat §Cara tes manual P5). Lolos → lanjut P6 (real data E-Systems + komponen real).
+- **⚠️ Known issue (fase berikut):** token/styles **belum idempotent** — `buildTokens` selalu `createVariableCollection` baru tiap Run → re-run di file Figma yang sama bisa menduplikasi koleksi/variable. Pages SUDAH idempotent. Perlu sweep "reuse/clear by name" sebelum production-ready.
 
 ## Tracker fase
 | Fase | Deliverable | Harness | Tes manual user | Status |
@@ -14,10 +16,10 @@
 | **DOC** | Repo konteks rapi + README navigasi + memory page | n/a | n/a | ✅ Done |
 | **P0** | esbuild skeleton (UI "hello") + headless harness vs toy JSON | ✅ | ✅ | ✅ Done |
 | **P1** | `buildTokens`: variable collections + styles (Light/Dark + Standard/Compact), semantic = alias ke primitive | ✅ | ✅ | ✅ Done |
-| **P2** | Komponen **Button** = SpecNode **variant set** (Filled + Outline); semua fill/stroke/size/text **BOUND** ke variable | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
-| **P3** | `buildComponents`: generalize ke semua komponen di JSON | ✅¹ | ⬜ | ⬜ Todo |
-| **P4** | 1 page dgn node `instance` menempatkan Button; instance + overrides jalan | ✅¹ | ⬜ | ⬜ Todo |
-| **P5** | `buildPages`: semua page | ✅¹ | ⬜ | ⬜ Todo |
+| **P2** | Komponen **Button** = SpecNode **variant set** (Filled + Outline); semua fill/stroke/size/text **BOUND** ke variable | ✅ | ✅ | ✅ Done |
+| **P3** | `buildComponents`: generalize ke semua komponen di JSON (+ sweep P3.1–P3.3) | ✅ | ✅ | ✅ Done |
+| **P4** | 1 page dgn node `instance` (penempatan + override) — **terverifikasi** (`assert-pages`) | ✅ | ✅ | ✅ Done |
+| **P5** | `buildPages`: semua page (multi-page) + idempotent (re-run reuse) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
 | **P6** | **Real data**: konversi E-Systems → schema; author ~5 komponen real (Button, Input, Chip, Card, Toast) | ⬜ | ⬜ | ⬜ Todo |
 | **P7** | Chaos generator: pelanggaran terhitung + manifest "expected findings" | ⬜ | ⬜ | ⬜ Todo |
 | **P8** | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ | ⬜ | ⬜ Todo |
@@ -29,7 +31,7 @@
 Dua lapis. Lapis A wajib (mata di Figma), Lapis B opsional (developer).
 
 **Lapis A — eyeball komponen Button di Figma:**
-1. Unzip repo → Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json`.
+1. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json`.
 2. Jalankan plugin → klik **Run generator**.
 3. Buka page **DSG · Components**. **Lolos jika:**
    - Ada **satu variant set bernama `Button`** dengan **2 varian**: `type=Filled` dan `type=Outline`
@@ -61,7 +63,7 @@ Lolos jika typecheck OK & harness `✅ PASS` (lihat baris `variants=2 | bindings
 **Harness (`test/assert-variant-layout.ts`):** menegakkan tiap variant set wajib punya auto-layout + itemSpacing>0 + padding + stroke dashed. Fault-injection: matikan fix → 5 temuan (`variant set has no auto-layout` dst), restore → hijau. Deterministik (md5 identik 3×).
 
 ### Cara tes ulang manual P2 (setelah fix P2.2)
-1. Unduh `dsg-repo.zip` terbaru dari memory page → extract (timpa lama).
+1. Build `code.js`: `npm install` lalu `npm run build`.
 2. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json` → **Run generator**.
 3. Buka page **DSG · Components**. **Lolos jika:**
    - Varian **tidak lagi menumpuk** — `type=Filled` dan `type=Outline` tampil **berjajar ke bawah** dengan jarak antar varian.
@@ -78,7 +80,7 @@ Lolos jika typecheck OK & harness `✅ PASS` (lihat baris `variants=2 | bindings
 **Harness:** `test/assert-component-layout.ts` menegakkan (a) jumlah master == jumlah komponen, (b) tiap komponen punya master, (c) tak ada dua master di posisi sama (no overlap). `assert-bindings` + `assert-variant-layout` otomatis ikut mengecek semua komponen. Fault-injection: matikan `layoutMastersOnPage` → `Button & Badge overlap at (0,0)` dst; restore → hijau. Deterministik (md5 3×). Summary: `components=3 | variants=4 | bindings=39`.
 
 ### Cara tes manual P3
-1. Unduh `dsg-repo.zip` terbaru dari memory page → extract (timpa lama).
+1. Build `code.js`: `npm install` lalu `npm run build`.
 2. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json` → **Run generator**.
 3. Buka page **DSG · Components**. **Lolos jika:**
    - Ada **3 master berjajar ke bawah tanpa menumpuk**: `Button` (variant set ungu putus-putus berisi Filled+Outline), `Badge` (pill biru kecil bertulis “New”), `Card` (kartu 240px: judul + garis pemisah + body text).
@@ -141,17 +143,65 @@ Fault-injection lolos: (a) border dihapus → 8 error (missing/dashed/color/weig
 - **Scope benar →** saat bind sebuah number: di slot **Stroke weight** hanya muncul `stroke/*`; di **Corner radius** hanya `radius/*`; di **Gap/Size** muncul `space/*`.
 - **Selebihnya** sama dengan tes P3.2 (Button vs StatusChip beda, Light/Dark, instance di page Sample).
 
+## P4 — pages dari node `instance` (penempatan + override), terverifikasi headless
+**Tujuan:** pass `buildPages` jadi first-class & terbukti — tiap node `instance` di page menempatkan **master yang benar (varian yang prop-nya match)** dan **override-nya benar-benar diterapkan**, bukan sekadar "terhitung resolved". Sebelumnya harness cuma menghitung `instancesResolved`/`unresolved`; tak ada yang membuktikan instance memilih varian yang benar atau override-nya nyata — celah persis "pages composed from components" yang dijual proyek ini.
+
+**Yang ditambah:**
+- **`PAGES` registry** (`src/registry.ts`) — `buildPages` kini menyimpan root tiap page ter-render (mirip `MASTERS`) supaya harness bisa mengintrospeksi pohon nyata, bukan cuma hitungan. (Dulu root dibuang → tak terverifikasi.)
+- **`test/assert-pages.ts` (`checkPages`)** menegakkan per page: (a) root ada & non-empty; (b) jumlah node `instance` author == jumlah node **INSTANCE** ter-render, dipasangkan **1:1 urutan dokumen** (instance = leaf, tak menelusur ke dalamnya); (c) tiap instance resolve ke **varian yang benar** (`mainComponent` identik dgn varian yang prop-nya match; prop yang tak cocok varian mana pun di-flag — footgun authoring); (d) **override teks benar-benar diterapkan** ke text node instance.
+- **`checkRawPaints` diperluas ke pages** (`test/assert-paints.ts`): invariant "no raw paint anywhere" dulu cuma mengunjungi `MASTERS` (karena bug raw-paint P3.1 pertama muncul di komponen) → kini juga mengunjungi `PAGES`. Pelajaran: kalau nulis "no X **anywhere**", assertion-nya harus benar-benar mencakup semuanya.
+- **Renderer (`specnode.ts`) tak diubah** — logika `makeInstance` (resolve varian via `propsMatch`, set `mainComponent`, terapkan `overrides.text`) sudah benar. P4 murni verifikasi + plumbing. (Echo dosa #2 DSG lama: kode benar tapi tak terbukti → P4 menutupnya untuk pages.)
+
+**Harness:** wired sebagai cek #11 di `test/harness.ts`. Fault-injection lolos: (a) `makeInstance` diubah abaikan prop (selalu varian 0) + skip override → **7 error** (3 `resolved to the wrong variant` + 4 `text override not applied`); (b) suntik raw fill `#FF0000` di page root → **1 error** `raw fill #FF0000 not bound` (membuktikan kunjungan paint ke pages — sebelum P4 ini lolos diam-diam). Restore → hijau. Deterministik (md5 di §Status). Summary: `components=2 [Button, StatusChip] | variants=6 | bindings=59 | pages=1, instances=4`.
+
+### Cara tes manual P4 (sekalian eyeball P3 di page Components)
+1. Build `code.js`: `npm install` lalu `npm run build`.
+2. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json` → **Run generator**.
+3. Buka page **DSG · Sample**. **Lolos jika:**
+   - Ada **4 instance** tersusun ke bawah: **Button Filled** “Get started”, **Button Outlined** “Learn more”, **StatusChip Success** “Active”, **StatusChip Error** “Failed”.
+   - Tiap instance adalah **INSTANCE asli** (ikon wajik/diamond ungu di layer panel), bukan frame biasa — artinya benar-benar nempel ke master di page Components.
+   - **Override teks** kelihatan: teksnya “Get started/Learn more/Active/Failed”, bukan teks default “Button/Status”.
+   - **Varian benar:** Filled = isi biru solid + teks putih; Outlined = fill putih (Light)/gelap (Dark) + border & teks biru; Success = pill hijau; Error = pill merah.
+4. **Cascade hidup:** buka **DSG · Components**, ubah master (mis. ganti mode Light↔Dark / Standard↔Compact) → instance di **DSG · Sample** ikut berubah (karena instance, bukan salinan mati).
+5. **(P3 sekalian)** di **DSG · Components** pastikan **Button** (set Filled/Outlined/Tonal, border ungu putus-putus terikat variable) & **StatusChip** (Default/Success/Error, pill) tampil berjajar tanpa menumpuk; semua prop ber-token = ikon variable.
+
+> Kalau ada instance yang jadi frame kosong/“missing”, teks override tak muncul, atau varian salah (mis. minta Outlined dapat Filled), catat detailnya — itu yang kuperbaiki sebelum P5.
+
+## P5 — `buildPages` multi-page (semua page) + idempotent
+**Tujuan:** `buildPages` terbukti menangani **N page** (bukan cuma 1), tiap page jadi page Figma sendiri tanpa tabrakan, dan **re-run tak menduplikasi page** (user klik Run berulang).
+
+**Yang ditambah:**
+- `examples/toy.json` kini punya **2 page**: **Sample** (col 4 instance) + **Showcase** (nested: header text + 2 row berisi Button Filled/Tonal & StatusChip Success/Default) — membuktikan multi-page + instance nested + varian Tonal/Default ikut ke-cover. Total `pages=2, instances=8`.
+- Harness cek **#12**: tiap schema page → page Figma bertag sendiri (`DSG · <name>`), jumlah = 1 (Components) + N. Cek **#13**: re-run `buildPages` **reuse** page by tag+name (jumlah page tak bertambah). `assert-pages` (P4) otomatis ikut memverifikasi page ke-2.
+
+**Harness:** fault-injection lolos: (a) loop page di-`break` (cuma page pertama) → 3 error (`Showcase produced no rendered root` + tagged page hilang + count salah); (b) `createTaggedPage` reuse dimatikan → re-run `4 -> 6` (page terduplikasi). Restore → hijau. Deterministik: `code.js` md5 `0B93ACBA…`, output harness md5 `016222fd…`.
+
+> **⚠️ Catatan (out of P5 scope, untuk fase berikut):** pages idempotent, tapi **token/styles belum** — `buildTokens` selalu bikin koleksi/variable baru tiap Run. Re-run di file Figma yang sama → koleksi `1. Primitives` dst bisa dobel. Perlu sweep "reuse/clear by name" (sekelas idempotent-pages) sebelum production.
+
+> **🐛 Fix (ketemu di tes manual P5): override teks instance.** Instance tetap nampilin teks default master ("Button"/"Status"), override gagal diam-diam di Figma asli — Golden Rule #4: `makeInstance` set `characters` tanpa `loadFontAsync`. Two-sided fix: stub kini menegakkan rule #4 (harness reproduksi 8 error, Sample+Showcase) + `makeInstance` kini `loadFontAsync(t.fontName)` sebelum set. Hijau. (Bug sejak P4; baru ketahuan P5.)
+
+### Cara tes manual P5
+1. Build `code.js`: `npm install` lalu `npm run build`.
+2. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json` → **Run generator**.
+3. **Lolos jika** ada **2 page** hasil generate: **DSG · Sample** (4 instance: Button Filled/Outlined + StatusChip Success/Error) **dan** **DSG · Showcase** (judul "Showcase" + baris Button "Save"/"Cancel" + baris StatusChip "Done"/"Idle"). Kedua page muncul di daftar pages, masing-masing berisi konten benar (bukan kosong / bukan ketuker).
+4. **Idempotent:** klik **Run generator lagi** → **jumlah page TIDAK bertambah** (tetap DSG · Components + DSG · Sample + DSG · Showcase; tidak muncul "DSG · Sample (2)").
+5. Instance tetap nyata (wajik ungu), override teks tampil, varian benar; ganti mode Light/Dark + Standard/Compact → ikut berubah.
+
+> Kalau ada page hilang, ketuker, kosong, atau **dobel saat re-run**, catat — kuperbaiki sebelum P6.
+
 ## Arsip tes manual yang sudah lolos
 - **P0** — import → Run → notif + ringkasan + page Components/Sample. ✅ 27 Jun 2026.
 - **P1** — Local variables: 3 koleksi, mode Light/Dark + Standard/Compact, semantic = alias. ✅ 27 Jun 2026.
 - **P2** — Button variant set rapi (auto-layout, border putus-putus), semua prop bound. ✅ 27 Jun 2026.
+- **P3** — semua komponen ter-build (Button set + StatusChip), border variant-set terikat, Compact nyata, scope benar. ✅ 27 Jun 2026.
+- **P4** — page DSG · Sample: 4 instance resolve ke varian benar + override teks diterapkan; cascade hidup. ✅ 27 Jun 2026.
 
 ## Cara kerja tiap fase (alur deliver)
 1. AI tulis kode + harness untuk fase itu, **validasi internal berulang** sampai harness hijau & stabil.
 2. AI deliver: file siap-import + **instruksi tes manual yang ringkas & jelas**.
 3. User tes manual di Figma (minimum effort).
 4. Lolos → tandai Done, lanjut fase berikutnya. Gagal → AI perbaiki, ulangi.
-5. ZIP repo + memory page Notion di-refresh tiap akhir fase (anti sandbox-reset).
+5. `DSG — Memory & Plan.md` + `docs/06-roadmap.md` di-update tiap akhir fase.
 
 ## Prinsip eksekusi
 - **Minimum effort untuk user, maximum quality untuk hasil.** Praktis, efisien, efektif.

@@ -7,6 +7,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { installStub } from "../src/figma-stub"
 import { loadSchema, runAll } from "../src/pipeline"
+import { buildPages } from "../src/passes/pages"
 import { MASTERS, REG } from "../src/registry"
 import { collectTokenRefs } from "../src/schema"
 import { checkTokens } from "./assert-tokens"
@@ -14,6 +15,7 @@ import { checkBindings } from "./assert-bindings"
 import { checkVariantSetLayout } from "./assert-variant-layout"
 import { checkComponentLayout } from "./assert-component-layout"
 import { checkRawPaints, checkFillRoles } from "./assert-paints"
+import { checkPages } from "./assert-pages"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -89,9 +91,32 @@ async function main() {
 		// 9. P3 — all components built + masters laid out on the page without overlap
 		for (const e of checkComponentLayout(schema)) errors.push(e)
 
-		// 10. P3.1 — no raw/unbound paints anywhere; backgrounds use bg/surface tokens (not fg)
+		// 10. P3.1 — no raw/unbound paints anywhere (components + pages); bg uses surface tokens
 		for (const e of checkRawPaints(schema)) errors.push(e)
 		for (const e of checkFillRoles(schema)) errors.push(e)
+
+		// 11. P4 — pages render real trees; each instance resolves to the correct master
+		//     variant and its overrides actually take effect (not just counted as resolved)
+		for (const e of checkPages(schema)) errors.push(e)
+
+		// 12. P5 — every schema page materializes as its OWN distinct tagged Figma page
+		//     ("DSG · Components" + one "DSG · <name>" per page). Proves buildPages handles N pages.
+		const isTagged = (p: any) => typeof p?.getPluginData === "function" && p.getPluginData("dsg") === "1"
+		const taggedNames = figma.root.children.filter(isTagged).map((p: any) => p.name)
+		for (const pg of schema.pages || [])
+			if (!taggedNames.includes("DSG · " + pg.name))
+				errors.push(`page ${pg.name}: no tagged Figma page "DSG · ${pg.name}" was created`)
+		const expectedTagged = 1 + (schema.pages || []).length
+		if (taggedNames.length !== expectedTagged)
+			errors.push(`tagged pages = ${taggedNames.length}, expected ${expectedTagged} (1 Components + ${(schema.pages || []).length} page(s))`)
+
+		// 13. P5 — idempotent pages: re-running buildPages REUSES pages by tag+name, never
+		//     duplicates them (the user clicks Run repeatedly). Re-run, expect the same page count.
+		const pagesBefore = figma.root.children.length
+		await buildPages(schema)
+		const pagesAfter = figma.root.children.length
+		if (pagesAfter !== pagesBefore)
+			errors.push(`buildPages re-run duplicated pages: ${pagesBefore} -> ${pagesAfter} (must reuse tagged pages)`)
 	}
 
 	const summary = report

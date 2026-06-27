@@ -162,7 +162,16 @@ async function makeInstance(node: any): Promise<any> {
 	try { inst.name = node.component } catch {}
 	if (node.overrides && node.overrides.text != null) {
 		const t = firstText(inst)
-		if (t) try { t.characters = String(node.overrides.text) } catch {}
+		if (t) {
+			// Golden Rule #4 (docs/04-figma-api): a text node's font must be loaded before its
+			// `characters` can be written. A freshly created instance's text needs its font
+			// (re)loaded before editing — without this, real Figma silently rejects the edit and
+			// the instance keeps the master's default text. Mirror makeStyledText here.
+			try {
+				if (t.fontName && typeof t.fontName === "object") await figma.loadFontAsync(t.fontName)
+			} catch {}
+			try { t.characters = String(node.overrides.text) } catch {}
+		}
 	}
 	instanceLog.resolved++
 	return inst
