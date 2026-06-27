@@ -1,0 +1,116 @@
+// Headless verification harness — the antidote to the old DSG failure modes.
+// Installs the fake Figma API, runs the full pipeline against a toy schema, then
+// asserts correctness WITHOUT a real Figma runtime. Run with: npm run test
+
+import fs from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
+import { installStub } from "../src/figma-stub"
+import { loadSchema, runAll } from "../src/pipeline"
+import { MASTERS, REG } from "../src/registry"
+import { collectTokenRefs } from "../src/schema"
+import { checkTokens } from "./assert-tokens"
+import { checkBindings } from "./assert-bindings"
+import { checkVariantSetLayout } from "./assert-variant-layout"
+import { checkComponentLayout } from "./assert-component-layout"
+import { checkRawPaints, checkFillRoles } from "./assert-paints"
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+function countDescendants(node: any): number {
+	let n = 0
+	for (const ch of node?.children || []) n += 1 + countDescendants(ch)
+	return n
+}
+
+async function main() {
+	const figma = installStub()
+	const file = process.argv[2] || path.join(__dirname, "../examples/toy.json")
+	const raw = JSON.parse(fs.readFileSync(file, "utf8"))
+
+	const errors: string[] = []
+	let schema: any
+	try {
+		schema = loadSchema(raw)
+	} catch (e: any) {
+		errors.push("schema invalid: " + String((e && e.message) || e))
+	}
+
+	let report: any
+	if (schema) {
+		try {
+			report = await runAll(schema)
+		} catch (e: any) {
+			errors.push("a pass threw: " + String((e && e.stack) || e))
+		}
+	}
+
+	let boundCount = 0
+	if (schema && report) {
+		const refs = collectTokenRefs(schema)
+		// 1. every referenced token resolves in REG (no unbound refs)
+		for (const r of refs.colors) if (!REG.colors.has(r)) errors.push("unbound color token: " + r)
+		for (const r of refs.numbers) if (!REG.numbers.has(r)) errors.push("unbound number token: " + r)
+		for (const r of refs.textStyles)
+			if (!REG.textStyles.has(r)) errors.push("missing text style: " + r)
+		for (const r of refs.effects)
+			if (!REG.effectStyles.has(r)) errors.push("missing effect style: " + r)
+
+		// 2. every component produced a node with > 0 descendants (no empty components)
+		for (const [name, m] of MASTERS) {
+			if (countDescendants(m.node) <= 0) errors.push("empty component: " + name)
+		}
+
+		// 3. every page instance resolved to a real master
+		if (report.pages.unresolved.length)
+			errors.push("unresolved instances: " + report.pages.unresolved.join(", "))
+
+		// 4. counts: components in == masters out
+		if (report.components.built !== (schema.components || []).length)
+			errors.push(
+				`component count mismatch: in=${(schema.components || []).length} out=${report.components.built}`,
+			)
+
+		// 5. variables actually bound on the toy (color/brand should bind onto the button fill)
+		if (REG.colors.get("color/brand") && !REG.colors.get("color/brand")!.variable)
+			errors.push("color/brand did not bind to a variable")
+
+		// 6. P1 — token collections, modes, aliases, per-mode values, scopes
+		for (const e of checkTokens(schema, figma)) errors.push(e)
+
+		// 7. P2 — component binding completeness (spec ↔ rendered master, variant sets)
+		const b = checkBindings(schema)
+		boundCount = b.bound
+		for (const e of b.errors) errors.push(e)
+
+		// 8. P2.2 — variant sets are auto-laid-out (no stacking) with a dashed border
+		for (const e of checkVariantSetLayout(schema)) errors.push(e)
+
+		// 9. P3 — all components built + masters laid out on the page without overlap
+		for (const e of checkComponentLayout(schema)) errors.push(e)
+
+		// 10. P3.1 — no raw/unbound paints anywhere; backgrounds use bg/surface tokens (not fg)
+		for (const e of checkRawPaints(schema)) errors.push(e)
+		for (const e of checkFillRoles(schema)) errors.push(e)
+	}
+
+	const summary = report
+		? `tokens(colors=${report.tokens.colors}, numbers=${report.tokens.numbers}, text=${report.tokens.textStyles}, effects=${report.tokens.effectStyles}) | collections=${figma._created.collections.length} | components=${report.components.built} [${report.components.names.join(", ")}] | variants=${[...MASTERS.values()].reduce((n, m) => n + m.variants.length, 0)} | bindings=${boundCount} | pages=${report.pages.built}, instances=${report.pages.instancesResolved}`
+		: "(pipeline did not complete)"
+
+	console.log("\n── DSG headless harness ──")
+	console.log("input:   " + path.relative(process.cwd(), file))
+	console.log("summary: " + summary)
+
+	if (errors.length) {
+		console.error("\n❌ FAIL (" + errors.length + ")")
+		for (const e of errors) console.error("  • " + e)
+		process.exit(1)
+	}
+	console.log("\n✅ PASS — all assertions green\n")
+}
+
+main().catch((e) => {
+	console.error("harness crashed:", e)
+	process.exit(1)
+})

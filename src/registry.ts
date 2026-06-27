@@ -1,0 +1,31 @@
+// Shared in-memory registries, rebuilt on every run.
+// REG maps token names -> { value/hex, variable } so the renderer can bind nodes
+// to real Figma variables (with a literal fallback when the variable is missing).
+
+export type ColorEntry = { hex: string; variable: any | null }
+export type NumEntry = { value: number; variable: any | null }
+export type TypoSpec = { family: string; weight: number; size: number; line: number }
+
+export const REG = {
+	colors: new Map<string, ColorEntry>(),
+	numbers: new Map<string, NumEntry>(),
+	textStyles: new Map<string, string>(), // token name -> Figma style id
+	effectStyles: new Map<string, string>(),
+	reset() {
+		this.colors.clear()
+		this.numbers.clear()
+		this.textStyles.clear()
+		this.effectStyles.clear()
+	},
+}
+
+// Font families + typography specs resolved from the schema meta/tokens.
+export const CFG: { sans: string; mono: string } = { sans: "Inter", mono: "Roboto Mono" }
+export const TYPO = new Map<string, TypoSpec>()
+
+// Built component masters, keyed by component name.
+export type MasterEntry = {
+	node: any // ComponentNode or ComponentSetNode
+	variants: Array<{ props: Record<string, string>; component: any }>
+}
+export const MASTERS = new Map<string, MasterEntry>()

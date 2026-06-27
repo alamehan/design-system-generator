@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "name": "E-Systems",
+    "fonts": { "sans": "Fustat", "mono": "DM Mono" },
+    "themeModes": ["Light", "Dark"],
+    "densityModes": ["Standard", "Compact"]
+  },
+  "tokens": {
+    "primitives": {
+      "color": {
+        "blue/50": "#EFF6FF",
+        "blue/300": "#93C5FD",
+        "blue/500": "#3B82F6",
+        "blue/700": "#1D4ED8",
+        "blue/900": "#1E3A8A",
+        "gray/50": "#F9FAFB",
+        "gray/100": "#F3F4F6",
+        "gray/300": "#D1D5DB",
+        "gray/400": "#9CA3AF",
+        "gray/600": "#4B5563",
+        "gray/700": "#374151",
+        "gray/800": "#1F2937",
+        "gray/900": "#111827",
+        "gray/950": "#030712",
+        "green/100": "#DCFCE7",
+        "green/400": "#4ADE80",
+        "green/500": "#22C55E",
+        "green/700": "#15803D",
+        "green/950": "#052E16",
+        "red/100": "#FEE2E2",
+        "red/400": "#F87171",
+        "red/500": "#EF4444",
+        "red/700": "#B91C1C",
+        "red/950": "#450A0A",
+        "violet/300": "#C4B5FD",
+        "violet/500": "#8B5CF6",
+        "white": "#FFFFFF"
+      },
+      "number": {
+        "stroke/thin": 1,
+        "stroke/regular": 2,
+        "radius/md": 6,
+        "radius/full": 9999
+      }
+    },
+    "semantic": {
+      "color/brand":               { "Light": "blue/500",  "Dark": "blue/300" },
+      "color/brand-strong":        { "Light": "blue/700",  "Dark": "blue/500" },
+      "color/text-head":           { "Light": "gray/800",  "Dark": "gray/100" },
+      "color/text-body":           { "Light": "gray/600",  "Dark": "gray/400" },
+      "color/pure-white":          { "Light": "white",     "Dark": "gray/900" },
+      "color/surface-soft":        { "Light": "gray/50",   "Dark": "gray/950" },
+      "color/surface-strong":      { "Light": "gray/100",  "Dark": "gray/800" },
+      "color/border-strong":       { "Light": "gray/300",  "Dark": "gray/700" },
+      "color/button-tonal":        { "Light": "blue/50",   "Dark": "blue/900" },
+      "color/success":             { "Light": "green/500", "Dark": "green/400" },
+      "color/success-strong":      { "Light": "green/700", "Dark": "green/500" },
+      "color/success-surface-soft":{ "Light": "green/100", "Dark": "green/950" },
+      "color/error":               { "Light": "red/500",   "Dark": "red/400" },
+      "color/error-strong":        { "Light": "red/700",   "Dark": "red/500" },
+      "color/error-surface-soft":  { "Light": "red/100",   "Dark": "red/950" },
+      "color/component-set-border":{ "Light": "violet/500","Dark": "violet/300" }
+    },
+    "dimensions": {
+      "space/xxs": { "Standard": 4,  "Compact": 2 },
+      "space/sm":  { "Standard": 8,  "Compact": 6 },
+      "space/lg":  { "Standard": 12, "Compact": 8 }
+    },
+    "typography": {
+      "body-md/bold": { "family": "sans", "weight": 700, "size": 14, "line": 20 }
+    },
+    "effects": {
+      "shadow/sm": [{ "type": "DROP_SHADOW", "x": 0, "y": 1, "blur": 2, "color": "#0000000d" }]
+    }
+  },
+  "components": [
+    {
+      "name": "Button",
+      "section": "Atoms",
+      "props": { "type": ["Filled", "Outlined", "Tonal"] },
+      "variants": [
+        {
+          "props": { "type": "Filled" },
+          "node": {
+            "kind": "frame", "dir": "row", "width": "hug",
+            "align": ["CENTER", "CENTER"],
+            "pad": ["space/sm", "space/lg"],
+            "gap": ["space/sm", 8],
+            "radius": ["radius/md", 6],
+            "fill": ["color/brand", "#3B82F6"],
+            "children": [
+              { "kind": "text", "value": "Button", "style": "body-md/bold", "color": "color/pure-white" }
+            ]
+          }
+        },
+        {
+          "props": { "type": "Outlined" },
+          "node": {
+            "kind": "frame", "dir": "row", "width": "hug",
+            "align": ["CENTER", "CENTER"],
+            "pad": ["space/sm", "space/lg"],
+            "gap": ["space/sm", 8],
+            "radius": ["radius/md", 6],
+            "fill": ["color/pure-white", "#FFFFFF"],
+            "stroke": ["color/brand", "stroke/thin", "#3B82F6", 1],
+            "children": [
+              { "kind": "text", "value": "Button", "style": "body-md/bold", "color": "color/brand" }
+            ]
+          }
+        },
+        {
+          "props": { "type": "Tonal" },
+          "node": {
+            "kind": "frame", "dir": "row", "width": "hug",
+            "align": ["CENTER", "CENTER"],
+            "pad": ["space/sm", "space/lg"],
+            "gap": ["space/sm", 8],
+            "radius": ["radius/md", 6],
+            "fill": ["color/button-tonal", "#EFF6FF"],
+            "children": [
+              { "kind": "text", "value": "Button", "style": "body-md/bold", "color": "color/brand" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "StatusChip",
+      "section": "Atoms",
+      "props": { "type": ["Default", "Success", "Error"] },
+      "variants": [
+        {
+          "props": { "type": "Default" },
+          "node": {
+            "kind": "frame", "dir": "row", "width": "hug",
+            "align": ["CENTER", "CENTER"],
+            "pad": ["space/xxs", "space/lg"],
+            "radius": ["radius/full", 9999],
+            "fill": ["color/surface-strong", "#F3F4F6"],
+            "stroke": ["color/border-strong", "stroke/thin", "#D1D5DB", 1],
+            "children": [
+              { "kind": "text", "value": "Status", "style": "body-md/bold", "color": "color/text-head" }
+            ]
+          }
+        },
+        {
+          "props": { "type": "Success" },
+          "node": {
+            "kind": "frame", "dir": "row", "width": "hug",
+            "align": ["CENTER", "CENTER"],
+            "pad": ["space/xxs", "space/lg"],
+            "radius": ["radius/full", 9999],
+            "fill": ["color/success-surface-soft", "#DCFCE7"],
+            "stroke": ["color/success", "stroke/thin", "#22C55E", 1],
+            "children": [
+              { "kind": "text", "value": "Status", "style": "body-md/bold", "color": "color/success-strong" }
+            ]
+          }
+        },
+        {
+          "props": { "type": "Error" },
+          "node": {
+            "kind": "frame", "dir": "row", "width": "hug",
+            "align": ["CENTER", "CENTER"],
+            "pad": ["space/xxs", "space/lg"],
+            "radius": ["radius/full", 9999],
+            "fill": ["color/error-surface-soft", "#FEE2E2"],
+            "stroke": ["color/error", "stroke/thin", "#EF4444", 1],
+            "children": [
+              { "kind": "text", "value": "Status", "style": "body-md/bold", "color": "color/error-strong" }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "Sample",
+      "node": {
+        "kind": "frame", "dir": "col", "width": 360,
+        "pad": ["space/lg", "space/lg"], "gap": ["space/lg", 12],
+        "fill": ["color/surface-soft", "#F9FAFB"],
+        "children": [
+          { "kind": "instance", "component": "Button", "props": { "type": "Filled" }, "overrides": { "text": "Get started" } },
+          { "kind": "instance", "component": "Button", "props": { "type": "Outlined" }, "overrides": { "text": "Learn more" } },
+          { "kind": "instance", "component": "StatusChip", "props": { "type": "Success" }, "overrides": { "text": "Active" } },
+          { "kind": "instance", "component": "StatusChip", "props": { "type": "Error" }, "overrides": { "text": "Failed" } }
+        ]
+      }
+    }
+  ]
+}

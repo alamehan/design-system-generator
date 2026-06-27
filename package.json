@@ -1,0 +1,20 @@
+{
+	"name": "dsg",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Design System → Figma: one JSON document rendered into Figma tokens, components, and pages.",
+	"scripts": {
+		"build": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js",
+		"watch": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js --watch",
+		"typecheck": "tsc --noEmit",
+		"test": "tsx test/harness.ts",
+		"check": "npm run typecheck && npm run test && npm run build"
+	},
+	"devDependencies": {
+		"@types/node": "^20.0.0",
+		"esbuild": "^0.25.0",
+		"tsx": "^4.19.0",
+		"typescript": "^5.4.0"
+	}
+}

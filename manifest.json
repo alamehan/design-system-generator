@@ -1,0 +1,11 @@
+{
+	"name": "DSG — Design System → Figma",
+	"id": "dsg-design-system-to-figma",
+	"api": "1.0.0",
+	"main": "code.js",
+	"ui": "ui.html",
+	"editorType": ["figma"],
+	"networkAccess": {
+		"allowedDomains": ["none"]
+	}
+}
