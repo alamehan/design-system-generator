@@ -9,7 +9,8 @@
 		"watch": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js --watch",
 		"typecheck": "tsc --noEmit",
 		"test": "tsx test/harness.ts",
-		"check": "npm run typecheck && npm run test && npm run build"
+		"test:toy": "tsx test/harness.ts examples/toy.json",
+		"check": "npm run typecheck && npm run test && npm run test:toy && npm run build"
 	},
 	"devDependencies": {
 		"@types/node": "^20.0.0",

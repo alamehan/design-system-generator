@@ -28,7 +28,7 @@ dsg/
 │  └─ 06-roadmap.md          · rencana berfase P0–P8 + tracker status
 ├─ src/                      ← kode plugin (lihat §Peta kode)
 ├─ test/                     · harness.ts + assert-*.ts (verifikasi headless)
-├─ examples/toy.json         · design system minimal untuk P0–P5
+├─ examples/                 · e-systems.json (real, P6) + toy.json (smoke minimal)
 └─ reference/                ← DSG lama: BACA, jangan di-extend (tambang referensi)
 ```
 
@@ -61,7 +61,8 @@ npm run check      # typecheck + headless harness + build code.js  (gate utama)
 Script lain:
 | Perintah | Fungsi |
 |---|---|
-| `npm test` | jalankan headless harness vs `examples/toy.json` (cepat, tanpa Figma) |
+| `npm test` | headless harness vs `examples/e-systems.json` (produk nyata, tanpa Figma) |
+| `npm run test:toy` | harness vs `examples/toy.json` (smoke minimal) |
 | `npm run build` | bundle `src/main.ts` → `code.js` (yang di-load Figma) |
 | `npm run typecheck` | `tsc --noEmit` sebagai lint gate |
 | `npm test -- path/ke/lain.json` | jalankan harness atas file JSON lain |
@@ -74,7 +75,7 @@ Figma desktop → **Plugins → Development → Import plugin from manifest…**
 ---
 
 ## 🪜 Status
-**Fase aktif: P5 — `buildPages` multi-page (semua page) + idempotent, terverifikasi headless.** P3 & P4 ✅ lolos tes manual (27 Jun 2026).
+**Fase aktif: P6 — real data E-Systems + 5 komponen real (Button/Input/Chip/Card/Toast), terverifikasi headless.** P3/P4/P5 ✅ lolos tes manual.
 - ✅ P0 (skeleton + harness), P1 (tokens), P2 (Button variant set + fix P2.1/P2.2) — **Done** (lolos tes manual).
 - ✅ P3 harness hijau & stabil: `buildComponents` kini menangani **N komponen** sekaligus (toy = Button set + Badge single + Card nested), `components=3 | variants=4 | bindings=39`. Tiap komponen + binding-nya diverifikasi.
 - 🛠️ **Fix page-level (sekelas P2.2, tapi di page):** banyak master dulu **menumpuk di (0,0)** karena PAGE bukan kontainer auto-layout. Fix: `layoutMastersOnPage()` menata tiap master ke kolom ber-jarak. Harness menegakkannya (`test/assert-component-layout.ts`).
@@ -83,6 +84,7 @@ Figma desktop → **Plugins → Development → Import plugin from manifest…**
 - 🛠️ **Sweep P3.3 (dari tes manual user):** (1) **border putus-putus variant set dikembalikan tapi terikat variable** — color → `color/component-set-border` (violet asli e-systems, Light↔Dark), weight → `stroke/regular`; tak ada lagi `#9747FF` mentah. (2) **Mode Compact kini nyata berefek** — `space/*` Compact diberi nilai lebih kecil dari Standard (xxs 4→2, sm 8→6, lg 12→8, pakai step skala spacing asli). (3) **Scope variable diperketat per-prefix** — `stroke/*`→STROKE_FLOAT, `radius/*`→CORNER_RADIUS, `space/*`→GAP+WIDTH_HEIGHT. Guard baru: `assert-variant-layout` wajibkan border dashed + color & weight bound; `assert-tokens` wajibkan ≥1 dimension beda antar density + scope number benar. `tokens(colors=43, numbers=7) | components=2 | variants=6 | bindings=59`.
 - ✅ **P4 — pages pass jadi first-class & terverifikasi.** `buildPages` kini menyimpan root tiap page yang ter-render ke registry baru **`PAGES`** sehingga harness bisa mengintrospeksi pohon nyata (bukan cuma hitungan). Harness baru `test/assert-pages.ts` (`checkPages`) menegakkan per page: (a) root ada & non-empty; (b) tiap node `instance` yang di-author **berpasangan 1:1** (urutan dokumen) dengan node **INSTANCE** ter-render; (c) tiap instance resolve ke **varian master yang BENAR** (`mainComponent` == varian yang prop-nya match; prop yang tak match varian mana pun di-flag); (d) **override teks benar-benar diterapkan** ke text node instance (bukan sekadar terhitung "resolved"). `checkRawPaints` diperluas: "no raw paint" kini mencakup **pages**, bukan cuma komponen. Renderer **tak butuh perubahan** — logika instance/override sudah benar; yang kurang murni verifikasi (echo dosa #2 DSG lama: kode benar tapi tak terbukti). Fault-injection lolos: (a) abaikan prop + skip override → 7 error (3 wrong-variant + 4 override-not-applied); (b) suntik raw fill di page root → 1 error (raw page paint ketangkap). Restore → hijau. Deterministik: code.js md5 `09DC828A…` (2 build identik), output harness md5 `1f226d08…` (3 run identik). Summary tetap `components=2 | variants=6 | bindings=59 | pages=1, instances=4`.
 - ✅ **P5 — `buildPages` multi-page + idempotent.** `examples/toy.json` kini **2 page** (Sample + Showcase nested) → buktikan buildPages menangani N page (`pages=2, instances=8`). Harness cek #12 (tiap page → page Figma bertag sendiri, 1 Components + N) & #13 (re-run `buildPages` **reuse** page, tak dobel). Fault-injection lolos: break loop page → 3 error; matikan reuse → re-run `4→6`. Deterministik (harness md5 `016222fd…`). **✅ Idempotent penuh:** pages + token/styles kini **reuse by name** tiap Run (re-run TIDAK menduplikasi; harness cek #14). Plus **fix override teks instance** (Golden Rule #4 — `makeInstance` `loadFontAsync` sebelum set `characters`); dua-duanya two-sided (stub mereproduksi bug → hijau). code.js `496BC25A…`.
-- ⏳ Menunggu tes manual **P5** user di Figma (2 page ke-generate + re-run tak menduplikasi; lihat `docs/06-roadmap.md` §Cara tes manual P5).
+- ✅ **P6 — real data E-Systems ("simple thing that works").** `examples/e-systems.json` (grounded ke `reference/design-data/e-systems-tokens.json`): 62 colors, 11 numbers, 5 text, 2 effects; **5 komponen** Button/Input/Chip/Card/Toast (12 varian, 141 binding); 2 page Form+Feed (10 instance). `main.ts` render e-systems; `npm run check` verifikasi **e-systems + toy** (universal — 2 design system beda, dua-duanya hijau). Deterministik (code.js `C8F428BF…`, harness `06b59fa0…`).
+- ⏳ Menunggu tes manual **P6** user di Figma (5 komponen + 2 page Form/Feed; lihat `docs/06-roadmap.md` §Cara tes manual P6).
 
 Langkah & status lengkap: **`docs/06-roadmap.md`**.

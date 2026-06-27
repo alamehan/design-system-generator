@@ -4,11 +4,10 @@
 > Figma. Jangan mulai fase berikutnya sebelum dua-duanya. Update tabel ini tiap ada progress.
 
 ## Status sekarang
-- **Tahap aktif:** **P5** — `buildPages` multi-page (semua page) + idempotent, terverifikasi headless.
-- **Internal:** P0–P5 harness hijau & stabil. Deterministik: `code.js` md5 `0B93ACBAA8A1F666E448F96C4477BBB4` (2 build identik); output harness md5 `016222fd31ce885295c6855066731bba` (3 run identik). Summary: `tokens(colors=43, numbers=7, text=1, effects=1) | components=2 | variants=6 | bindings=59 | pages=2, instances=8`.
-- **P3 & P4: ✅ LOLOS tes manual user (27 Jun 2026).**
-- **Next action:** **tes manual P5 oleh user** (lihat §Cara tes manual P5). Lolos → lanjut P6 (real data E-Systems + komponen real).
-- **✅ Idempotent (sweep, DONE):** token/styles kini **reuse by name** tiap Run — re-run di file sama TIDAK menduplikasi koleksi/variable/style (pages idempotent sejak P5). Harness cek #14. Siap lanjut **P6**.
+- **Tahap aktif:** **P6** — real data **E-Systems** + 5 komponen real (Button, Input, Chip, Card, Toast), terverifikasi headless.
+- **Internal:** P0–P6 harness hijau & stabil — `examples/e-systems.json` (real) **dan** `examples/toy.json` dua-duanya PASS (universal). Deterministik: `code.js` md5 `C8F428BFE31D0180261C3DD9588C25D5`; output harness (e-systems) md5 `06b59fa021fdd3e69b7bd4a77ce230ba`. Summary e-systems: `tokens(colors=62, numbers=11, text=5, effects=2) | components=5 | variants=12 | bindings=141 | pages=2, instances=10`.
+- **P3, P4, P5 (+ fix override teks instance + sweep idempotent-token): ✅ LOLOS tes manual user.**
+- **Next action:** **tes manual P6 oleh user** (lihat §Cara tes manual P6). Lolos → milestone "simple thing that works" tercapai → lanjut **P7** (chaos generator).
 
 ## Tracker fase
 | Fase | Deliverable | Harness | Tes manual user | Status |
@@ -19,8 +18,8 @@
 | **P2** | Komponen **Button** = SpecNode **variant set** (Filled + Outline); semua fill/stroke/size/text **BOUND** ke variable | ✅ | ✅ | ✅ Done |
 | **P3** | `buildComponents`: generalize ke semua komponen di JSON (+ sweep P3.1–P3.3) | ✅ | ✅ | ✅ Done |
 | **P4** | 1 page dgn node `instance` (penempatan + override) — **terverifikasi** (`assert-pages`) | ✅ | ✅ | ✅ Done |
-| **P5** | `buildPages`: semua page (multi-page) + idempotent (re-run reuse) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
-| **P6** | **Real data**: konversi E-Systems → schema; author ~5 komponen real (Button, Input, Chip, Card, Toast) | ⬜ | ⬜ | ⬜ Todo |
+| **P5** | `buildPages`: semua page (multi-page) + idempotent (re-run reuse) | ✅ | ✅ | ✅ Done |
+| **P6** | **Real data E-Systems** + 5 komponen real (Button, Input, Chip, Card, Toast) — `examples/e-systems.json` | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
 | **P7** | Chaos generator: pelanggaran terhitung + manifest "expected findings" | ⬜ | ⬜ | ⬜ Todo |
 | **P8** | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ | ⬜ | ⬜ Todo |
 
@@ -189,12 +188,35 @@ Fault-injection lolos: (a) border dihapus → 8 error (missing/dashed/color/weig
 
 > Kalau ada page hilang, ketuker, kosong, atau **dobel saat re-run**, catat — kuperbaiki sebelum P6.
 
+## P6 — real data E-Systems + 5 komponen real ("simple thing that works")
+**Tujuan:** buktikan engine universal dgn design system **nyata** (bukan toy) — token & komponen E-Systems asli di-author sbg SpecNode, di-render lengkap. Milestone "simple thing that works".
+
+**Yang ditambah:**
+- **`examples/e-systems.json`** (grounded ke `reference/design-data/e-systems-tokens.json`): font Fustat/DM Mono, palet Tailwind asli (gray/blue/green/amber/red/sky/violet), semantic Light↔Dark (text/surface/border/brand/success/warning/error/info), spacing scale (3xs..xxl, Compact diberi nilai lebih rapat), stroke/radius, 5 text style, 2 shadow. **62 colors, 11 numbers, 5 text, 2 effects.**
+- **5 komponen real (SpecNode):** **Button** (Filled/Outlined/Tonal), **Input** (Default/Error — label + field + error hint), **Chip** (Brand/Success/Warning — pill), **Card** (single — title + body + divider + meta, shadow), **Toast** (Info/Success/Error — icon + pesan, shadow). **12 varian, 141 binding.**
+- **2 sample page** komposisi instance: **Form** (heading + 2 Input + 2 Button) & **Feed** (heading + Card + baris 3 Chip + 2 Toast). **10 instance**, semua override teks + varian.
+- **Plugin entry** (`main.ts`) kini load `e-systems.json` (produk nyata). **Harness** default = e-systems; `npm run check` verifikasi **e-systems DAN toy** (`test:toy`) → universality terbukti (2 design system beda, dua-duanya hijau).
+
+**Harness:** tak ada invariant baru (P6 = "lebih banyak data") — semua assertion P1–P5 + idempotency jalan atas data nyata. Deterministik (code.js `C8F428BF…`, harness e-systems `06b59fa0…`).
+
+### Cara tes manual P6
+1. Build `code.js`: `npm install` lalu `npm run build`.
+2. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json` → **Run generator**.
+3. **DSG · Components** — **5 master berjajar tanpa numpuk:** Button (set Filled/Outlined/Tonal), Input (set Default/Error), Chip (set pill Brand/Success/Warning), Card (judul + body + garis + meta, ada shadow), Toast (set Info/Success/Error: ikon + teks, ada shadow). Tiap set ber-border ungu putus-putus (terikat variable).
+4. **DSG · Form** — "Create account" + 2 Input (label "Full name"/"Email" + field) + Button "Sign up" (Filled) + "Cancel" (Outlined). Semua INSTANCE (wajik ungu), teks = override.
+5. **DSG · Feed** — "Activity" + Card "Weekly report" + baris 3 Chip ("New"/"Done"/"Pending") + Toast "Saved successfully" (Success) + "Upload failed" (Error).
+6. **Binding hidup:** ganti mode **Light↔Dark** (2. Theme) & **Standard↔Compact** (3. Dimensions) → warna & jarak semua komponen + instance ikut berubah. **Idempotent:** Run lagi → page & koleksi TIDAK dobel.
+7. **Token cocok sumber:** nama variable cocok `e-systems-tokens.json` (Fustat, `color/brand`, `color/success`, `space/sm`, `stroke/thin`, dst).
+
+> Kalau ada komponen hilang/menumpuk, prop tampil nilai lepas (bukan variable), override teks tak muncul, atau Light/Dark/Compact tak berefek — catat detail + screenshot.
+
 ## Arsip tes manual yang sudah lolos
 - **P0** — import → Run → notif + ringkasan + page Components/Sample. ✅ 27 Jun 2026.
 - **P1** — Local variables: 3 koleksi, mode Light/Dark + Standard/Compact, semantic = alias. ✅ 27 Jun 2026.
 - **P2** — Button variant set rapi (auto-layout, border putus-putus), semua prop bound. ✅ 27 Jun 2026.
 - **P3** — semua komponen ter-build (Button set + StatusChip), border variant-set terikat, Compact nyata, scope benar. ✅ 27 Jun 2026.
 - **P4** — page DSG · Sample: 4 instance resolve ke varian benar + override teks diterapkan; cascade hidup. ✅ 27 Jun 2026.
+- **P5** — multi-page (Sample + Showcase) + fix override teks instance (font load) + idempotent token/page (re-run tak dobel). ✅ 28 Jun 2026.
 
 ## Cara kerja tiap fase (alur deliver)
 1. AI tulis kode + harness untuk fase itu, **validasi internal berulang** sampai harness hijau & stabil.

@@ -28,7 +28,7 @@ function countDescendants(node: any): number {
 
 async function main() {
 	const figma = installStub()
-	const file = process.argv[2] || path.join(__dirname, "../examples/toy.json")
+	const file = process.argv[2] || path.join(__dirname, "../examples/e-systems.json")
 	const raw = JSON.parse(fs.readFileSync(file, "utf8"))
 
 	const errors: string[] = []

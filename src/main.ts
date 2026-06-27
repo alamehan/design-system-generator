@@ -2,7 +2,7 @@
 // the bundled toy schema. The real design-system JSON wiring arrives in later phases.
 
 import { loadSchema, runAll } from "./pipeline"
-import toy from "../examples/toy.json"
+import eSystems from "../examples/e-systems.json"
 
 figma.showUI(__html__, { width: 320, height: 260 })
 console.log("hello from DSG plugin")
@@ -10,7 +10,7 @@ console.log("hello from DSG plugin")
 figma.ui.onmessage = async (msg: any) => {
 	if (msg && msg.type === "run") {
 		try {
-			const schema = loadSchema(toy as any)
+			const schema = loadSchema(eSystems as any)
 			const report = await runAll(schema)
 			figma.ui.postMessage({ type: "done", report })
 			figma.notify("DSG: generated tokens, components & pages ✓")

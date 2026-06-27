@@ -14,7 +14,7 @@ variables/styles**, **components** (tiap fill/stroke/size/text **bound** ke vari
 **TIDAK ADA design system spesifik di dalam kode.**
 
 **Acuan design system:** `reference/design-data/e-systems-tokens.json` (sumber token & komponen
-E-Systems). `examples/toy.json` di-ground ke sana (nama & nilai token asli: Fustat/DM Mono, palet
+E-Systems). **`examples/e-systems.json`** (produk nyata P6: 5 komponen) + `examples/toy.json` di-ground ke sana (nama & nilai token asli: Fustat/DM Mono, palet
 blue/gray/green/red/violet, `space/*`, `stroke/*`, `radius/*`, semantic `color/*` Light↔Dark) +
 komponen asli **Button** (Filled/Outlined/Tonal) & **StatusChip** (Default/Success/Error).
 
@@ -41,7 +41,7 @@ dsg/
 │  ├─ render/ (color.ts · layout.ts · specnode.ts)
 │  └─ passes/ (tokens.ts · components.ts · pages.ts)
 ├─ test/ (harness.ts · assert-*.ts)
-├─ examples/toy.json
+├─ examples/ (e-systems.json · toy.json)
 ├─ docs/ (00-overview … 06-roadmap)
 └─ reference/  ← DSG lama + design-data/e-systems-tokens.json (BACA, jangan di-extend)
 ```
@@ -79,8 +79,8 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 | P2 | Button variant set, semua fill/stroke/size/text bound | ✅ Done (manual lolos 27 Jun) |
 | P3 | buildComponents generalize ke SEMUA komponen (+ sweep P3.1–P3.3) | ✅ Done (manual lolos 27 Jun) |
 | P4 | pages dari node `instance` (penempatan + override) — terverifikasi (`assert-pages`) | ✅ Done (manual lolos 27 Jun) |
-| P5 | buildPages multi-page (semua page) + idempotent | ✅ Implement & harness hijau — ⏳ tes manual |
-| P6 | Real data E-Systems + ~5 komponen real (target "simple thing that works") | ⬜ Todo |
+| P5 | buildPages multi-page + idempotent + fix override teks instance | ✅ Done (manual lolos 28 Jun) |
+| P6 | Real data E-Systems + 5 komponen real (Button/Input/Chip/Card/Toast) — `examples/e-systems.json` | ✅ Implement & harness hijau — ⏳ tes manual |
 | P7 | Chaos generator + manifest | ⬜ Todo |
 | P8 | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ Todo |
 
@@ -120,6 +120,13 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
   `variableCollectionId` → harness cek **#14** reproduksi bug (collections 3→6, variables 50→100, styles
   1→2) → hijau setelah fix. Deterministik (code.js `496BC25A…`).
 
+- **P6** (`examples/e-systems.json` + `main.ts`/harness wiring): design system **nyata** dari
+  `reference/design-data/e-systems-tokens.json` — 62 colors, 11 numbers, 5 text, 2 effects; **5 komponen**
+  Button/Input/Chip/Card/Toast (12 varian, **141 binding**); 2 page Form+Feed (10 instance). `main.ts` load
+  e-systems; `npm run check` verifikasi **e-systems + toy** → universal terbukti (2 DS beda, dua-duanya
+  hijau). P6 = "lebih banyak data", tak ada invariant baru. Deterministik (code.js `C8F428BF…`, harness
+  `06b59fa0…`). **Milestone "simple thing that works" tercapai.**
+
 **📚 Pembelajaran kunci**
 - **Hitungan ≠ kebenaran** — jangan cuma hitung instance "resolved"; walk pohon ter-render & cek varian + override benar.
 - **Pass harus EKSPOS output-nya** biar terverifikasi (registry REG/MASTERS/PAGES).
@@ -137,13 +144,12 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **Minimum effort untuk user, maximum quality untuk hasil.**
 
 ## 📌 Next action
-**Tes manual P5 di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P5). Build: `npm install` lalu
+**Tes manual P6 di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6). Build: `npm install` lalu
 `npm run build` → import `dsg/manifest.json` → **Run generator**.
-- **2 page ke-generate:** **DSG · Sample** (4 instance: Button Filled/Outlined + StatusChip Success/Error)
-  & **DSG · Showcase** (judul "Showcase" + baris Button "Save"/"Cancel" + baris StatusChip "Done"/"Idle").
-  Keduanya muncul di daftar pages, isi benar (bukan kosong / ketuker).
-- **Idempotent (page + token):** klik **Run lagi** → jumlah page TIDAK bertambah; **Local variables** tetap 3 koleksi (tak ada "1. Primitives 2" / variable / style dobel).
-- Instance nyata (wajik ungu), override teks tampil, varian benar; ganti mode Light/Dark + Standard/Compact → ikut berubah.
-- Lolos → P5 Done → lanjut **P6** (real data E-Systems + ~5 komponen real).
+- **DSG · Components:** 5 master berjajar — Button, Input, Chip (pill), Card (shadow), Toast (icon+shadow); tiap set border ungu putus-putus terikat variable.
+- **DSG · Form:** "Create account" + 2 Input (label "Full name"/"Email" + field) + Button "Sign up" (Filled) + "Cancel" (Outlined) — semua INSTANCE, teks = override.
+- **DSG · Feed:** "Activity" + Card "Weekly report" + baris 3 Chip ("New"/"Done"/"Pending") + Toast "Saved successfully" (Success) + "Upload failed" (Error).
+- **Binding hidup:** Light↔Dark + Standard↔Compact → warna & jarak berubah. **Idempotent:** Run lagi → page & koleksi tak dobel.
+- Lolos → milestone **"simple thing that works"** ✅ → lanjut **P7** (chaos generator).
 
-> P3 & P4 sudah ✅ lolos manual (27 Jun 2026).
+> P3/P4/P5 (+ fix override teks instance + sweep idempotent-token) sudah ✅ lolos manual.

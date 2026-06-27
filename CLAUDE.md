@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 DSG is a **Figma plugin** that treats a **design system as one JSON document** and renders it into
 Figma in three ordered passes: **tokens → Figma variables/styles**, **components** (each fill/stroke/
 size/text *bound* to a variable), and **pages** (composed from component instances). It must be
-**universal**: any conforming JSON works — `examples/toy.json` (currently grounded in E-Systems data)
+**universal**: any conforming JSON works — `examples/e-systems.json` (the real product) and `examples/toy.json` (minimal smoke)
 is just one input, never hard-coded.
 
 The docs in `docs/` are the canonical spec (written in Indonesian); code and comments are in English.
@@ -21,7 +21,8 @@ Read them in order when you need depth: `00-overview` (mission + the 5 sins of t
 |---|---|
 | `npm install` | Once. Needs internet (esbuild/tsx/typescript). |
 | `npm run check` | **The gate.** `typecheck` + headless `test` + `build`. Run before declaring anything done. |
-| `npm test` | Headless harness against `examples/toy.json` (no Figma runtime). |
+| `npm test` | Headless harness against `examples/e-systems.json` (the real product; no Figma runtime). |
+| `npm run test:toy` | Harness against `examples/toy.json` (minimal smoke). |
 | `npm test -- path/to/other.json` | Run the full harness against a different schema. This is how you "run one test case". |
 | `npm run build` | Bundle `src/main.ts` → `code.js` (the file Figma loads). |
 | `npm run typecheck` | `tsc --noEmit` — lint gate only (TS does not emit; esbuild compiles). |
@@ -114,7 +115,7 @@ Add new structural checks as `test/assert-*.ts` and wire them into `test/harness
 lifting (layout helpers, variable creation, the SpecNode renderer, the chaos rig) has already been
 re-authored into `src/`; the rest (61-component default catalog, reassembly build + golden hashes,
 pack/overlay model, imperative builders, dual renderers) is exactly what this rebuild exists to avoid.
-`reference/design-data/e-systems-tokens.json` is the raw source the toy schema is grounded in and that
+`reference/design-data/e-systems-tokens.json` is the raw source both `examples/e-systems.json` (the real authored product) and `toy.json` are grounded in and that
 real component authoring will draw from.
 
 ## Conventions
