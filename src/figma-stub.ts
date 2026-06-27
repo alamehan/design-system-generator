@@ -223,7 +223,7 @@ function makeVariables(created: Created): any {
 				resolvedType: type,
 				scopes: [] as string[],
 				valuesByMode: {} as Record<string, any>,
-				_collection: coll,
+				_collection: coll, variableCollectionId: coll.id,
 				setValueForMode(modeId: string, val: any) {
 					this.valuesByMode[modeId] = val
 				},
@@ -234,7 +234,13 @@ function makeVariables(created: Created): any {
 		createVariableAlias(v: any) {
 			return { type: "VARIABLE_ALIAS", id: v && v.id }
 		},
-		setBoundVariableForPaint(paint: any, field: string, v: any) {
+		async getLocalVariableCollectionsAsync() {
+				return created.collections
+			},
+			async getLocalVariablesAsync() {
+				return created.variables
+			},
+			setBoundVariableForPaint(paint: any, field: string, v: any) {
 			return { ...paint, boundVariables: { [field]: { type: "VARIABLE_ALIAS", id: v && v.id } } }
 		},
 	}
@@ -329,6 +335,12 @@ export function createFigmaStub(): any {
 			loadedFontAt.set(fontKey(f), ++fontTick)
 		},
 		async loadAllPagesAsync() {},
+			async getLocalTextStylesAsync() {
+				return created.textStyles
+			},
+			async getLocalEffectStylesAsync() {
+				return created.effectStyles
+			},
 		showUI() {},
 		ui: { onmessage: null, postMessage() {} },
 		notify() {},

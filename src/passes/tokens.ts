@@ -2,6 +2,10 @@
 // dimensions (per density mode), text styles, and effect styles into Figma variables/
 // styles, and populates REG so later passes can bind nodes. Feature-detects the
 // Variables API; falls back to literal values + styles when unavailable.
+//
+// IDEMPOTENT: collections, variables, and styles are REUSED by name on re-run (look the
+// existing locals up first), so clicking "Run" repeatedly in the same file updates them in
+// place instead of piling up "1. Primitives (2)" / duplicate variables — mirrors tagged-page reuse.
 
 import { hexToRgb, hexToRgba } from "../render/color"
 import { CFG, REG, TYPO } from "../registry"
@@ -16,16 +20,55 @@ function numberScopes(name: string): string[] {
 	return ["GAP", "WIDTH_HEIGHT", "CORNER_RADIUS"]
 }
 
+// ---- existing-local lookups (for idempotent reuse), async-first + feature-detected ----
+async function localCollections(): Promise<any[]> {
+	const v: any = typeof figma !== "undefined" && (figma as any).variables
+	if (!v) return []
+	try {
+		if (typeof v.getLocalVariableCollectionsAsync === "function") return await v.getLocalVariableCollectionsAsync()
+		if (typeof v.getLocalVariableCollections === "function") return v.getLocalVariableCollections()
+	} catch {}
+	return []
+}
+async function localVariables(): Promise<any[]> {
+	const v: any = typeof figma !== "undefined" && (figma as any).variables
+	if (!v) return []
+	try {
+		if (typeof v.getLocalVariablesAsync === "function") return await v.getLocalVariablesAsync()
+		if (typeof v.getLocalVariables === "function") return v.getLocalVariables()
+	} catch {}
+	return []
+}
+async function localTextStyles(): Promise<any[]> {
+	try {
+		if (typeof (figma as any).getLocalTextStylesAsync === "function") return await (figma as any).getLocalTextStylesAsync()
+		if (typeof (figma as any).getLocalTextStyles === "function") return (figma as any).getLocalTextStyles()
+	} catch {}
+	return []
+}
+async function localEffectStyles(): Promise<any[]> {
+	try {
+		if (typeof (figma as any).getLocalEffectStylesAsync === "function") return await (figma as any).getLocalEffectStylesAsync()
+		if (typeof (figma as any).getLocalEffectStyles === "function") return (figma as any).getLocalEffectStyles()
+	} catch {}
+	return []
+}
+
+// Reconcile a collection's modes to `names` BY NAME: rename the default mode, reuse existing
+// modes by name, add only the missing ones. Never duplicates a mode on re-run.
 function setupModes(coll: any, names: string[]): string[] {
 	const ids: string[] = []
 	try {
 		if (coll.modes && coll.modes[0]) {
 			try { coll.renameMode(coll.modes[0].modeId, names[0]) } catch {}
-			ids.push(coll.modes[0].modeId)
 		}
-		for (let i = 1; i < names.length; i++) {
-			const id = coll.addMode(names[i])
-			ids.push(id)
+		for (const name of names) {
+			let m = (coll.modes || []).find((x: any) => x.name === name)
+			if (!m) {
+				const id = coll.addMode(name)
+				m = (coll.modes || []).find((x: any) => x.modeId === id) || { modeId: id }
+			}
+			ids.push(m.modeId)
 		}
 	} catch {}
 	return ids
@@ -69,16 +112,28 @@ export async function buildTokens(schema: any): Promise<{
 	const prims = tokens.primitives || {}
 	const primVar = new Map<string, any>()
 
+	// Snapshot existing locals once so re-runs REUSE them by name (idempotent) instead of
+	// creating duplicates. Names are unique within a run, so a start-of-run snapshot is enough.
+	const exColls = hasVars ? await localCollections() : []
+	const exVars = hasVars ? await localVariables() : []
+	const exText = await localTextStyles()
+	const exEffect = await localEffectStyles()
+	const reuseColl = (name: string) => exColls.find((c: any) => c && c.name === name)
+	const reuseVar = (name: string, coll: any) =>
+		exVars.find((v: any) => v && v.name === name && v.variableCollectionId === coll.id)
+	const reuseText = (name: string) => exText.find((s: any) => s && s.name === name)
+	const reuseEffect = (name: string) => exEffect.find((s: any) => s && s.name === name)
+
 	// ---- 1. Primitives ----
 	let primColl: any = null
 	let baseMode: string | null = null
 	if (hasVars) {
-		primColl = figma.variables.createVariableCollection("1. Primitives")
+		primColl = reuseColl("1. Primitives") || figma.variables.createVariableCollection("1. Primitives")
 		baseMode = setupModes(primColl, ["Base"])[0] || primColl.defaultModeId
 	}
 	for (const [name, hex] of Object.entries(prims.color || {})) {
 		if (primColl) {
-			const v = figma.variables.createVariable(name, primColl, "COLOR")
+			const v = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR")
 			try { v.scopes = ["ALL_FILLS", "STROKE_COLOR"] } catch {}
 			try { v.setValueForMode(baseMode, hexToRgb(String(hex))) } catch {}
 			primVar.set(name, v)
@@ -87,7 +142,7 @@ export async function buildTokens(schema: any): Promise<{
 	}
 	for (const [name, val] of Object.entries(prims.number || {})) {
 		if (primColl) {
-			const v = figma.variables.createVariable(name, primColl, "FLOAT")
+			const v = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT")
 			try { v.scopes = numberScopes(name) } catch {}
 			try { v.setValueForMode(baseMode, Number(val)) } catch {}
 			primVar.set(name, v)
@@ -100,14 +155,14 @@ export async function buildTokens(schema: any): Promise<{
 	let themeColl: any = null
 	let themeModeIds: string[] = []
 	if (hasVars) {
-		themeColl = figma.variables.createVariableCollection("2. Theme")
+		themeColl = reuseColl("2. Theme") || figma.variables.createVariableCollection("2. Theme")
 		themeModeIds = setupModes(themeColl, themeModes)
 	}
 	for (const [name, byMode] of Object.entries<any>(tokens.semantic || {})) {
 		const firstRef = byMode[themeModes[0]]
 		const fallbackHex = (prims.color || {})[firstRef] || "#000000"
 		if (themeColl) {
-			const v = figma.variables.createVariable(name, themeColl, "COLOR")
+			const v = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR")
 			try { v.scopes = ["ALL_FILLS", "STROKE_COLOR"] } catch {}
 			themeModes.forEach((mode, i) => {
 				const ref = byMode[mode]
@@ -126,13 +181,13 @@ export async function buildTokens(schema: any): Promise<{
 	let dimColl: any = null
 	let dimModeIds: string[] = []
 	if (hasVars) {
-		dimColl = figma.variables.createVariableCollection("3. Dimensions")
+		dimColl = reuseColl("3. Dimensions") || figma.variables.createVariableCollection("3. Dimensions")
 		dimModeIds = setupModes(dimColl, densityModes)
 	}
 	for (const [name, byMode] of Object.entries<any>(tokens.dimensions || {})) {
 		const firstVal = Number(byMode[densityModes[0]]) || 0
 		if (dimColl) {
-			const v = figma.variables.createVariable(name, dimColl, "FLOAT")
+			const v = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT")
 			try { v.scopes = numberScopes(name) } catch {}
 			densityModes.forEach((mode, i) => {
 				try { v.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0) } catch {}
@@ -141,7 +196,7 @@ export async function buildTokens(schema: any): Promise<{
 		} else REG.numbers.set(name, { value: firstVal, variable: null })
 	}
 
-	// ---- Typography -> text styles ----
+	// ---- Typography -> text styles (reused by name) ----
 	for (const [name, spec] of Object.entries<any>(tokens.typography || {})) {
 		TYPO.set(name, {
 			family: spec.family || "sans",
@@ -151,7 +206,7 @@ export async function buildTokens(schema: any): Promise<{
 		})
 		if (typeof figma.createTextStyle === "function") {
 			try {
-				const st = figma.createTextStyle()
+				const st = reuseText(name) || figma.createTextStyle()
 				st.name = name
 				const fam = (CFG as any)[spec.family] || CFG.sans
 				try { st.fontName = { family: fam, style: spec.weight >= 600 ? "Semi Bold" : "Regular" } } catch {}
@@ -162,11 +217,11 @@ export async function buildTokens(schema: any): Promise<{
 		}
 	}
 
-	// ---- Effects -> effect styles ----
+	// ---- Effects -> effect styles (reused by name) ----
 	for (const [name, effs] of Object.entries<any>(tokens.effects || {})) {
 		if (typeof figma.createEffectStyle === "function") {
 			try {
-				const es = figma.createEffectStyle()
+				const es = reuseEffect(name) || figma.createEffectStyle()
 				es.name = name
 				es.effects = (effs || []).map(toEffect)
 				REG.effectStyles.set(name, es.id)

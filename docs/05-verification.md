@@ -59,6 +59,8 @@ mengunjungi pages (no raw paint di komponen **dan** page).
   Restore → hijau.
 - **Uji negatif level-kode (P5):** loop page di-`break` (1 page) → 3 error (page hilang + tagged page
   hilang + count salah); reuse page dimatikan → re-run "duplicated pages 4→6". Restore → hijau.
+- **Uji negatif (sweep idempotent-token):** `buildTokens` tanpa reuse-by-name → re-run "duplicated
+  collections 3→6, variables 50→100, styles 1→2"; setelah reuse via `getLocal*Async` → hijau.
 - **Deterministik:** output identik antar run (md5 sama).
 
 ## Pembagian peran

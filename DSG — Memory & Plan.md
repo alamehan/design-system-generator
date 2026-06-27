@@ -101,7 +101,7 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
   (Sample + Showcase nested) → multi-page terbukti (`pages=2, instances=8`). #12: tiap page → page Figma
   bertag sendiri (1 Components + N); #13: re-run `buildPages` **reuse** page (tak dobel). Fault-injection:
   break loop page → 3 error; matikan reuse → re-run 4→6. Deterministik (`code.js 0B93ACBA…`, harness
-  `016222fd…`). **Known gap:** token/styles belum idempotent (`buildTokens` bikin koleksi baru tiap run) → sweep berikut.
+  `016222fd…`). **Idempotent (sweep DONE):** token/styles kini reuse by name → re-run tak dobel (lihat bullet Sweep di bawah).
 
 - **Fix — instance text override (font load), ketemu di tes manual P5:** instance Button/StatusChip
   masih nampilin teks default ("Button"/"Status"); override ("Save", dst) **diam-diam gagal** di Figma
@@ -113,13 +113,20 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
   sebelum set `characters` → hijau. Bug ini sebenarnya **sejak P4** (semua override), baru ketahuan P5.
   `code.js A71087D0…`, harness `016222fd…`.
 
+- **Sweep — idempotent tokens (sebelum P6):** `buildTokens` dulu bikin koleksi/variable/style baru tiap
+  Run → re-run di file yang sama menduplikasi (`1. Primitives (2)` dst). Fix: **reuse by name** — cari
+  local via `getLocal*Async` dulu (collections/variables/text/effect), create cuma kalau belum ada; modes
+  direkonsiliasi by name (rename default + add yg kurang). Two-sided: stub diberi `getLocal*Async` +
+  `variableCollectionId` → harness cek **#14** reproduksi bug (collections 3→6, variables 50→100, styles
+  1→2) → hijau setelah fix. Deterministik (code.js `496BC25A…`).
+
 **📚 Pembelajaran kunci**
 - **Hitungan ≠ kebenaran** — jangan cuma hitung instance "resolved"; walk pohon ter-render & cek varian + override benar.
 - **Pass harus EKSPOS output-nya** biar terverifikasi (registry REG/MASTERS/PAGES).
 - **Invariant itu global, bukan se-tempat-bug-pertama-muncul** — "no raw paint" wajib mencakup komponen DAN pages.
 - **Kadang fix terbaik = 0 baris kode produk** (kalau kode sudah benar, tambah verifikasi, jangan churn).
 - **Env Windows:** path `[@FINAL PROJECT]` (kurung siku) bikin PowerShell `Set-Location` gagal → pakai `-LiteralPath`.
-- **Idempotency = invariant nyata** (user klik Run berulang) — verifikasi re-run, jangan asumsikan. Pages sudah idempotent (tagged reuse); tokens/styles **belum** (gap diketahui).
+- **Idempotency = invariant nyata** (user klik Run berulang) — verifikasi re-run, jangan asumsikan. Pages (tagged reuse) **dan** tokens/styles (reuse by name) sekarang dua-duanya idempotent.
 - **`try/catch` bisa nyembunyiin bug Figma asli** — `t.characters=…` di-`try/catch` menelan "font not loaded" → override gagal diam-diam tapi harness hijau. Stub WAJIB menegakkan kontrak Figma (rule #4) biar ketangkap (echo dosa #2: stub tak setia = kode "benar" tapi salah di Figma).
 
 ## 🧭 Cara kerja & batasan (SOP)
@@ -135,7 +142,7 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **2 page ke-generate:** **DSG · Sample** (4 instance: Button Filled/Outlined + StatusChip Success/Error)
   & **DSG · Showcase** (judul "Showcase" + baris Button "Save"/"Cancel" + baris StatusChip "Done"/"Idle").
   Keduanya muncul di daftar pages, isi benar (bukan kosong / ketuker).
-- **Idempotent:** klik **Run lagi** → jumlah page TIDAK bertambah (tak ada "DSG · Sample (2)").
+- **Idempotent (page + token):** klik **Run lagi** → jumlah page TIDAK bertambah; **Local variables** tetap 3 koleksi (tak ada "1. Primitives 2" / variable / style dobel).
 - Instance nyata (wajik ungu), override teks tampil, varian benar; ganti mode Light/Dark + Standard/Compact → ikut berubah.
 - Lolos → P5 Done → lanjut **P6** (real data E-Systems + ~5 komponen real).
 

@@ -8,7 +8,7 @@
 - **Internal:** P0–P5 harness hijau & stabil. Deterministik: `code.js` md5 `0B93ACBAA8A1F666E448F96C4477BBB4` (2 build identik); output harness md5 `016222fd31ce885295c6855066731bba` (3 run identik). Summary: `tokens(colors=43, numbers=7, text=1, effects=1) | components=2 | variants=6 | bindings=59 | pages=2, instances=8`.
 - **P3 & P4: ✅ LOLOS tes manual user (27 Jun 2026).**
 - **Next action:** **tes manual P5 oleh user** (lihat §Cara tes manual P5). Lolos → lanjut P6 (real data E-Systems + komponen real).
-- **⚠️ Known issue (fase berikut):** token/styles **belum idempotent** — `buildTokens` selalu `createVariableCollection` baru tiap Run → re-run di file Figma yang sama bisa menduplikasi koleksi/variable. Pages SUDAH idempotent. Perlu sweep "reuse/clear by name" sebelum production-ready.
+- **✅ Idempotent (sweep, DONE):** token/styles kini **reuse by name** tiap Run — re-run di file sama TIDAK menduplikasi koleksi/variable/style (pages idempotent sejak P5). Harness cek #14. Siap lanjut **P6**.
 
 ## Tracker fase
 | Fase | Deliverable | Harness | Tes manual user | Status |
@@ -176,7 +176,7 @@ Fault-injection lolos: (a) border dihapus → 8 error (missing/dashed/color/weig
 
 **Harness:** fault-injection lolos: (a) loop page di-`break` (cuma page pertama) → 3 error (`Showcase produced no rendered root` + tagged page hilang + count salah); (b) `createTaggedPage` reuse dimatikan → re-run `4 -> 6` (page terduplikasi). Restore → hijau. Deterministik: `code.js` md5 `0B93ACBA…`, output harness md5 `016222fd…`.
 
-> **⚠️ Catatan (out of P5 scope, untuk fase berikut):** pages idempotent, tapi **token/styles belum** — `buildTokens` selalu bikin koleksi/variable baru tiap Run. Re-run di file Figma yang sama → koleksi `1. Primitives` dst bisa dobel. Perlu sweep "reuse/clear by name" (sekelas idempotent-pages) sebelum production.
+> **✅ Sweep idempotent-tokens (DONE, sebelum P6):** dulu pages idempotent tapi token/styles belum — `buildTokens` bikin koleksi baru tiap Run → `1. Primitives` dst dobel saat re-run. Fix: `buildTokens` kini **reuse by name** (cari local collection/variable/style via `getLocal*Async` dulu, create cuma kalau belum ada; modes direkonsiliasi by name). Two-sided: stub diberi `getLocal*Async` + `variableCollectionId` → harness cek **#14** reproduksi bug (collections 3→6, variables 50→100, styles 1→2) lalu hijau setelah fix. Deterministik (code.js `496BC25A…`).
 
 > **🐛 Fix (ketemu di tes manual P5): override teks instance.** Instance tetap nampilin teks default master ("Button"/"Status"), override gagal diam-diam di Figma asli — Golden Rule #4: `makeInstance` set `characters` tanpa `loadFontAsync`. Two-sided fix: stub kini menegakkan rule #4 (harness reproduksi 8 error, Sample+Showcase) + `makeInstance` kini `loadFontAsync(t.fontName)` sebelum set. Hijau. (Bug sejak P4; baru ketahuan P5.)
 
@@ -184,7 +184,7 @@ Fault-injection lolos: (a) border dihapus → 8 error (missing/dashed/color/weig
 1. Build `code.js`: `npm install` lalu `npm run build`.
 2. Figma desktop → **Plugins → Development → Import plugin from manifest…** → `dsg/manifest.json` → **Run generator**.
 3. **Lolos jika** ada **2 page** hasil generate: **DSG · Sample** (4 instance: Button Filled/Outlined + StatusChip Success/Error) **dan** **DSG · Showcase** (judul "Showcase" + baris Button "Save"/"Cancel" + baris StatusChip "Done"/"Idle"). Kedua page muncul di daftar pages, masing-masing berisi konten benar (bukan kosong / bukan ketuker).
-4. **Idempotent:** klik **Run generator lagi** → **jumlah page TIDAK bertambah** (tetap DSG · Components + DSG · Sample + DSG · Showcase; tidak muncul "DSG · Sample (2)").
+4. **Idempotent (page + token):** klik **Run generator lagi** → (a) **jumlah page TIDAK bertambah** (tak ada "DSG · Sample (2)"); (b) buka **Local variables** → tetap **3 koleksi** (1. Primitives / 2. Theme / 3. Dimensions), tak ada "1. Primitives 2" atau variable/style dobel.
 5. Instance tetap nyata (wajik ungu), override teks tampil, varian benar; ganti mode Light/Dark + Standard/Compact → ikut berubah.
 
 > Kalau ada page hilang, ketuker, kosong, atau **dobel saat re-run**, catat — kuperbaiki sebelum P6.

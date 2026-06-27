@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url"
 import { installStub } from "../src/figma-stub"
 import { loadSchema, runAll } from "../src/pipeline"
 import { buildPages } from "../src/passes/pages"
+import { buildTokens } from "../src/passes/tokens"
 import { MASTERS, REG } from "../src/registry"
 import { collectTokenRefs } from "../src/schema"
 import { checkTokens } from "./assert-tokens"
@@ -117,6 +118,22 @@ async function main() {
 		const pagesAfter = figma.root.children.length
 		if (pagesAfter !== pagesBefore)
 			errors.push(`buildPages re-run duplicated pages: ${pagesBefore} -> ${pagesAfter} (must reuse tagged pages)`)
+
+		// 14. token sweep — idempotent tokens: re-running buildTokens REUSES collections, variables,
+		//     and styles by name instead of piling up "1. Primitives (2)" / duplicate variables.
+		const cBefore = figma._created.collections.length
+		const vBefore = figma._created.variables.length
+		const tBefore = figma._created.textStyles.length
+		const eBefore = figma._created.effectStyles.length
+		await buildTokens(schema)
+		if (figma._created.collections.length !== cBefore)
+			errors.push(`re-run duplicated variable collections: ${cBefore} -> ${figma._created.collections.length}`)
+		if (figma._created.variables.length !== vBefore)
+			errors.push(`re-run duplicated variables: ${vBefore} -> ${figma._created.variables.length}`)
+		if (figma._created.textStyles.length !== tBefore)
+			errors.push(`re-run duplicated text styles: ${tBefore} -> ${figma._created.textStyles.length}`)
+		if (figma._created.effectStyles.length !== eBefore)
+			errors.push(`re-run duplicated effect styles: ${eBefore} -> ${figma._created.effectStyles.length}`)
 	}
 
 	const summary = report
