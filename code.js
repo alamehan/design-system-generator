@@ -1798,18 +1798,8 @@
   var presets_default = presets;
 
   // src/main.ts
-  figma.showUI(__html__, { width: 400, height: 600 });
+  figma.showUI(__html__, { width: 420, height: 640 });
   console.log("hello from DSG plugin");
-  function parseOverlay(text) {
-    const t = (text || "").trim();
-    if (!t) return { overlay: null, error: null };
-    const s = t.replace(/^\s*export\s+default\s+/, "").replace(/;+\s*$/, "");
-    try {
-      return { overlay: JSON.parse(s), error: null };
-    } catch (e) {
-      return { overlay: null, error: "JSON tidak valid: " + String(e && e.message || e) };
-    }
-  }
   function summarizeReport(report, stage) {
     const t = report.tokens;
     const parts = [];
@@ -1823,33 +1813,35 @@
     if (msg.type === "ready") {
       figma.ui.postMessage({
         type: "presets",
-        presets: presets_default.map((p) => ({ id: p.id, label: p.label, description: p.description, json: JSON.stringify(p.doc, null, 2) }))
+        presets: presets_default.map((p) => ({
+          id: p.id,
+          label: p.label,
+          description: p.description,
+          tokens: p.doc.tokens ? JSON.stringify(p.doc.tokens, null, 2) : "",
+          components: p.doc.components ? JSON.stringify(p.doc.components, null, 2) : "",
+          pages: p.doc.pages ? JSON.stringify(p.doc.pages, null, 2) : ""
+        }))
       });
       return;
     }
     if (msg.type === "check" || msg.type === "run") {
-      const { overlay, error } = parseOverlay(msg.input || "");
-      if (error) {
-        figma.ui.postMessage({ type: "result", action: msg.type, ok: false, errors: [error], warnings: [] });
-        figma.notify("DSG: " + error);
-        return;
-      }
+      const overlay = msg.overlay && typeof msg.overlay === "object" ? msg.overlay : null;
       let doc;
       try {
         doc = mergeDoc(design_default, overlay);
       } catch (e) {
-        figma.ui.postMessage({ type: "result", action: msg.type, ok: false, errors: ["merge gagal: " + String(e && e.message || e)], warnings: [] });
+        figma.ui.postMessage({ type: "result", action: msg.type, ok: false, errors: ["merge failed: " + String(e && e.message || e)], warnings: [] });
         return;
       }
       const check = checkDoc(doc);
       if (msg.type === "check") {
         figma.ui.postMessage({ type: "result", action: "check", ok: check.ok, errors: check.errors, warnings: check.warnings, summary: check.summary });
-        figma.notify(check.ok ? "DSG: input valid \u2713" : `DSG: ${check.errors.length} error \xB7 ${check.warnings.length} warning`);
+        figma.notify(check.ok ? "DSG: input valid \u2713" : `DSG: ${check.errors.length} error(s) \xB7 ${check.warnings.length} warning(s)`);
         return;
       }
       if (check.blocking) {
         figma.ui.postMessage({ type: "result", action: "run", ok: false, refused: true, errors: check.errors, warnings: check.warnings, summary: check.summary });
-        figma.notify("DSG: tidak bisa Run \u2014 ada error struktural (lihat panel)");
+        figma.notify("DSG: can't run \u2014 fix the structural errors first (see panel)");
         return;
       }
       const stage = msg.stage || "all";
@@ -1861,10 +1853,10 @@
         else if (stage === "pages") report = await runPages(doc);
         else report = await runAll(doc);
         figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, message: summarizeReport(report, stage), warnings: check.warnings });
-        figma.notify(`DSG: ${stage} selesai \u2713`);
+        figma.notify(`DSG: ${stage} done \u2713`);
       } catch (e) {
         const message = String(e && e.message || e);
-        figma.ui.postMessage({ type: "result", action: "run", ok: false, errors: [message], warnings: check.warnings });
+        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, errors: [message], warnings: check.warnings });
         figma.notify("DSG error: " + message);
       }
     }

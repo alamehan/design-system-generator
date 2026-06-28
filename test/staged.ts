@@ -83,6 +83,22 @@ async function main() {
 	ok(PAGES.has("Sample"), "combo: base page Sample must still be built")
 	ok(rk.pages.unresolved.length === 0, "combo: every instance must resolve (Stat+Button+Alert), unresolved=" + JSON.stringify(rk.pages.unresolved))
 
+	// L — combined overlay exactly as the tabbed UI assembles it: { tokens, components, pages },
+	// with a custom page that uses a custom component (cross-layer reference) + an existing one.
+	const combined = {
+		tokens: { semantic: { "color/brand": { Light: "green/500", Dark: "green/400" } } },
+		components: [{ name: "Stat2", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "col", children: [{ kind: "text", value: "42", style: "title/md", color: "color/text-head" }] } }] }],
+		pages: [{ name: "Ovl", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Stat2" }, { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Go" } }] } }],
+	}
+	const cm = checkDoc(mergeDoc(base, combined))
+	ok(cm.ok, "combined overlay must pass check — errors=" + JSON.stringify(cm.errors) + " warnings=" + JSON.stringify(cm.warnings))
+	ok(mergeDoc(base, combined).tokens.semantic["color/brand"].Light === "green/500", "combined: token overlay must apply")
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	const rL = await runPages(mergeDoc(base, combined))
+	ok(MASTERS.has("Stat2") && MASTERS.has("Button"), "combined: custom + base components must both build")
+	ok(PAGES.has("Ovl"), "combined: custom page must build")
+	ok(rL.pages.unresolved.length === 0, "combined: custom page instances must resolve (Stat2 + Button), unresolved=" + JSON.stringify(rL.pages.unresolved))
+
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {
 		console.error("❌ FAIL (" + errors.length + ")")

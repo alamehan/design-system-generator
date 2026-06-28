@@ -4,122 +4,305 @@
 		<meta charset="utf-8" />
 		<style>
 			:root {
-				--fg: #1f2937; --mut: #6b7280; --line: #e5e7eb; --bg: #f9fafb;
+				--fg: #1f2937; --mut: #6b7280; --line: #e5e7eb; --bg: #f9fafb; --panel: #fff;
 				--brand: #3b82f6; --brand-d: #2563eb; --ok: #15803d; --okbg: #dcfce7;
 				--err: #b91c1c; --errbg: #fee2e2; --warn: #b45309; --warnbg: #fef3c7;
 			}
 			* { box-sizing: border-box; }
-			body { font-family: Inter, -apple-system, sans-serif; margin: 0; padding: 14px; color: var(--fg); font-size: 12px; }
-			h1 { font-size: 13px; margin: 0 0 2px; }
-			.sub { font-size: 11px; color: var(--mut); margin: 0 0 12px; }
+			body { font-family: Inter, -apple-system, sans-serif; margin: 0; padding: 14px 14px 12px; color: var(--fg); font-size: 12px; }
+			h1 { font-size: 13px; margin: 0; }
+			.sub { font-size: 11px; color: var(--mut); margin: 2px 0 10px; }
 			.row { display: flex; gap: 8px; align-items: center; }
 			.between { justify-content: space-between; }
-			label.cap { font-size: 11px; font-weight: 600; color: var(--mut); }
-			select { font-size: 11px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 200px; }
-			textarea {
-				width: 100%; height: 168px; margin: 6px 0; padding: 8px; resize: vertical;
-				font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
-				border: 1px solid var(--line); border-radius: 6px; color: var(--fg); background: #fff;
-			}
-			button { font-size: 12px; padding: 7px 10px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
-			button.primary { background: var(--brand); color: #fff; }
-			button.primary:hover { background: var(--brand-d); }
-			button.stage { background: #fff; color: var(--fg); border-color: var(--line); flex: 1; }
-			button.stage:hover { border-color: var(--brand); color: var(--brand-d); }
-			button.ghost { background: transparent; color: var(--mut); border-color: var(--line); }
-			button.ghost:hover { color: var(--fg); }
+			.cap { font-size: 11px; font-weight: 600; color: var(--mut); }
+			.muted { color: var(--mut); }
+
+			button { font-size: 12px; padding: 7px 11px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+			button:disabled { cursor: not-allowed; opacity: .5; }
+			.primary { background: var(--brand); color: #fff; }
+			.primary:hover:not(:disabled) { background: var(--brand-d); }
+			.ghost { background: transparent; color: var(--mut); border-color: var(--line); }
+			.ghost:hover:not(:disabled) { color: var(--fg); }
+			.mini { font-size: 11px; padding: 5px 9px; }
+
+			.tabbar { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+			.tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 7px 10px; color: var(--mut); font-weight: 600; }
+			.tab.active { color: var(--brand-d); border-bottom-color: var(--brand); }
+			.tab .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--line); margin-left: 5px; vertical-align: middle; }
+			.tab.done .dot { background: var(--ok); }
+
+			.panel { display: none; }
+			.panel.active { display: block; }
+			.desc { font-size: 11px; color: var(--mut); margin: 0 0 10px; line-height: 1.5; }
+			.runbtn { width: 100%; }
+			.hint { font-size: 10px; color: var(--warn); margin-top: 6px; min-height: 12px; }
 			hr { border: none; border-top: 1px solid var(--line); margin: 12px 0; }
-			.stages { display: flex; gap: 6px; margin-bottom: 6px; }
-			#out { margin-top: 10px; padding: 9px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; max-height: 150px; overflow: auto; white-space: pre-wrap; line-height: 1.45; }
+			textarea {
+				width: 100%; height: 150px; margin: 6px 0; padding: 8px; resize: vertical;
+				font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
+				border: 1px solid var(--line); border-radius: 6px; color: var(--fg); background: var(--panel);
+			}
+			select { font-size: 11px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+
+			#out { margin-top: 11px; padding: 9px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; max-height: 130px; overflow: auto; white-space: pre-wrap; line-height: 1.45; }
 			.ok { color: var(--ok); } .err { color: var(--err); } .warn { color: var(--warn); }
 			.tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 600; font-size: 10px; }
 			.tag.ok { background: var(--okbg); } .tag.err { background: var(--errbg); } .tag.warn { background: var(--warnbg); }
-			.muted { color: var(--mut); }
-			code { font-family: ui-monospace, Menlo, Consolas, monospace; background: #eef0f3; padding: 0 3px; border-radius: 3px; }
+
+			#modal { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: none; align-items: center; justify-content: center; padding: 20px; }
+			#modal.show { display: flex; }
+			.card { background: #fff; border-radius: 10px; padding: 16px; max-width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+			.card h2 { font-size: 13px; margin: 0 0 6px; }
+			.card p { font-size: 11px; color: var(--mut); margin: 0 0 14px; line-height: 1.5; }
+			.card .row { justify-content: flex-end; }
 		</style>
 	</head>
 	<body>
-		<h1>DSG — Design System → Figma</h1>
-		<p class="sub">Run bertahap, atau tempel overlay JSON (komponen/page/token custom) yang tetap terikat ke foundations.</p>
-
 		<div class="row between">
-			<label class="cap" for="input">Input overlay (opsional)</label>
+			<div>
+				<h1>DSG — Design System → Figma</h1>
+				<p class="sub">Run one layer at a time, or generate everything. Optional custom overlay per layer.</p>
+			</div>
+			<button id="genAll" class="primary mini" title="Generate foundations + components + pages from the base design system">⚡ Generate all</button>
+		</div>
+
+		<div class="tabbar">
+			<button class="tab active" data-tab="foundations">Foundations <span class="dot"></span></button>
+			<button class="tab" data-tab="components">Components <span class="dot"></span></button>
+			<button class="tab" data-tab="pages">Pages <span class="dot"></span></button>
+		</div>
+
+		<div class="row between" style="margin-bottom:10px;">
+			<span class="cap">Load a sample</span>
 			<select id="preset"><option value="">— preset / sample —</option></select>
 		</div>
-		<textarea id="input" placeholder='Kosongkan untuk menjalankan base design/, atau tempel JSON, mis.:
+
+		<!-- FOUNDATIONS -->
+		<div class="panel active" data-panel="foundations">
+			<p class="desc"><b>Foundations</b> — variables (colors &amp; numbers) + text/effect styles. The base layer everything else binds to. No prerequisite.</p>
+			<button class="primary runbtn" data-run="foundations">▸ Run Foundations</button>
+			<div class="hint" data-hint="foundations"></div>
+			<hr />
+			<label class="cap">Custom token overlay (optional)</label>
+			<textarea data-input="foundations" placeholder='Optional. A tokens object merged over the base, e.g.:
 {
-  "components": [ { "name": "Badge", "section": "Data display", "props": {},
-    "variants": [ { "props": {}, "node": { "kind": "frame", "dir": "row",
-      "pad": ["space/3xs","space/sm"], "radius": ["radius/full",9999],
-      "fill": ["color/error","#EF4444"], "children": [
-        { "kind":"text","value":"9+","style":"label/sm-bold","color":"color/pure-white" } ] } } ] } ]
+  "semantic": {
+    "color/brand":        { "Light": "green/500", "Dark": "green/400" },
+    "color/brand-strong": { "Light": "green/700", "Dark": "green/500" }
+  }
 }'></textarea>
-
-		<div class="row">
-			<button id="check" class="ghost">✓ Check</button>
-			<button id="clear" class="ghost">Clear</button>
-			<span id="presetDesc" class="muted" style="flex:1; font-size:10px;"></span>
+			<div class="row"><button class="ghost mini" data-check="foundations">✓ Check</button><button class="ghost mini" data-clear="foundations">Clear</button></div>
 		</div>
 
-		<hr />
-		<label class="cap">Run bertahap (base ⊕ overlay)</label>
-		<div class="stages" style="margin-top:6px;">
-			<button class="stage" data-stage="foundations">1 · Foundations</button>
-			<button class="stage" data-stage="components">2 · Components</button>
-			<button class="stage" data-stage="pages">3 · Pages</button>
+		<!-- COMPONENTS -->
+		<div class="panel" data-panel="components">
+			<p class="desc"><b>Components</b> — build component masters on “DSG · Components”. Needs Foundations first (so each fill/stroke/size binds to a variable).</p>
+			<button class="primary runbtn" data-run="components">▸ Run Components</button>
+			<div class="hint" data-hint="components"></div>
+			<hr />
+			<label class="cap">Custom components (optional) — JSON array, added to the base set</label>
+			<textarea data-input="components" placeholder='Optional. An array of components merged over the base (same name = override), e.g.:
+[
+  { "name": "Badge", "section": "Data display", "props": {},
+    "variants": [ { "props": {}, "node": {
+      "kind": "frame", "dir": "row", "pad": ["space/3xs","space/sm"],
+      "radius": ["radius/full",9999], "fill": ["color/error","#EF4444"],
+      "children": [ { "kind":"text","value":"9+","style":"label/sm-bold","color":"color/pure-white" } ] } } ] }
+]'></textarea>
+			<div class="row"><button class="ghost mini" data-check="components">✓ Check</button><button class="ghost mini" data-clear="components">Clear</button></div>
 		</div>
-		<button id="runAll" class="primary" style="width:100%;">▸ Run all</button>
 
-		<div id="out" class="muted">Siap. Pilih preset atau tempel JSON, lalu Check / Run.</div>
+		<!-- PAGES -->
+		<div class="panel" data-panel="pages">
+			<p class="desc"><b>Pages</b> — compose pages from component instances. Needs Components first. A custom page may use existing components and any custom components you added.</p>
+			<button class="primary runbtn" data-run="pages">▸ Run Pages</button>
+			<div class="hint" data-hint="pages"></div>
+			<hr />
+			<label class="cap">Custom pages (optional) — JSON array of { name, node }</label>
+			<textarea data-input="pages" placeholder='Optional. An array of pages, e.g.:
+[
+  { "name": "Dashboard", "node": {
+    "kind": "frame", "dir": "col", "pad": ["space/xxl","space/xxl"], "gap": ["space/lg",12],
+    "fill": ["color/surface-soft","#F9FAFB"], "children": [
+      { "kind":"instance","component":"Button","props":{"type":"Filled"},"overrides":{"text":"New report"} }
+    ] } }
+]'></textarea>
+			<div class="row"><button class="ghost mini" data-check="pages">✓ Check</button><button class="ghost mini" data-clear="pages">Clear</button></div>
+		</div>
+
+		<div id="out" class="muted">Ready. Pick a tab and Run, or load a preset and paste a custom overlay.</div>
+
+		<div id="modal">
+			<div class="card">
+				<h2 id="mTitle">Confirm</h2>
+				<p id="mBody"></p>
+				<div class="row"><button id="mCancel" class="ghost">Cancel</button><button id="mOk" class="primary">Run</button></div>
+			</div>
+		</div>
 
 		<script>
-			const $ = (id) => document.getElementById(id)
-			const out = $("out"), input = $("input"), preset = $("preset"), presetDesc = $("presetDesc")
+			const $ = (s, r = document) => r.querySelector(s)
+			const $$ = (s, r = document) => Array.from(r.querySelectorAll(s))
+			const out = $("#out")
+			const ta = {
+				foundations: $('[data-input="foundations"]'),
+				components: $('[data-input="components"]'),
+				pages: $('[data-input="pages"]'),
+			}
+			const PREREQ = { foundations: null, components: "foundations", pages: "components" }
+			const LABEL = { foundations: "Foundations", components: "Components", pages: "Pages" }
+			const generated = { foundations: false, components: false, pages: false }
 			let PRESETS = []
 
 			const send = (m) => parent.postMessage({ pluginMessage: m }, "*")
 			const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+			const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
-			// Ask the plugin for presets once the UI is alive.
 			send({ type: "ready" })
 
-			$("check").onclick = () => { out.innerHTML = "Checking…"; send({ type: "check", input: input.value }) }
-			$("runAll").onclick = () => { out.innerHTML = "Running all…"; send({ type: "run", stage: "all", input: input.value }) }
-			document.querySelectorAll("button.stage").forEach((b) => {
-				b.onclick = () => { out.innerHTML = "Running " + b.dataset.stage + "…"; send({ type: "run", stage: b.dataset.stage, input: input.value }) }
-			})
-			$("clear").onclick = () => { input.value = ""; preset.value = ""; presetDesc.textContent = ""; out.className = "muted"; out.textContent = "Input dikosongkan — Run akan memakai base design/." }
-			preset.onchange = () => {
-				const p = PRESETS.find((x) => x.id === preset.value)
-				if (p) { input.value = p.json; presetDesc.textContent = p.description } else presetDesc.textContent = ""
+			// ---- tabs ----
+			$$(".tab").forEach((t) => (t.onclick = () => setTab(t.dataset.tab)))
+			function setTab(name) {
+				$$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name))
+				$$(".panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === name))
 			}
 
-			function renderList(title, items, cls) {
-				if (!items || !items.length) return ""
-				return `\n<span class="${cls}">${title}:</span>\n` + items.map((e) => `  • ${esc(e)}`).join("\n")
+			// ---- parse one tab's textarea into its expected shape ----
+			function parseTab(name, key, type) {
+				const t = (ta[name].value || "").trim()
+				if (!t) return { value: null }
+				const s = t.replace(/^\s*export\s+default\s+/, "").replace(/;+\s*$/, "")
+				let v
+				try { v = JSON.parse(s) } catch (e) { return { error: cap(name) + " tab — invalid JSON: " + e.message } }
+				if (v && typeof v === "object" && !Array.isArray(v) && v[key] !== undefined) v = v[key] // unwrap { components: [...] }
+				if (type === "array" && !Array.isArray(v)) return { error: cap(name) + " tab — expected a JSON array [ … ]" }
+				if (type === "object" && (typeof v !== "object" || Array.isArray(v))) return { error: cap(name) + " tab — expected a JSON object { … }" }
+				return { value: v }
 			}
 
+			// ---- assemble the overlay from all three tabs ----
+			function assembleOverlay() {
+				const f = parseTab("foundations", "tokens", "object")
+				const c = parseTab("components", "components", "array")
+				const p = parseTab("pages", "pages", "array")
+				const errors = [f, c, p].filter((x) => x.error).map((x) => x.error)
+				const overlay = {}
+				if (f.value) overlay.tokens = f.value
+				if (c.value) overlay.components = c.value
+				if (p.value) overlay.pages = p.value
+				return { overlay: Object.keys(overlay).length ? overlay : null, errors }
+			}
+			const hasOverlay = () => Object.values(ta).some((x) => (x.value || "").trim())
+
+			// ---- check / run ----
+			$$("[data-check]").forEach((b) => (b.onclick = () => {
+				const { overlay, errors } = assembleOverlay()
+				if (errors.length) return showResult({ action: "check", ok: false, errors, warnings: [] })
+				out.textContent = "Checking…"
+				send({ type: "check", overlay })
+			}))
+			$$("[data-clear]").forEach((b) => (b.onclick = () => { ta[b.dataset.clear].value = ""; refreshPreset() }))
+
+			$$("[data-run]").forEach((b) => (b.onclick = () => requestRun(b.dataset.run)))
+			$("#genAll").onclick = () => requestRun("all")
+
+			function locked(stage) {
+				if (stage === "all") return null
+				const pre = PREREQ[stage]
+				return pre && !generated[pre] ? pre : null
+			}
+
+			function requestRun(stage) {
+				const blockedBy = locked(stage)
+				if (blockedBy) return // button is disabled anyway
+				const { overlay, errors } = assembleOverlay()
+				if (errors.length) { setTab("foundations"); return showResult({ action: "check", ok: false, errors, warnings: [] }) }
+				const what = stage === "all"
+					? "variables &amp; styles, components, and pages"
+					: stage === "foundations" ? "variables &amp; styles"
+					: stage === "components" ? "component masters on “DSG · Components”"
+					: "page(s)"
+				const extra = overlay ? " Your custom overlay will be merged in." : ""
+				confirmModal(
+					stage === "all" ? "Generate all" : "Run " + LABEL[stage],
+					"This creates/updates " + what + " in the current Figma file." + extra + " It is idempotent (re-running won’t duplicate).",
+					() => { out.textContent = "Running " + (stage === "all" ? "all" : LABEL[stage]) + "…"; send({ type: "run", stage, overlay }) },
+				)
+			}
+
+			// ---- confirm modal ----
+			let onOk = null
+			$("#mCancel").onclick = () => $("#modal").classList.remove("show")
+			$("#mOk").onclick = () => { $("#modal").classList.remove("show"); if (onOk) onOk() }
+			function confirmModal(title, body, cb) {
+				$("#mTitle").textContent = title
+				$("#mBody").innerHTML = body
+				onOk = cb
+				$("#modal").classList.add("show")
+			}
+
+			// ---- presets ----
+			$("#preset").onchange = () => {
+				const p = PRESETS.find((x) => x.id === $("#preset").value)
+				ta.foundations.value = p ? p.tokens : ""
+				ta.components.value = p ? p.components : ""
+				ta.pages.value = p ? p.pages : ""
+				if (p) {
+					const filled = ["foundations", "components", "pages"].filter((k) => ta[k].value)
+					if (filled.length) setTab(filled[0])
+					out.innerHTML = `<span class="muted">Loaded preset “${esc(p.label)}” → filled ${filled.map(cap).join(" + ")} tab(s). Check, then Run that layer.</span>`
+				}
+			}
+			function refreshPreset() { /* keep selection; nothing else needed */ }
+
+			// ---- gating (enable runs only when prerequisites are generated this session) ----
+			function refreshGating() {
+				$$("[data-run]").forEach((b) => {
+					const stage = b.dataset.run
+					const blockedBy = locked(stage)
+					b.disabled = !!blockedBy
+					$(`[data-hint="${stage}"]`).textContent = blockedBy ? `Run ${LABEL[blockedBy]} first.` : ""
+				})
+				$$(".tab").forEach((t) => t.classList.toggle("done", !!generated[t.dataset.tab]))
+			}
+			refreshGating()
+
+			// ---- incoming messages ----
 			onmessage = (e) => {
 				const msg = e.data.pluginMessage
 				if (!msg) return
 				if (msg.type === "presets") {
 					PRESETS = msg.presets || []
-					for (const p of PRESETS) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.label; preset.appendChild(o) }
+					for (const p of PRESETS) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.label; $("#preset").appendChild(o) }
 					return
 				}
-				if (msg.type !== "result") return
-				const s = msg.summary
-				const sumLine = s ? `<span class="muted">tokens: ${s.colors}c/${s.numbers}n/${s.textStyles}t/${s.effects}e · ${s.components} components · ${s.pages} pages</span>` : ""
+				if (msg.type === "result") showResult(msg)
+			}
 
+			function renderList(title, items, cls) {
+				if (!items || !items.length) return ""
+				return `\n<span class="${cls}">${title}:</span>\n` + items.map((x) => "  • " + esc(x)).join("\n")
+			}
+
+			function showResult(msg) {
+				if (msg.action === "run" && msg.ok) {
+					const st = msg.stage
+					if (st === "foundations") generated.foundations = true
+					else if (st === "components") { generated.foundations = generated.components = true }
+					else { generated.foundations = generated.components = generated.pages = true }
+					refreshGating()
+				}
+				const s = msg.summary
+				const sum = s ? `  <span class="muted">tokens ${s.colors}c/${s.numbers}n/${s.textStyles}t/${s.effects}e · ${s.components} components · ${s.pages} pages</span>` : ""
 				if (msg.action === "check") {
-					if (msg.ok) out.innerHTML = `<span class="tag ok">VALID ✓</span>  ${sumLine}`
-					else out.innerHTML = `<span class="tag err">CEK GAGAL</span> ${sumLine}` + renderList("Error (struktural — blokir Run)", msg.errors, "err") + renderList("Warning (degrade — Run tetap bisa)", msg.warnings, "warn")
+					out.innerHTML = msg.ok
+						? `<span class="tag ok">VALID ✓</span>${sum}`
+						: `<span class="tag err">CHECK FAILED</span>${sum}` + renderList("Errors (structural — block Run)", msg.errors, "err") + renderList("Warnings (degrade — Run still works)", msg.warnings, "warn")
 					return
 				}
-				// run
-				if (msg.ok) out.innerHTML = `<span class="tag ok">RUN ✓</span> <span class="ok">${esc(msg.message)}</span>` + renderList("Warning", msg.warnings, "warn")
-				else if (msg.refused) out.innerHTML = `<span class="tag err">DITOLAK</span> <span class="muted">perbaiki error struktural dulu</span>` + renderList("Error", msg.errors, "err") + renderList("Warning", msg.warnings, "warn")
-				else out.innerHTML = `<span class="tag err">ERROR</span>` + renderList("Error", msg.errors, "err") + renderList("Warning", msg.warnings, "warn")
+				if (msg.ok) out.innerHTML = `<span class="tag ok">RUN ✓</span> <span class="ok">${esc(msg.message)}</span>` + renderList("Warnings", msg.warnings, "warn")
+				else if (msg.refused) out.innerHTML = `<span class="tag err">REFUSED</span> <span class="muted">fix structural errors first</span>` + renderList("Errors", msg.errors, "err") + renderList("Warnings", msg.warnings, "warn")
+				else out.innerHTML = `<span class="tag err">ERROR</span>` + renderList("Errors", msg.errors, "err") + renderList("Warnings", msg.warnings, "warn")
 			}
 		</script>
 	</body>

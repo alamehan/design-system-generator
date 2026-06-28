@@ -84,8 +84,15 @@ validate(schema)
 
 ### Staged runs & the overlay input (the UI)
 
-The plugin UI (`ui.html`) can run the whole thing or **one stage at a time**, and accepts an optional
-pasted **overlay** document. Wiring lives in `src/main.ts` (message handler) + two helpers:
+The plugin UI (`ui.html`) is **layer-tabbed** — `Foundations · Components · Pages` (+ a header
+`⚡ Generate all`). Each tab has one **Run** button for that stage and an optional **custom overlay**
+textarea below it. `ui.html` parses its three textareas (Foundations = a tokens object, Components = a
+components array, Pages = a pages array — each may be wrapped, e.g. `{ "components": […] }`), assembles
+one `overlay` object `{ tokens?, components?, pages? }`, and posts `{ type, stage, overlay }` to
+`src/main.ts`. So a run always uses **base ⊕ all-tabs overlay** — a custom page can reference a custom
+component from another tab. UX rules baked into the UI: **gating** (Components locked until Foundations
+ran this session; Pages until Components — `⚡ Generate all` bypasses) and a **confirmation modal**
+before every run. Text is **English**. Wiring: `src/main.ts` (message handler) + these helpers:
 
 - **Staged runs** (`src/pipeline.ts`): `runFoundations` (tokens only), `runComponents` (tokens →
   components), `runPages` (tokens → components → pages). Each **auto-ensures its prerequisites** — so a

@@ -151,13 +151,15 @@ export default {
 Grammar SpecNode + aturan token di atas **identik** untuk dua jalur:
 - **Permanen (commit)** → tambah file di `design/` (resep di atas). Ikut di `design/index.ts`, ter-build,
   ter-test. Ini yang dipakai untuk komponen tetap.
-- **Ad-hoc / preview (input box plugin)** → tempel **dokumen JSON parsial** ke textarea plugin, lalu
-  **Check** → **Run**. Bentuknya overlay: `{ "components":[…] }` / `{ "pages":[…] }` / `{ "tokens":{…} }`.
-  Mesin me-**merge** additif di atas base `design/` (nama sama = override), jadi otomatis terikat
-  foundations; page boleh memakai komponen base yang sudah ada + komponen custom yang kamu tempel.
-  Input box menerima **JSON** (sandbox Figma tak bisa eval TS). Contoh siap-pakai: dropdown **Preset**
-  (lihat `examples/presets.ts`). **Saat AI bikin komponen untuk ditempel ke sini → hasilkan JSON**, ikuti
-  grammar & aturan token di dokumen ini supaya Check langsung hijau.
+- **Ad-hoc / preview (input box plugin)** → tempel **JSON** ke tab yang sesuai, lalu **Check** → **Run**.
+  UI plugin punya **3 tab**: **Foundations** (object token, mis. `{ "semantic": {…} }`), **Components**
+  (array komponen `[ {…} ]`), **Pages** (array page `[ {…} ]`). Mesin meng-assemble ketiganya jadi satu
+  overlay `{ tokens?, components?, pages? }` lalu **merge** additif di atas base `design/` (nama sama =
+  override) → otomatis terikat foundations; page custom boleh pakai komponen base **dan** komponen custom
+  yang kamu tempel (lintas-tab). Gating bertahap (Components perlu Foundations, Pages perlu Components) +
+  confirm modal. Input = **JSON** (sandbox Figma tak bisa eval TS). Contoh: dropdown **Preset** (lihat
+  `examples/presets.ts`). **Saat AI bikin komponen untuk ditempel ke sini → hasilkan JSON** sesuai grammar
+  & aturan token di dokumen ini supaya Check langsung hijau.
 
 ---
 

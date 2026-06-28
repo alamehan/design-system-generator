@@ -5,10 +5,10 @@
 
 ## Status sekarang
 - **Tahap aktif:** **P6** (+ sweep P6.1) — real data **E-Systems** + **10 komponen real**, terverifikasi headless.
-- **Internal:** P0–P6 + REORG + UI hijau & stabil — **`design/`** (real, modular TS) **dan** `examples/toy.json` (JSON murni) PASS (universal), **plus `test:staged`** (merge/check/staged/preset/overlay). Deterministik: `code.js` md5 `40EB84A6DB4DE109A785BFE087E6CED7`; 2 run harness → summary identik. Summary `design/`: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
+- **Internal:** P0–P6 + REORG + UI hijau & stabil — **`design/`** (real, modular TS) **dan** `examples/toy.json` (JSON murni) PASS (universal), **plus `test:staged`** (merge/check/staged/preset/overlay/combined). Deterministik: `code.js` md5 `E13208307568F1BE6DA1DF43F9899F25`; 2 run harness → summary identik. Summary `design/`: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
 - **P3, P4, P5 (+ fix override teks instance + sweep idempotent-token): ✅ LOLOS tes manual user.**
 - **REORG (post-P6):** sistem desain dipecah dari satu JSON monolitik (`examples/e-systems.json`) ke **`design/` modular** (per-komponen/page/foundation, disatukan `design/index.ts`); `main.ts` & harness kini baca `design/`. Terbukti **identik** dgn output lama (deep-equal) lalu `npm run check` hijau. Repo dirapikan: `reference/` ramping ke ekspor token mentah saja, README jadi pintu navigasi, panduan authoring di `design/README.md`. **Perilaku engine tak berubah.**
-- **UI (staged + overlay input):** trigger dipisah jadi stage (Foundations / Components / Pages / All) yang **auto-ensure prereq** + idempotent; **input overlay JSON** di-merge additif di atas foundations (`mergeDoc`); tombol **Check** (`checkDoc`: error struktural vs warning) & **Run**; **preset** sample (`examples/presets.ts`). Verifikasi `test/staged.ts` + 2 fault-injection (preset rusak; isolasi stage). Input = JSON (sandbox Figma tak bisa eval TS).
+- **UI (3-tab + overlay, full English):** UI dipisah jadi **3 tab** (Foundations/Components/Pages) + header **⚡ Generate all**; tiap tab = 1 tombol Run untuk layer itu + **input custom per-layer** (object token / array komponen / array page) yang di-assemble jadi satu overlay & di-merge additif (`mergeDoc`) — custom selalu terikat foundations, page custom bisa pakai komponen base + custom lintas-tab. **Gating** (Components perlu Foundations, Pages perlu Components; Generate all bypass) + **confirmation modal** tiap Run + **Check** per tab (`checkDoc`: error struktural vs warning). Engine tak berubah (pakai `runFoundations/Components/Pages` + `mergeDoc/checkDoc` yang sudah ada); hanya `main.ts` (handler terima overlay object) + `ui.html`. Verifikasi `test/staged.ts` (+ test overlay gabungan ala UI) + fault-injection.
 - **Next action:** **tes manual P6 + UI baru oleh user** (lihat §Cara tes manual P6 & §UI). Lolos → milestone "simple thing that works" + base stabil untuk rilis → lanjut **P7** (chaos generator).
 
 ## Tracker fase
@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | **DOC** | Repo konteks rapi + README navigasi + memory page | n/a | n/a | ✅ Done |
 | **REORG** | Modularisasi sistem desain → `design/` (per-komponen/page/foundation) + cleanup repo (reference ramping, README navigasi, panduan authoring) — perilaku identik | ✅ | n/a | ✅ Done |
-| **UI** | Trigger bertahap (Foundations/Components/Pages/All, auto-prereq + idempotent) + input overlay JSON (merge additif, terikat foundations) + Check/Run + preset (`test/staged.ts`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
+| **UI** | UI 3-tab (Foundations/Components/Pages) + ⚡Generate all, input custom per-layer (merge additif, terikat foundations, lintas-tab), gating bertahap, confirmation modal, Check per tab, full English (`test/staged.ts`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
 | **P0** | esbuild skeleton (UI "hello") + headless harness vs toy JSON | ✅ | ✅ | ✅ Done |
 | **P1** | `buildTokens`: variable collections + styles (Light/Dark + Standard/Compact), semantic = alias ke primitive | ✅ | ✅ | ✅ Done |
 | **P2** | Komponen **Button** = SpecNode **variant set** (Filled + Outline); semua fill/stroke/size/text **BOUND** ke variable | ✅ | ✅ | ✅ Done |
@@ -218,16 +218,16 @@ Fault-injection lolos: HEIGHT dimatikan → 10 error overflow; token tanpa `/` �
 
 > Kalau ada komponen hilang/menumpuk, style nyangkut di root, teks overflow, prop nilai lepas, override tak muncul, atau mode tak berefek — catat + screenshot.
 
-### Cara tes manual — UI (staged + input overlay)
-Setelah `npm run build` + import manifest, buka plugin (panelnya satu layar):
-1. **Run bertahap (input kosong):** klik **1·Foundations** → cek **Local variables**: 3 koleksi muncul, **tanpa** komponen/page (foundations saja). Klik **2·Components** → page **DSG · Components** terisi. Klik **3·Pages** → **DSG · Sample** terisi. (Tiap stage menyiapkan prasyaratnya sendiri, jadi urutan klik bebas.)
-2. **Idempotent:** klik **▸ Run all** dua kali → variable/page **tidak** dobel.
-3. **Preset → Check → Run:** pilih preset **"Kombo: komponen custom + page"** dari dropdown (textarea terisi JSON). Klik **✓ Check** → status **VALID ✓**. Klik **3·Pages** (atau Run all) → muncul komponen **Stat** baru di Components + page **DSG · Dashboard** yang memakai Stat **bersama** Button & Alert yang sudah ada — semua warna/jarak ikut foundations.
-4. **Override tema:** pilih preset **"Override tema: brand → hijau"** → **Check** (VALID) → **1·Foundations** lalu **2·Components** → Button dkk jadi **hijau** (brand dialihkan, tetap via variable).
-5. **Check menangkap error:** ketik token ngawur di textarea (mis. ubah sebuah `fill` jadi `["color/ngaco","#000"]`) → **Check** → muncul **warning** "token warna tak dikenal" (Run tetap bisa, degrade ke fallback). Hapus sebuah `variants` dari komponen → **Check** → **error struktural** (Run ditolak sampai diperbaiki).
-6. **Clear** mengosongkan input → Run kembali memakai base `design/`.
+### Cara tes manual — UI (3-tab + input)
+Setelah `npm run build` + import manifest, buka plugin (3 tab: Foundations/Components/Pages + ⚡Generate all):
+1. **Gating + confirm:** awalnya tab **Components** & **Pages** ter-lock (hint "Run Foundations/Components first"). Di tab **Foundations** klik **▸ Run Foundations** → muncul **confirmation modal** → Confirm. Cek **Local variables**: 3 koleksi, **belum** ada komponen/page. Sekarang tab Components terbuka → **Run Components** (page **DSG · Components** terisi) → tab Pages terbuka → **Run Pages** (**DSG · Sample** terisi). Titik (dot) tiap tab jadi hijau.
+2. **⚡ Generate all:** (di file baru / atau lagi) klik header **⚡ Generate all** → confirm → semuanya ke-generate sekali jalan. Klik lagi → **tidak** dobel (idempotent).
+3. **Preset → Check → Run (lintas-tab):** dropdown **Preset** → **"Kombo: komponen custom + page"** (tab Components & Pages terisi otomatis). Klik **✓ Check** → **VALID ✓**. Di tab **Pages** klik **Run Pages** → komponen **Stat** baru di Components + page **DSG · Dashboard** memakai **Stat (custom) + Button + Alert (base)** — semua ikut foundations.
+4. **Override tema:** preset **"Override tema: brand → hijau"** (mengisi tab Foundations) → **Run Foundations** → **Run Components** → Button dkk jadi **hijau** (tetap via variable).
+5. **Check menangkap error:** di tab Components, ubah sebuah `fill` jadi `["color/ngaco","#000"]` → **Check** → **warning** "token warna tak dikenal" (Run tetap bisa, degrade). Hapus `variants` sebuah komponen → **Check** → **error struktural** (Run ditolak).
+6. **English + Clear:** semua teks UI English; tombol **Clear** per tab mengosongkan input layer itu.
 
-> Kalau stage tidak mandiri (mis. Components gagal tanpa Foundations), preset gagal Check, atau input tak ter-merge ke foundations — catat.
+> Kalau gating salah (tab terbuka padahal prereq belum di-run), modal tak muncul, preset tak mengisi tab, atau input custom tak ter-merge ke foundations — catat + screenshot.
 
 ## Arsip tes manual yang sudah lolos
 - **P0** — import → Run → notif + ringkasan + page Components/Sample. ✅ 27 Jun 2026.

@@ -90,22 +90,24 @@ Figma desktop → **Plugins → Development → Import plugin from manifest…**
 mengubah `src/` atau `design/`.
 
 ### 🖱️ Cara pakai plugin (UI)
-Panel plugin (satu layar):
-- **Run bertahap** — `1·Foundations` (variables + styles saja) · `2·Components` (+ komponen) ·
-  `3·Pages` (+ pages) · `▸ Run all`. Tiap stage **otomatis menyiapkan prasyaratnya** (components butuh
-  foundations, pages butuh components) jadi selalu **terikat foundations**, dan **idempotent** (klik
-  berulang tak menggandakan).
-- **Input overlay (opsional)** — textarea JSON. Kosong = jalankan base `design/`. Isi dengan dokumen
-  parsial (`{ "components":[…] }` / `{ "pages":[…] }` / `{ "tokens":{…} }`) → di-**merge additif** di atas
-  base (nama sama = override). Komponen/page custom-mu otomatis memakai variable + styles yang ada.
-- **✓ Check** — validasi dokumen efektif (base ⊕ overlay): tampil **VALID**, atau daftar **error
-  struktural** (memblokir Run) + **warning** (token/komponen tak dikenal — Run tetap jalan, degrade ke
-  fallback literal).
-- **Preset** — dropdown sample siap-pakai (Badge · override tema · kombo komponen+page) sebagai titik mulai.
+Panel plugin = **3 tab per layer** + tombol header **⚡ Generate all**. (Teks UI full English.)
+- **Tab Foundations / Components / Pages** — tiap tab punya satu tombol **Run** untuk layer itu, dan di
+  bawahnya **input custom (opsional)** khusus layer tersebut. Run = base ⊕ overlay-dari-semua-tab
+  (idempotent, klik berulang tak menggandakan).
+- **Gating bertahap** — Components ke-lock sampai Foundations di-Run; Pages sampai Components (biar custom
+  **masuk dengan benar** di atas foundations/komponen yang sudah ada). **⚡ Generate all** = jalan pintas
+  bikin semuanya sekaligus.
+- **Input custom per layer** — Foundations: object token (`{ "semantic": {…} }`); Components: array
+  komponen (`[ {…} ]`); Pages: array page (`[ {…} ]`). Di-**merge additif** di atas base (nama sama =
+  override) → custom selalu terikat foundations; page custom boleh pakai komponen base **dan** komponen
+  custom yang kamu tambah.
+- **✓ Check** (per tab) — validasi dokumen efektif: **VALID**, atau **error struktural** (memblokir Run)
+  vs **warning** (token/komponen tak dikenal — Run tetap jalan, degrade ke fallback).
+- **Confirmation modal** sebelum tiap Run (anti salah-klik). **Preset** dropdown mengisi tab terkait.
 
 > **Alur bikin komponen custom:** minta AI pelajari `design/` + [`design/README.md`](design/README.md),
-> sebutkan mau bikin apa → AI hasilkan **JSON** → tempel ke input → **Check** → **Run** stage terkait.
-> Input menerima **JSON** (runtime sandbox Figma tak bisa meng-`eval` TS).
+> sebutkan mau bikin apa → AI hasilkan **JSON** → tempel ke tab terkait → **Check** → **Run**. Input
+> menerima **JSON** (runtime sandbox Figma tak bisa meng-`eval` TS).
 
 ---
 
