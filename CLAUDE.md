@@ -78,6 +78,13 @@ validate(schema)
   per `meta.densityModes`). All are **idempotent**: re-run reuses collections/variables/styles by name
   (via `getLocal*Async`) — never duplicates. `numberScopes()` scopes by prefix (`stroke/*`→STROKE_FLOAT,
   `radius/*`→CORNER_RADIUS, `space/*`→GAP+WIDTH_HEIGHT).
+- **Components & pages are ADDITIVE + reuse-by-name too** (not just tokens). `buildComponents` builds
+  only the components it's handed, replaces a same-name master in place, and **leaves every other master
+  on the page** — so base + customs coexist, a custom run adds just its component, and re-running never
+  wipes or duplicates. It uses `getTaggedPage` (reuse without clearing); `createTaggedPage` (clears, used
+  by `buildPages`) is for a fresh per-page rebuild. `buildPages` reuses each page by tag+name. (NB:
+  `buildComponents` no longer clears `MASTERS` — callers reset registries in tests; in a session, masters
+  accumulate so pages can instance base + custom alike.)
 - All node mutation goes through the safe helpers in `src/render/layout.ts` (`af`, `add`, `pinWidth`,
   `align`, `pad`, `gap`, `radius`, `setFillToken`, `setStrokeToken`, `bindNum`, …). **The renderer never
   touches nodes directly** — the helpers encode the Figma gotchas.
@@ -86,25 +93,29 @@ validate(schema)
 
 The plugin UI (`ui.html`) is **layer-tabbed** — `Foundations · Components · Pages` (+ header
 `⚡ Generate all` and an `ⓘ` about-modal: author/desc/how-to). Each tab leads with a plain **▸ Run [Layer]**
-(base only) and hides customization in a collapsed **Advanced** accordion: a layer-**scoped preset**
-dropdown, a textarea, **✓ Check** / **Clear**, a validation readout, and a **separate ▸ Run [Layer] with
-custom** button. `ui.html` parses its three textareas (Foundations = tokens object, Components = components
-array, Pages = pages array — each may be wrapped, e.g. `{ "components": […] }`), assembles one `overlay`
-`{ tokens?, components?, pages? }`, and posts `{ type, stage, overlay }` to `src/main.ts`. A **custom** run
-uses **base ⊕ all-tabs overlay** (a custom page can reference a custom component from another tab); a
-**base** run sends `overlay:null`. UX baked in: **gating** (Components locked until Foundations ran this
-session; Pages until Components — `⚡ Generate all` bypasses), a **confirmation modal** before every run,
-and **English** throughout. Wiring: `src/main.ts` (message handler) + these helpers:
+(regenerate that layer from the base design system) and hides customization in a collapsed **Advanced**
+accordion: a layer-**scoped preset**, a textarea, **✓ Check** / **Clear**, a validation readout, and a
+**separate ▸ Run [Layer] with custom**. `ui.html` parses its three textareas (Foundations = tokens object,
+Components = components array, Pages = pages array — each may be wrapped, e.g. `{ "components": […] }`),
+assembles one `overlay` `{ tokens?, components?, pages? }`, and posts `{ type, stage, kind, overlay }`
+(`kind` = `base` | `custom`) to `src/main.ts`. UX baked in: **gating** (Components locked until a base
+Foundations run; Pages until a base Components run — a **custom** run does NOT unlock the next layer since
+it doesn't build the base library; `⚡ Generate all` bypasses), a **confirmation modal** before every run,
+and **English** throughout. Wiring: `src/main.ts` (handler) + these helpers:
 
-- **Staged runs** (`src/pipeline.ts`): `runFoundations` (tokens only), `runComponents` (tokens →
-  components), `runPages` (tokens → components → pages). Each **auto-ensures its prerequisites** — so a
-  stage is always bound to the foundations regardless of click order — and every pass is idempotent
-  (reuse-by-name), so re-clicking never duplicates. `runFoundations` deliberately does NOT build
-  components/pages (proven by `test/staged.ts`).
-- **Overlay merge** (`src/schema.ts` `mergeDoc`): the pasted JSON is merged **additively** over the base
-  `design/` — objects (meta/tokens) deep-merge (overlay wins); arrays (components/pages) merge **by name**
-  (same name overrides, new appends). Empty overlay → base unchanged. This keeps custom components/pages
-  bound to the real foundations and lets a page reuse existing components.
+- **Base runs** (`src/pipeline.ts`): `runFoundations` (tokens), `runComponents` (tokens → components),
+  `runPages` (tokens → components → pages), `runAll`. Each auto-ensures prerequisites and is additive +
+  idempotent (reuse-by-name) — regenerating a layer never wipes customs the user added. `runFoundations`
+  does NOT build components/pages (proven by `test/staged.ts`).
+- **Custom runs** (`src/pipeline.ts`): `runCustomFoundations` / `runCustomComponents` / `runCustomPages`.
+  **Surgical & additive** — they build ONLY that layer's overlay items on top of existing state. A
+  custom-components run adds just those components (base + other customs preserved); a custom-pages run
+  adds just those pages and relies on base components already in `MASTERS` (hence Pages gating). Foundations
+  is always rebuilt from `base ⊕ overlay.tokens` (idempotent reuse) so REG stays complete. This is what
+  makes "add just my Badge" work without re-running or wiping the rest (the bug this design fixed).
+- **Overlay merge** (`src/schema.ts` `mergeDoc`): used by Check and to complete foundations — objects
+  (meta/tokens) deep-merge (overlay wins); arrays (components/pages) merge **by name** (same name overrides,
+  new appends). Empty overlay → base unchanged.
 - **Check** (`src/schema.ts` `checkDoc`): validates the effective (merged) doc. Returns **blocking**
   structural errors (from `validate`, refuse Run) separately from **warnings** (Run proceeds, degrading):
   unbound token refs (a component using an undefined variable/style → would fall back to a raw value),
@@ -176,8 +187,9 @@ Each is a real bug we already paid for. Keep them true; they're checked by `test
 6. **Variant sets are real sets** — multi-variant → COMPONENT_SET with its own auto-layout + a dashed
    border whose color+weight are **bound** (`color/component-set-border`, `stroke/regular`); no overlap.
 7. **Masters & pages don't stack at (0,0)** — laid out; pages each get their own tagged Figma page.
-8. **Idempotent** — re-running reuses pages (tag+name) AND token collections/variables/styles (by name);
-   no duplicates.
+8. **Idempotent + additive** — re-running reuses pages (tag+name), token collections/variables/styles
+   (by name), AND component masters (by name, replaced in place); no duplicates, and nothing the user
+   added is wiped (`test/staged.ts` proves custom components accumulate).
 9. **Modes are meaningful** — ≥1 semantic token differs across theme modes; ≥1 dimension differs across
    density modes (Compact must actually differ from Standard).
 10. **Precise variable scopes** — number scopes match prefix (stroke/radius/space).
@@ -220,7 +232,7 @@ re-authored into `src/`, so those files were deleted — recoverable via `git lo
   `foundations/{primitives,semantic,dimensions,typography,effects}.ts` + `index.ts` ·
   `components/<name>.ts` + `index.ts` (registry) · `pages/<name>.ts` + `index.ts` · `README.md` (authoring).
 - `src/` (the engine): `main.ts` (entry: UI message handler — Check/Run-stage + overlay merge) ·
-  `pipeline.ts` (`runAll` + staged `runFoundations`/`runComponents`/`runPages`) · `schema.ts`
+  `pipeline.ts` (base `runAll`/`runFoundations`/`runComponents`/`runPages` + additive `runCustomFoundations`/`runCustomComponents`/`runCustomPages`) · `schema.ts`
   (validate + collectTokenRefs + `mergeDoc` + `checkDoc`) · `registry.ts` (REG/CFG/TYPO/MASTERS/PAGES) ·
   `figma-stub.ts` (test-only) · `render/{color,layout,specnode}.ts` · `passes/{tokens,components,pages}.ts`.
 - `test/`: `harness.ts` + `assert-{tokens,bindings,variant-layout,component-layout,paints,pages,text}.ts`

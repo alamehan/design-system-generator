@@ -6,7 +6,7 @@
 // The UI parses its three textareas and sends a structured `overlay` object
 // ({ tokens?, components?, pages? }); this entry merges it over the base and runs the chosen stage.
 
-import { loadSchema, runAll, runFoundations, runComponents, runPages } from "./pipeline"
+import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages } from "./pipeline"
 import { mergeDoc, checkDoc } from "./schema"
 import designSystem from "../design"
 import presets from "../examples/presets"
@@ -46,15 +46,15 @@ figma.ui.onmessage = async (msg: any) => {
 	if (msg.type === "check" || msg.type === "run") {
 		const overlay = msg.overlay && typeof msg.overlay === "object" ? msg.overlay : null
 
-		let doc: any
+		// Validate the EFFECTIVE (base ⊕ overlay) doc — comprehensive, catches cross-layer issues.
+		let merged: any
 		try {
-			doc = mergeDoc(designSystem as any, overlay)
+			merged = mergeDoc(designSystem as any, overlay)
 		} catch (e: any) {
 			figma.ui.postMessage({ type: "result", action: msg.type, ok: false, errors: ["merge failed: " + String((e && e.message) || e)], warnings: [] })
 			return
 		}
-
-		const check = checkDoc(doc)
+		const check = checkDoc(merged)
 
 		if (msg.type === "check") {
 			figma.ui.postMessage({ type: "result", action: "check", ok: check.ok, errors: check.errors, warnings: check.warnings, summary: check.summary })
@@ -70,18 +70,26 @@ figma.ui.onmessage = async (msg: any) => {
 		}
 
 		const stage: string = msg.stage || "all"
+		const kind: string = msg.kind === "custom" ? "custom" : "base"
 		try {
-			loadSchema(doc) // validate once more before mutating Figma
 			let report: any
-			if (stage === "foundations") report = await runFoundations(doc)
-			else if (stage === "components") report = await runComponents(doc)
-			else if (stage === "pages") report = await runPages(doc)
-			else report = await runAll(doc)
-			figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, message: summarizeReport(report, stage), warnings: check.warnings })
-			figma.notify(`DSG: ${stage} done ✓`)
+			if (kind === "custom") {
+				// ADD only this layer's overlay items, on top of existing state (never wipes the rest).
+				if (stage === "foundations") report = await runCustomFoundations(designSystem as any, overlay)
+				else if (stage === "components") report = await runCustomComponents(designSystem as any, overlay)
+				else report = await runCustomPages(designSystem as any, overlay) // pages
+			} else {
+				// BASE — regenerate this layer from the base design system (additive reuse: preserves customs).
+				if (stage === "foundations") report = await runFoundations(designSystem as any)
+				else if (stage === "components") report = await runComponents(designSystem as any)
+				else if (stage === "pages") report = await runPages(designSystem as any)
+				else report = await runAll(designSystem as any)
+			}
+			figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, message: summarizeReport(report, stage), warnings: check.warnings })
+			figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done ✓`)
 		} catch (e: any) {
 			const message = String((e && e.message) || e)
-			figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, errors: [message], warnings: check.warnings })
+			figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, kind, errors: [message], warnings: check.warnings })
 			figma.notify("DSG error: " + message)
 		}
 	}

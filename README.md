@@ -98,8 +98,12 @@ Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header
 - **Advanced (accordion, default tertutup)** di tiap tab — buka untuk kustomisasi: **Preset** (scoped:
   preset foundations hanya di tab Foundations, dst) → **textarea** input → **✓ Check** / **Clear** → info
   validasi → tombol **▸ Run [Layer] with custom** (terpisah dari Run default). Input per layer: Foundations
-  = object token, Components = array komponen, Pages = array page. Di-**merge additif** di atas base (nama
-  sama = override); page custom boleh pakai komponen base **dan** custom (lintas-tab).
+  = object token, Components = array komponen, Pages = array page.
+- **Run with custom itu ADITIF** — hanya menambah/meng-update item yang kamu tulis, **tanpa menimpa** base
+  atau custom lain yang sudah ada (tambah Badge, lalu Stat → dua-duanya tetap ada). Re-run = update in
+  place (tak dobel). "Run [Layer]" (base/Generate all) me-regenerate base (juga aditif: custom-mu aman).
+  Custom page boleh pakai komponen base **dan** komponen custom yang sudah kamu Run (jalankan komponennya
+  dulu). Semua tetap terikat foundations.
 - **Check (validasi per layer)** — **error struktural** memblokir Run; **warning** tidak (Run tetap jalan,
   degrade): komponen pakai token tak dikenal, foundation tanpa scope-prefix / mode tak lengkap / nama tanpa
   `/`, instance ke komponen tak dikenal.

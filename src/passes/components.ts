@@ -3,7 +3,7 @@
 // set. Masters are registered in MASTERS so pages can place instances.
 
 import { MASTERS } from "../registry"
-import { createTaggedPage, layoutMastersOnPage, styleVariantSet } from "../render/layout"
+import { getTaggedPage, layoutMastersOnPage, styleVariantSet } from "../render/layout"
 import { buildSpecInto } from "../render/specnode"
 
 function propsToName(props: Record<string, string> | undefined, base: string): string {
@@ -13,11 +13,28 @@ function propsToName(props: Record<string, string> | undefined, base: string): s
 		.join(", ")
 }
 
+function isMaster(n: any): boolean {
+	return n && (n.type === "COMPONENT" || n.type === "COMPONENT_SET")
+}
+
+// Drop any PRE-EXISTING top-level master of this name (keeping the one we just built), so a
+// re-run UPDATES a component in place instead of duplicating it (reuse-by-name).
+function removeOldMasters(page: any, name: string, keep: any): void {
+	for (const ch of [...(page.children || [])]) {
+		if (ch !== keep && ch.name === name && isMaster(ch)) {
+			try { ch.remove() } catch {}
+		}
+	}
+}
+
+// ADDITIVE + reuse-by-name (like tokens/pages). Builds ONLY the components in `schema.components`,
+// replacing a same-name master in place, and LEAVES every other master on the page untouched —
+// base components a custom run didn't mention, and customs a base run didn't mention. This is what
+// lets "Run X with custom" add just that component without wiping the rest, and lets customs
+// accumulate across runs. It does NOT clear the page or MASTERS (callers reset MASTERS for tests).
 export async function buildComponents(schema: any): Promise<{ built: number; names: string[] }> {
-	MASTERS.clear()
-	const page = createTaggedPage("DSG · Components")
+	const page = getTaggedPage("DSG · Components")
 	const names: string[] = []
-	const mastersOut: any[] = []
 
 	for (const comp of schema.components || []) {
 		const built: Array<{ props: Record<string, string>; component: any }> = []
@@ -25,11 +42,9 @@ export async function buildComponents(schema: any): Promise<{ built: number; nam
 			const c = figma.createComponent()
 			c.name = propsToName(variant.props, comp.name)
 			await buildSpecInto(c, variant.node)
-			// CRITICAL: figma.createComponent() places the node on figma.currentPage (the
-			// user's open page), NOT our tagged page. combineAsVariants(comps, page) requires
-			// every grouped node to live on the SAME page as the parent, so move it onto the
-			// DSG page now. Without this, real Figma throws "Grouped nodes must be in the same
-			// page as the parent" (the headless harness reproduces that error too).
+			// CRITICAL: figma.createComponent() places the node on figma.currentPage (the user's
+			// open page), NOT our tagged page. combineAsVariants(comps, page) requires every grouped
+			// node to live on the SAME page as the parent, so move it onto the DSG page now.
 			try { page.appendChild(c) } catch {}
 			built.push({ props: variant.props || {}, component: c })
 		}
@@ -47,13 +62,13 @@ export async function buildComponents(schema: any): Promise<{ built: number; nam
 			masterNode.name = comp.name
 			try { page.appendChild(masterNode) } catch {}
 		}
+		removeOldMasters(page, comp.name, masterNode)
 		MASTERS.set(comp.name, { node: masterNode, variants: built })
-		mastersOut.push(masterNode)
 		names.push(comp.name)
 	}
 
-	// Spread the masters down the page so multiple components don't stack at (0,0).
-	layoutMastersOnPage(mastersOut)
+	// Re-layout ALL masters on the page (base + any customs) so nothing overlaps at (0,0).
+	layoutMastersOnPage((page.children || []).filter(isMaster))
 
 	return { built: names.length, names }
 }

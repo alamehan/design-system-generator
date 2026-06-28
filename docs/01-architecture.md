@@ -14,6 +14,10 @@ load(designSystemJson)
 
 Aturan:
 - `buildComponents` butuh `buildTokens` lebih dulu (dependency-load kalau REG kosong).
+- **ADITIF + reuse-by-name** (tokens, **components**, & pages): re-run mengganti item sebutan-by-name di
+  tempat, **tanpa menghapus** yang lain. `buildComponents` pakai `getTaggedPage` (reuse tanpa clear) →
+  base + custom akur, "run custom" cuma menambah item-nya. (`createTaggedPage` yang meng-clear cuma dipakai
+  `buildPages` untuk rebuild satu page.) UI: lihat `pipeline.ts` base `run*` vs aditif `runCustom*`.
 - **Tidak ada "default" apa pun.** Kalau JSON punya 4 komponen, build 4. Titik.
 - Universal by construction: kode tak pernah menyebut nama warna/komponen/page. **`design/`** (E-Systems,
   ditulis modular TS) satu input; `examples/toy.json` (JSON murni) input lain; `material.json` bisa input

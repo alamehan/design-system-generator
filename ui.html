@@ -287,7 +287,7 @@
 				confirmModal(
 					stage === "all" ? "Generate all" : "Run " + LABEL[stage] + (kind === "custom" ? " with custom" : ""),
 					"This creates/updates " + what + " in the current Figma file." + extra + " It is idempotent — re-running won’t duplicate.",
-					() => { statusEl(pending).innerHTML = "Running…"; send({ type: "run", stage, overlay }) },
+					() => { statusEl(pending).innerHTML = "Running…"; send({ type: "run", stage, kind, overlay }) },
 				)
 			}
 			const activeTab = () => ($(".tab.active") || {}).dataset ? $(".tab.active").dataset.tab : "foundations"
@@ -303,11 +303,13 @@
 			$("#infoClose").onclick = () => $("#infoModal").classList.remove("show")
 			$$(".modal").forEach((m) => (m.onclick = (e) => { if (e.target === m) m.classList.remove("show") }))
 
-			// presets (scoped per tab)
+			// presets (scoped per tab). NOTE: the preset payload field for the Foundations tab is
+			// `tokens` (not `foundations`), so map tab → field — else the textarea stays empty.
+			const FIELD = { foundations: "tokens", components: "components", pages: "pages" }
 			$$("[data-preset]").forEach((sel) => (sel.onchange = () => {
 				const tab = sel.dataset.preset
 				const p = PRESETS.find((x) => x.id === sel.value)
-				ta[tab].value = p ? p[tab] || "" : ""
+				ta[tab].value = p ? p[FIELD[tab]] || "" : ""
 				const el = statusEl({ tab, kind: "custom" })
 				if (p && el) el.innerHTML = `<span class="muted">Loaded “${esc(p.label)}”. Check, then Run ${LABEL[tab]} with custom.</span>`
 			}))
@@ -327,10 +329,15 @@
 				}
 				if (msg.type === "result") {
 					if (msg.action === "run" && msg.ok) {
-						const st = msg.stage
-						if (st === "foundations") generated.foundations = true
-						else if (st === "components") { generated.foundations = generated.components = true }
-						else { generated.foundations = generated.components = generated.pages = true }
+						// Every run builds tokens → foundations ready. Only a BASE run (or Generate all)
+						// builds the base component/page library, which is what unlocks the next layer
+						// (a custom run adds items but does NOT guarantee the base library is present).
+						generated.foundations = true
+						if (msg.kind !== "custom") {
+							const st = msg.stage
+							if (st === "components" || st === "pages" || st === "all") generated.components = true
+							if (st === "pages" || st === "all") generated.pages = true
+						}
 						refreshGating()
 					}
 					renderStatus(statusEl(pending), msg)

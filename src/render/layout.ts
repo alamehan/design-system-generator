@@ -193,15 +193,13 @@ export async function applyTextStyle(node: any, name: string): Promise<void> {
 	try { node.textStyleId = id } catch {}
 }
 
-// createTaggedPage: reuse a previously-generated tagged page of the same name
-// (refresh in place) instead of piling up duplicates. Only pages WE tagged are touched.
-export function createTaggedPage(name: string): any {
+// getTaggedPage: reuse a previously-generated tagged page of the same name, or create it.
+// Does NOT clear the page's children — callers that want a clean rebuild use createTaggedPage.
+// (buildComponents reuses WITHOUT clearing so it can ADD a component without wiping the rest.)
+export function getTaggedPage(name: string): any {
 	try {
 		for (const pg of figma.root.children) {
-			if (pg.name === name && pg.getPluginData(TAG) === "1") {
-				for (const ch of [...pg.children]) ch.remove()
-				return pg
-			}
+			if (pg.name === name && pg.getPluginData(TAG) === "1") return pg
 		}
 	} catch {}
 	const p = figma.createPage()
@@ -217,4 +215,12 @@ export function createTaggedPage(name: string): any {
 			figma.root.appendChild(p)
 	} catch {}
 	return p
+}
+
+// createTaggedPage: like getTaggedPage but CLEARS the page's children first (fresh rebuild).
+// Used by buildPages so re-running a page rebuilds its content; only pages WE tagged are touched.
+export function createTaggedPage(name: string): any {
+	const pg = getTaggedPage(name)
+	try { for (const ch of [...pg.children]) ch.remove() } catch {}
+	return pg
 }

@@ -158,10 +158,13 @@ Grammar SpecNode + aturan token di atas **identik** untuk dua jalur:
   overlay `{ tokens?, components?, pages? }` lalu **merge** additif di atas base `design/` (nama sama =
   override) → otomatis terikat foundations; page custom boleh pakai komponen base **dan** custom (lintas-tab).
   Gating bertahap + confirm modal. Input = **JSON** (sandbox Figma tak bisa eval TS); contoh: dropdown
-  **Preset** (`examples/presets.ts`). **Check** mem-flag: token tak dikenal (komponen pakai variable/style
-  yang belum ada), foundation tanpa scope-prefix / mode tak lengkap / nama tanpa `/`, instance ke komponen
-  tak dikenal. **Saat AI bikin komponen untuk ditempel ke sini → hasilkan JSON** sesuai grammar & aturan
-  token di dokumen ini supaya Check langsung hijau.
+  **Preset** (`examples/presets.ts`). **"Run with custom" itu ADITIF** — hanya menambah/meng-update item
+  yang ditulis, **tak menimpa** base atau custom lain (tambah Badge lalu Stat → dua-duanya ada; re-run =
+  update in place). Custom page pakai komponen base + komponen custom yang sudah di-Run (jalankan komponennya
+  dulu — gating Pages butuh base Components). **Check** mem-flag: token tak dikenal (komponen pakai
+  variable/style yang belum ada), foundation tanpa scope-prefix / mode tak lengkap / nama tanpa `/`,
+  instance ke komponen tak dikenal. **Saat AI bikin komponen untuk ditempel ke sini → hasilkan JSON** sesuai
+  grammar & aturan token di dokumen ini supaya Check langsung hijau.
 
 ---
 

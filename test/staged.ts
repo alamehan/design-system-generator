@@ -8,14 +8,14 @@ import { installStub } from "../src/figma-stub"
 import design from "../design"
 import presets from "../examples/presets"
 import { mergeDoc, checkDoc } from "../src/schema"
-import { runFoundations, runComponents, runPages } from "../src/pipeline"
+import { runFoundations, runComponents, runPages, runCustomComponents, runCustomPages } from "../src/pipeline"
 import { REG, MASTERS, PAGES } from "../src/registry"
 
 const errors: string[] = []
 const ok = (cond: any, msg: string) => { if (!cond) errors.push(msg) }
 
 async function main() {
-	installStub()
+	const figma = installStub()
 	const base = design as any
 
 	// A — empty overlay returns base untouched
@@ -106,6 +106,34 @@ async function main() {
 	ok(cMode.warnings.some((w) => w.indexOf("color/custom") >= 0 && w.indexOf("Dark") >= 0), "semantic missing a theme mode must warn")
 	const cSlash = checkDoc(mergeDoc(base, { tokens: { primitives: { color: { noslash: "#000000" } } } }))
 	ok(cSlash.warnings.some((w) => w.indexOf("noslash") >= 0 && w.indexOf('"/"') >= 0), "token name without a / group must warn")
+
+	// N — CUSTOM component runs are ADDITIVE: add only their component, preserving base + prior customs
+	//     (this is the exact bug the user hit: Badge vanished when Stat was run).
+	const mkComp = (name: string) => ({ name, section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "·", style: "body/sm", color: "color/text-body" }] } }] })
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	await runComponents(base) // base library
+	const baseCount = MASTERS.size
+	ok(baseCount > 0, "base components built")
+	await runCustomComponents(base, { components: [mkComp("Badge")] })
+	ok(MASTERS.has("Badge"), "custom run must ADD Badge")
+	ok(MASTERS.has("Button") && MASTERS.size === baseCount + 1, `custom run must add only Badge, preserving base (expected ${baseCount + 1}, got ${MASTERS.size})`)
+	await runCustomComponents(base, { components: [mkComp("StatX")] })
+	ok(MASTERS.has("StatX"), "second custom run must add StatX")
+	ok(MASTERS.has("Badge"), "second custom run must PRESERVE the first custom (Badge) — not wipe it")
+	ok(MASTERS.size === baseCount + 2, `both customs must accumulate (expected ${baseCount + 2}, got ${MASTERS.size})`)
+	const compPage: any = figma.root.children.find((p: any) => p.name === "DSG · Components")
+	const masterCount = () => (compPage.children || []).filter((n: any) => n.type === "COMPONENT" || n.type === "COMPONENT_SET").length
+	const before = masterCount()
+	await runCustomComponents(base, { components: [mkComp("Badge")] }) // re-run same custom
+	ok(masterCount() === before, `re-running a custom must be idempotent on the page (${before} -> ${masterCount()})`)
+
+	// O — CUSTOM page runs are additive: add a custom page, base pages remain
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	await runPages(base) // base components + Sample
+	const rO = await runCustomPages(base, { pages: [{ name: "Ovl2", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Go" } }] } }] })
+	ok(PAGES.has("Ovl2"), "custom pages run must build the custom page")
+	ok(rO.pages!.unresolved.length === 0, "custom page must resolve base components (Button), unresolved=" + JSON.stringify(rO.pages!.unresolved))
+	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "custom pages run must NOT remove the base Sample page")
 
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {

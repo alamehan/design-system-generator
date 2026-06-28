@@ -286,13 +286,10 @@
     } catch (e) {
     }
   }
-  function createTaggedPage(name) {
+  function getTaggedPage(name) {
     try {
       for (const pg of figma.root.children) {
-        if (pg.name === name && pg.getPluginData(TAG) === "1") {
-          for (const ch of [...pg.children]) ch.remove();
-          return pg;
-        }
+        if (pg.name === name && pg.getPluginData(TAG) === "1") return pg;
       }
     } catch (e) {
     }
@@ -308,6 +305,14 @@
     } catch (e) {
     }
     return p;
+  }
+  function createTaggedPage(name) {
+    const pg = getTaggedPage(name);
+    try {
+      for (const ch of [...pg.children]) ch.remove();
+    } catch (e) {
+    }
+    return pg;
   }
 
   // src/render/specnode.ts
@@ -520,11 +525,22 @@
     if (!props || !Object.keys(props).length) return base;
     return Object.keys(props).map((k) => `${k}=${props[k]}`).join(", ");
   }
+  function isMaster(n) {
+    return n && (n.type === "COMPONENT" || n.type === "COMPONENT_SET");
+  }
+  function removeOldMasters(page, name, keep) {
+    for (const ch of [...page.children || []]) {
+      if (ch !== keep && ch.name === name && isMaster(ch)) {
+        try {
+          ch.remove();
+        } catch (e) {
+        }
+      }
+    }
+  }
   async function buildComponents(schema) {
-    MASTERS.clear();
-    const page = createTaggedPage("DSG \xB7 Components");
+    const page = getTaggedPage("DSG \xB7 Components");
     const names = [];
-    const mastersOut = [];
     for (const comp of schema.components || []) {
       const built = [];
       for (const variant of comp.variants || []) {
@@ -551,11 +567,11 @@
         } catch (e) {
         }
       }
+      removeOldMasters(page, comp.name, masterNode);
       MASTERS.set(comp.name, { node: masterNode, variants: built });
-      mastersOut.push(masterNode);
       names.push(comp.name);
     }
-    layoutMastersOnPage(mastersOut);
+    layoutMastersOnPage((page.children || []).filter(isMaster));
     return { built: names.length, names };
   }
 
@@ -975,11 +991,6 @@
   }
 
   // src/pipeline.ts
-  function loadSchema(json) {
-    const { ok, errors } = validate(json);
-    if (!ok) throw new Error("Invalid schema: " + errors.join("; "));
-    return json;
-  }
   async function ensurePagesLoaded() {
     if (typeof figma !== "undefined" && typeof figma.loadAllPagesAsync === "function") {
       try {
@@ -1012,6 +1023,23 @@
     const components = await buildComponents(schema);
     const pages = await buildPages(schema);
     return { tokens, components, pages };
+  }
+  async function runCustomFoundations(base, overlay) {
+    await ensurePagesLoaded();
+    const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }));
+    return { tokens };
+  }
+  async function runCustomComponents(base, overlay) {
+    await ensurePagesLoaded();
+    const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }));
+    const components = await buildComponents({ components: overlay && overlay.components || [] });
+    return { tokens, components };
+  }
+  async function runCustomPages(base, overlay) {
+    await ensurePagesLoaded();
+    const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }));
+    const pages = await buildPages({ pages: overlay && overlay.pages || [] });
+    return { tokens, pages };
   }
 
   // design/meta.ts
@@ -1858,14 +1886,14 @@
     }
     if (msg.type === "check" || msg.type === "run") {
       const overlay = msg.overlay && typeof msg.overlay === "object" ? msg.overlay : null;
-      let doc;
+      let merged;
       try {
-        doc = mergeDoc(design_default, overlay);
+        merged = mergeDoc(design_default, overlay);
       } catch (e) {
         figma.ui.postMessage({ type: "result", action: msg.type, ok: false, errors: ["merge failed: " + String(e && e.message || e)], warnings: [] });
         return;
       }
-      const check = checkDoc(doc);
+      const check = checkDoc(merged);
       if (msg.type === "check") {
         figma.ui.postMessage({ type: "result", action: "check", ok: check.ok, errors: check.errors, warnings: check.warnings, summary: check.summary });
         figma.notify(check.ok ? "DSG: input valid \u2713" : `DSG: ${check.errors.length} error(s) \xB7 ${check.warnings.length} warning(s)`);
@@ -1877,18 +1905,24 @@
         return;
       }
       const stage = msg.stage || "all";
+      const kind = msg.kind === "custom" ? "custom" : "base";
       try {
-        loadSchema(doc);
         let report;
-        if (stage === "foundations") report = await runFoundations(doc);
-        else if (stage === "components") report = await runComponents(doc);
-        else if (stage === "pages") report = await runPages(doc);
-        else report = await runAll(doc);
-        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, message: summarizeReport(report, stage), warnings: check.warnings });
-        figma.notify(`DSG: ${stage} done \u2713`);
+        if (kind === "custom") {
+          if (stage === "foundations") report = await runCustomFoundations(design_default, overlay);
+          else if (stage === "components") report = await runCustomComponents(design_default, overlay);
+          else report = await runCustomPages(design_default, overlay);
+        } else {
+          if (stage === "foundations") report = await runFoundations(design_default);
+          else if (stage === "components") report = await runComponents(design_default);
+          else if (stage === "pages") report = await runPages(design_default);
+          else report = await runAll(design_default);
+        }
+        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, message: summarizeReport(report, stage), warnings: check.warnings });
+        figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done \u2713`);
       } catch (e) {
         const message = String(e && e.message || e);
-        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, errors: [message], warnings: check.warnings });
+        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, kind, errors: [message], warnings: check.warnings });
         figma.notify("DSG error: " + message);
       }
     }

@@ -4,7 +4,7 @@
 import { buildComponents } from "./passes/components"
 import { buildPages } from "./passes/pages"
 import { buildTokens } from "./passes/tokens"
-import { validate } from "./schema"
+import { mergeDoc, validate } from "./schema"
 
 export function loadSchema(json: any): any {
 	const { ok, errors } = validate(json)
@@ -62,4 +62,32 @@ export async function runPages(schema: any): Promise<RunReport> {
 	const components = await buildComponents(schema) // prereq: pages place instances of MASTERS
 	const pages = await buildPages(schema)
 	return { tokens, components, pages }
+}
+
+// ─── Custom (Advanced) runs — ADD an overlay's items for ONE layer, on top of what's already there ──
+// The overlay = { tokens?, components?, pages? } assembled from the UI's three Advanced textareas.
+// Foundations is always rebuilt from base ⊕ overlay.tokens (idempotent reuse — adds/updates tokens,
+// keeps the rest) so REG is complete. Components/Pages build ONLY the overlay's items (additive
+// reuse-by-name in buildComponents / per-page reuse in buildPages) — base + other customs are
+// preserved, NOT rebuilt. A custom-pages run relies on base components already in MASTERS (the UI
+// gates Pages behind a base Components run), so it does NOT rebuild components.
+
+export async function runCustomFoundations(base: any, overlay: any): Promise<Partial<RunReport>> {
+	await ensurePagesLoaded()
+	const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }))
+	return { tokens }
+}
+
+export async function runCustomComponents(base: any, overlay: any): Promise<Partial<RunReport>> {
+	await ensurePagesLoaded()
+	const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens })) // ensure REG
+	const components = await buildComponents({ components: (overlay && overlay.components) || [] })
+	return { tokens, components }
+}
+
+export async function runCustomPages(base: any, overlay: any): Promise<Partial<RunReport>> {
+	await ensurePagesLoaded()
+	const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens })) // ensure REG
+	const pages = await buildPages({ pages: (overlay && overlay.pages) || [] })
+	return { tokens, pages }
 }
