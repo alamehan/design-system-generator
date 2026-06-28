@@ -31,7 +31,12 @@ export function add(parent: any, child: any, opts?: AddOpts): any {
 	parent.appendChild(child)
 	if (opts) {
 		if (opts.grow != null) try { child.layoutGrow = opts.grow } catch {}
-		if (opts.fillW) try { child.layoutSizingHorizontal = "FILL" } catch {}
+		if (opts.fillW) {
+			// A TEXT node must leave WIDTH_AND_HEIGHT before its width can be FILL-controlled,
+			// otherwise Figma rejects the FILL and the text overflows its parent instead of wrapping.
+			if (child.type === "TEXT") try { child.textAutoResize = "HEIGHT" } catch {}
+			try { child.layoutSizingHorizontal = "FILL" } catch {}
+		}
 		if (opts.fillH) try { child.layoutSizingVertical = "FILL" } catch {}
 	}
 	return child

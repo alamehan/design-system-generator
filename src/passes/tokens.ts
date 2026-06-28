@@ -20,6 +20,15 @@ function numberScopes(name: string): string[] {
 	return ["GAP", "WIDTH_HEIGHT", "CORNER_RADIUS"]
 }
 
+// Map a numeric font weight to a Figma style name. MUST match makeStyledText (src/render/specnode.ts)
+// so text styles and the text nodes that use them resolve to the SAME loaded font.
+function weightToStyle(w: number): string {
+	if (w >= 700) return "Bold"
+	if (w >= 600) return "Semi Bold"
+	if (w >= 500) return "Medium"
+	return "Regular"
+}
+
 // ---- existing-local lookups (for idempotent reuse), async-first + feature-detected ----
 async function localCollections(): Promise<any[]> {
 	const v: any = typeof figma !== "undefined" && (figma as any).variables
@@ -209,7 +218,11 @@ export async function buildTokens(schema: any): Promise<{
 				const st = reuseText(name) || figma.createTextStyle()
 				st.name = name
 				const fam = (CFG as any)[spec.family] || CFG.sans
-				try { st.fontName = { family: fam, style: spec.weight >= 600 ? "Semi Bold" : "Regular" } } catch {}
+				const style = weightToStyle(spec.weight || 400)
+				// Load the font BEFORE setting fontName/size — otherwise (e.g. a weight the family
+				// lacks) the assignment is rejected and the style silently keeps Figma's 12/Auto default.
+				try { await figma.loadFontAsync({ family: fam, style }) } catch {}
+				try { st.fontName = { family: fam, style } } catch {}
 				try { st.fontSize = spec.size || 14 } catch {}
 				try { if (spec.line) st.lineHeight = { value: spec.line, unit: "PIXELS" } } catch {}
 				REG.textStyles.set(name, st.id)

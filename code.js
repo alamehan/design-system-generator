@@ -63,9 +63,15 @@
         child.layoutGrow = opts.grow;
       } catch (e) {
       }
-      if (opts.fillW) try {
-        child.layoutSizingHorizontal = "FILL";
-      } catch (e) {
+      if (opts.fillW) {
+        if (child.type === "TEXT") try {
+          child.textAutoResize = "HEIGHT";
+        } catch (e) {
+        }
+        try {
+          child.layoutSizingHorizontal = "FILL";
+        } catch (e) {
+        }
       }
       if (opts.fillH) try {
         child.layoutSizingVertical = "FILL";
@@ -567,6 +573,12 @@
     if (name.indexOf("space/") === 0) return ["GAP", "WIDTH_HEIGHT"];
     return ["GAP", "WIDTH_HEIGHT", "CORNER_RADIUS"];
   }
+  function weightToStyle2(w) {
+    if (w >= 700) return "Bold";
+    if (w >= 600) return "Semi Bold";
+    if (w >= 500) return "Medium";
+    return "Regular";
+  }
   async function localCollections() {
     const v = typeof figma !== "undefined" && figma.variables;
     if (!v) return [];
@@ -766,8 +778,13 @@
           const st = reuseText(name) || figma.createTextStyle();
           st.name = name;
           const fam = CFG[spec.family] || CFG.sans;
+          const style = weightToStyle2(spec.weight || 400);
           try {
-            st.fontName = { family: fam, style: spec.weight >= 600 ? "Semi Bold" : "Regular" };
+            await figma.loadFontAsync({ family: fam, style });
+          } catch (e) {
+          }
+          try {
+            st.fontName = { family: fam, style };
           } catch (e) {
           }
           try {
@@ -861,6 +878,7 @@
     tokens: {
       primitives: {
         color: {
+          "base/white": "#FFFFFF",
           "gray/50": "#F9FAFB",
           "gray/100": "#F3F4F6",
           "gray/200": "#E5E7EB",
@@ -898,8 +916,7 @@
           "sky/700": "#0369A1",
           "sky/950": "#082F49",
           "violet/300": "#C4B5FD",
-          "violet/500": "#8B5CF6",
-          white: "#FFFFFF"
+          "violet/500": "#8B5CF6"
         },
         number: {
           "stroke/thin": 1,
@@ -914,9 +931,10 @@
         "color/text-body": { Light: "gray/600", Dark: "gray/400" },
         "color/text-mute": { Light: "gray/400", Dark: "gray/500" },
         "color/surface-soft": { Light: "gray/50", Dark: "gray/950" },
+        "color/surface-strong": { Light: "gray/200", Dark: "gray/800" },
         "color/border-soft": { Light: "gray/200", Dark: "gray/800" },
         "color/border-strong": { Light: "gray/300", Dark: "gray/700" },
-        "color/pure-white": { Light: "white", Dark: "gray/900" },
+        "color/pure-white": { Light: "base/white", Dark: "gray/900" },
         "color/brand": { Light: "blue/500", Dark: "blue/300" },
         "color/brand-strong": { Light: "blue/700", Dark: "blue/500" },
         "color/brand-surface-soft": { Light: "blue/100", Dark: "blue/950" },
@@ -936,18 +954,20 @@
       },
       dimensions: {
         "space/3xs": { Standard: 2, Compact: 2 },
+        "space/xxs": { Standard: 4, Compact: 2 },
         "space/xs": { Standard: 6, Compact: 4 },
         "space/sm": { Standard: 8, Compact: 6 },
         "space/md": { Standard: 10, Compact: 8 },
         "space/lg": { Standard: 12, Compact: 8 },
+        "space/xl": { Standard: 14, Compact: 10 },
         "space/xxl": { Standard: 16, Compact: 12 }
       },
       typography: {
-        "title-md/bold": { family: "sans", weight: 700, size: 18, line: 24 },
-        "body-md/bold": { family: "sans", weight: 700, size: 14, line: 20 },
-        "body-md": { family: "sans", weight: 400, size: 14, line: 20 },
-        "body-sm": { family: "sans", weight: 400, size: 12, line: 16 },
-        "label-sm/bold": { family: "sans", weight: 700, size: 11, line: 16 }
+        "title/md": { family: "sans", weight: 700, size: 18, line: 24 },
+        "body/md": { family: "sans", weight: 400, size: 14, line: 20 },
+        "body/md-bold": { family: "sans", weight: 700, size: 14, line: 20 },
+        "body/sm": { family: "sans", weight: 400, size: 12, line: 16 },
+        "label/sm-bold": { family: "sans", weight: 700, size: 11, line: 16 }
       },
       effects: {
         "shadow/sm": [{ type: "DROP_SHADOW", x: 0, y: 1, blur: 2, color: "#0000000d" }],
@@ -957,315 +977,426 @@
     components: [
       {
         name: "Button",
-        section: "Atoms",
+        section: "Actions",
         props: { type: ["Filled", "Outlined", "Tonal"] },
         variants: [
-          {
-            props: { type: "Filled" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              align: ["CENTER", "CENTER"],
-              pad: ["space/sm", "space/lg"],
-              gap: ["space/sm", 8],
-              radius: ["radius/md", 6],
-              fill: ["color/brand", "#3B82F6"],
-              effect: "shadow/sm",
-              children: [
-                { kind: "text", value: "Button", style: "body-md/bold", color: "color/pure-white" }
-              ]
-            }
-          },
-          {
-            props: { type: "Outlined" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              align: ["CENTER", "CENTER"],
-              pad: ["space/sm", "space/lg"],
-              gap: ["space/sm", 8],
-              radius: ["radius/md", 6],
-              fill: ["color/pure-white", "#FFFFFF"],
-              stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
-              children: [
-                { kind: "text", value: "Button", style: "body-md/bold", color: "color/brand" }
-              ]
-            }
-          },
-          {
-            props: { type: "Tonal" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              align: ["CENTER", "CENTER"],
-              pad: ["space/sm", "space/lg"],
-              gap: ["space/sm", 8],
-              radius: ["radius/md", 6],
-              fill: ["color/brand-surface-soft", "#DBEAFE"],
-              children: [
-                { kind: "text", value: "Button", style: "body-md/bold", color: "color/brand-strong" }
-              ]
-            }
-          }
+          { props: { type: "Filled" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/sm", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/brand", "#3B82F6"],
+            effect: "shadow/sm",
+            children: [{ kind: "text", value: "Button", style: "body/md-bold", color: "color/pure-white" }]
+          } },
+          { props: { type: "Outlined" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/sm", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/pure-white", "#FFFFFF"],
+            stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
+            children: [{ kind: "text", value: "Button", style: "body/md-bold", color: "color/brand" }]
+          } },
+          { props: { type: "Tonal" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/sm", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/brand-surface-soft", "#DBEAFE"],
+            children: [{ kind: "text", value: "Button", style: "body/md-bold", color: "color/brand-strong" }]
+          } }
+        ]
+      },
+      {
+        name: "IconButton",
+        section: "Actions",
+        props: {},
+        variants: [
+          { props: {}, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/sm", "space/sm"],
+            radius: ["radius/md", 6],
+            fill: ["color/brand-surface-soft", "#DBEAFE"],
+            children: [{ kind: "icon", size: 16, color: "color/brand-strong" }]
+          } }
         ]
       },
       {
         name: "Input",
-        section: "Atoms",
+        section: "Forms",
         props: { type: ["Default", "Error"] },
         variants: [
-          {
-            props: { type: "Default" },
-            node: {
-              kind: "frame",
-              dir: "col",
-              width: "hug",
-              align: ["MIN", "MIN"],
-              gap: ["space/xs", 6],
-              children: [
-                { kind: "text", value: "Label", style: "body-sm", color: "color/text-mute" },
-                {
-                  kind: "frame",
-                  dir: "row",
-                  width: 240,
-                  align: ["MIN", "CENTER"],
-                  pad: ["space/sm", "space/md"],
-                  radius: ["radius/md", 6],
-                  fill: ["color/pure-white", "#FFFFFF"],
-                  stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1],
-                  children: [
-                    { kind: "text", value: "Placeholder", style: "body-md", color: "color/text-mute" }
-                  ]
-                }
-              ]
-            }
-          },
-          {
-            props: { type: "Error" },
-            node: {
-              kind: "frame",
-              dir: "col",
-              width: "hug",
-              align: ["MIN", "MIN"],
-              gap: ["space/xs", 6],
-              children: [
-                { kind: "text", value: "Label", style: "body-sm", color: "color/text-mute" },
-                {
-                  kind: "frame",
-                  dir: "row",
-                  width: 240,
-                  align: ["MIN", "CENTER"],
-                  pad: ["space/sm", "space/md"],
-                  radius: ["radius/md", 6],
-                  fill: ["color/pure-white", "#FFFFFF"],
-                  stroke: ["color/error", "stroke/thin", "#EF4444", 1],
-                  children: [
-                    { kind: "text", value: "Placeholder", style: "body-md", color: "color/text-body" }
-                  ]
-                },
-                { kind: "text", value: "This field is required", style: "body-sm", color: "color/error-strong" }
-              ]
-            }
-          }
+          { props: { type: "Default" }, node: {
+            kind: "frame",
+            dir: "col",
+            width: "hug",
+            align: ["MIN", "MIN"],
+            gap: ["space/xs", 6],
+            children: [
+              { kind: "text", value: "Label", style: "body/sm", color: "color/text-mute" },
+              {
+                kind: "frame",
+                dir: "row",
+                width: 240,
+                align: ["MIN", "CENTER"],
+                pad: ["space/sm", "space/md"],
+                radius: ["radius/md", 6],
+                fill: ["color/pure-white", "#FFFFFF"],
+                stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1],
+                children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "color/text-mute" }]
+              }
+            ]
+          } },
+          { props: { type: "Error" }, node: {
+            kind: "frame",
+            dir: "col",
+            width: "hug",
+            align: ["MIN", "MIN"],
+            gap: ["space/xs", 6],
+            children: [
+              { kind: "text", value: "Label", style: "body/sm", color: "color/text-mute" },
+              {
+                kind: "frame",
+                dir: "row",
+                width: 240,
+                align: ["MIN", "CENTER"],
+                pad: ["space/sm", "space/md"],
+                radius: ["radius/md", 6],
+                fill: ["color/pure-white", "#FFFFFF"],
+                stroke: ["color/error", "stroke/thin", "#EF4444", 1],
+                children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "color/text-body" }]
+              },
+              { kind: "text", value: "This field is required", style: "body/sm", color: "color/error-strong" }
+            ]
+          } }
+        ]
+      },
+      {
+        name: "Checkbox",
+        section: "Forms",
+        props: { type: ["Off", "On"] },
+        variants: [
+          { props: { type: "Off" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["MIN", "CENTER"],
+            gap: ["space/sm", 8],
+            children: [
+              { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1] },
+              { kind: "text", value: "Checkbox", style: "body/md", color: "color/text-body" }
+            ]
+          } },
+          { props: { type: "On" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["MIN", "CENTER"],
+            gap: ["space/sm", 8],
+            children: [
+              { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["color/brand", "#3B82F6"], stroke: ["color/brand", "stroke/thin", "#3B82F6", 1] },
+              { kind: "text", value: "Checkbox", style: "body/md", color: "color/text-head" }
+            ]
+          } }
+        ]
+      },
+      {
+        name: "Switch",
+        section: "Forms",
+        props: { type: ["Off", "On"] },
+        variants: [
+          { props: { type: "Off" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["MIN", "CENTER"],
+            gap: ["space/sm", 8],
+            children: [
+              {
+                kind: "frame",
+                dir: "row",
+                width: 36,
+                align: ["MIN", "CENTER"],
+                pad: ["space/3xs", "space/3xs"],
+                radius: ["radius/full", 9999],
+                fill: ["color/surface-strong", "#E5E7EB"],
+                children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["color/pure-white", "#FFFFFF"] }]
+              },
+              { kind: "text", value: "Off", style: "body/md", color: "color/text-body" }
+            ]
+          } },
+          { props: { type: "On" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["MIN", "CENTER"],
+            gap: ["space/sm", 8],
+            children: [
+              {
+                kind: "frame",
+                dir: "row",
+                width: 36,
+                align: ["MAX", "CENTER"],
+                pad: ["space/3xs", "space/3xs"],
+                radius: ["radius/full", 9999],
+                fill: ["color/brand", "#3B82F6"],
+                children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["color/pure-white", "#FFFFFF"] }]
+              },
+              { kind: "text", value: "On", style: "body/md", color: "color/text-head" }
+            ]
+          } }
         ]
       },
       {
         name: "Chip",
-        section: "Atoms",
+        section: "Data display",
         props: { type: ["Brand", "Success", "Warning"] },
         variants: [
-          {
-            props: { type: "Brand" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              align: ["CENTER", "CENTER"],
-              pad: ["space/3xs", "space/sm"],
-              radius: ["radius/full", 9999],
-              fill: ["color/brand-surface-soft", "#DBEAFE"],
-              stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
-              children: [
-                { kind: "text", value: "Chip", style: "label-sm/bold", color: "color/brand-strong" }
-              ]
-            }
-          },
-          {
-            props: { type: "Success" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              align: ["CENTER", "CENTER"],
-              pad: ["space/3xs", "space/sm"],
-              radius: ["radius/full", 9999],
-              fill: ["color/success-surface-soft", "#DCFCE7"],
-              stroke: ["color/success", "stroke/thin", "#22C55E", 1],
-              children: [
-                { kind: "text", value: "Chip", style: "label-sm/bold", color: "color/success-strong" }
-              ]
-            }
-          },
-          {
-            props: { type: "Warning" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              align: ["CENTER", "CENTER"],
-              pad: ["space/3xs", "space/sm"],
-              radius: ["radius/full", 9999],
-              fill: ["color/warning-surface-soft", "#FEF3C7"],
-              stroke: ["color/warning", "stroke/thin", "#F59E0B", 1],
-              children: [
-                { kind: "text", value: "Chip", style: "label-sm/bold", color: "color/warning-strong" }
-              ]
-            }
-          }
+          { props: { type: "Brand" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/3xs", "space/sm"],
+            radius: ["radius/full", 9999],
+            fill: ["color/brand-surface-soft", "#DBEAFE"],
+            stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
+            children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/brand-strong" }]
+          } },
+          { props: { type: "Success" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/3xs", "space/sm"],
+            radius: ["radius/full", 9999],
+            fill: ["color/success-surface-soft", "#DCFCE7"],
+            stroke: ["color/success", "stroke/thin", "#22C55E", 1],
+            children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/success-strong" }]
+          } },
+          { props: { type: "Warning" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["CENTER", "CENTER"],
+            pad: ["space/3xs", "space/sm"],
+            radius: ["radius/full", 9999],
+            fill: ["color/warning-surface-soft", "#FEF3C7"],
+            stroke: ["color/warning", "stroke/thin", "#F59E0B", 1],
+            children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/warning-strong" }]
+          } }
+        ]
+      },
+      {
+        name: "Avatar",
+        section: "Data display",
+        props: {},
+        variants: [
+          { props: {}, node: {
+            kind: "frame",
+            dir: "row",
+            width: 40,
+            align: ["CENTER", "CENTER"],
+            pad: ["space/md", "space/sm"],
+            radius: ["radius/full", 9999],
+            fill: ["color/brand-surface-soft", "#DBEAFE"],
+            children: [{ kind: "text", value: "AB", style: "body/md-bold", color: "color/brand-strong" }]
+          } }
+        ]
+      },
+      {
+        name: "Alert",
+        section: "Feedback",
+        props: { type: ["Info", "Success", "Error"] },
+        variants: [
+          { props: { type: "Info" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: 320,
+            align: ["MIN", "MIN"],
+            pad: ["space/lg", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/info-surface-soft", "#E0F2FE"],
+            stroke: ["color/info", "stroke/thin", "#0EA5E9", 1],
+            children: [
+              { kind: "icon", size: 16, color: "color/info-strong" },
+              { kind: "frame", dir: "col", width: "fill", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
+                { kind: "text", value: "Heads up", style: "body/md-bold", color: "color/info-strong" },
+                { kind: "text", value: "A longer description that should wrap neatly within the alert width.", style: "body/sm", color: "color/text-body", width: "fill" }
+              ] }
+            ]
+          } },
+          { props: { type: "Success" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: 320,
+            align: ["MIN", "MIN"],
+            pad: ["space/lg", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/success-surface-soft", "#DCFCE7"],
+            stroke: ["color/success", "stroke/thin", "#22C55E", 1],
+            children: [
+              { kind: "icon", size: 16, color: "color/success-strong" },
+              { kind: "frame", dir: "col", width: "fill", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
+                { kind: "text", value: "All done", style: "body/md-bold", color: "color/success-strong" },
+                { kind: "text", value: "Your changes were saved and are now live for everyone.", style: "body/sm", color: "color/text-body", width: "fill" }
+              ] }
+            ]
+          } },
+          { props: { type: "Error" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: 320,
+            align: ["MIN", "MIN"],
+            pad: ["space/lg", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/error-surface-soft", "#FEE2E2"],
+            stroke: ["color/error", "stroke/thin", "#EF4444", 1],
+            children: [
+              { kind: "icon", size: 16, color: "color/error-strong" },
+              { kind: "frame", dir: "col", width: "fill", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
+                { kind: "text", value: "Something went wrong", style: "body/md-bold", color: "color/error-strong" },
+                { kind: "text", value: "We could not complete the request. Please try again in a moment.", style: "body/sm", color: "color/text-body", width: "fill" }
+              ] }
+            ]
+          } }
         ]
       },
       {
         name: "Card",
-        section: "Molecules",
+        section: "Containers",
         props: {},
         variants: [
-          {
-            props: {},
-            node: {
-              kind: "frame",
-              dir: "col",
-              width: 280,
-              align: ["MIN", "MIN"],
-              pad: ["space/xxl", "space/xxl"],
-              gap: ["space/sm", 8],
-              radius: ["radius/lg", 8],
-              fill: ["color/pure-white", "#FFFFFF"],
-              stroke: ["color/border-soft", "stroke/thin", "#E5E7EB", 1],
-              effect: "shadow/md",
-              children: [
-                { kind: "text", value: "Card title", style: "title-md/bold", color: "color/text-head" },
-                { kind: "text", value: "Supporting text that describes the card in a sentence.", style: "body-md", color: "color/text-body" },
-                { kind: "divider", fill: ["color/border-soft", "#E5E7EB"], length: 232 },
-                { kind: "text", value: "Footer meta", style: "body-sm", color: "color/text-mute" }
-              ]
-            }
-          }
+          { props: {}, node: {
+            kind: "frame",
+            dir: "col",
+            width: 280,
+            align: ["MIN", "MIN"],
+            pad: ["space/xxl", "space/xxl"],
+            gap: ["space/sm", 8],
+            radius: ["radius/lg", 8],
+            fill: ["color/pure-white", "#FFFFFF"],
+            stroke: ["color/border-soft", "stroke/thin", "#E5E7EB", 1],
+            effect: "shadow/md",
+            children: [
+              { kind: "text", value: "Card title", style: "title/md", color: "color/text-head" },
+              { kind: "text", value: "Supporting text that describes the card in a sentence or two.", style: "body/md", color: "color/text-body", width: "fill" },
+              { kind: "divider", fill: ["color/border-soft", "#E5E7EB"], width: "fill" },
+              { kind: "text", value: "Footer meta", style: "body/sm", color: "color/text-mute" }
+            ]
+          } }
         ]
       },
       {
         name: "Toast",
-        section: "Molecules",
+        section: "Feedback",
         props: { type: ["Info", "Success", "Error"] },
         variants: [
-          {
-            props: { type: "Info" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: 320,
-              align: ["MIN", "CENTER"],
-              pad: ["space/md", "space/lg"],
-              gap: ["space/sm", 8],
-              radius: ["radius/md", 6],
-              fill: ["color/info-surface-soft", "#E0F2FE"],
-              stroke: ["color/info", "stroke/thin", "#0EA5E9", 1],
-              effect: "shadow/md",
-              children: [
-                { kind: "icon", size: 16, color: "color/info-strong" },
-                { kind: "text", value: "Informational message goes here.", style: "body-sm", color: "color/info-strong", width: "fill" }
-              ]
-            }
-          },
-          {
-            props: { type: "Success" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: 320,
-              align: ["MIN", "CENTER"],
-              pad: ["space/md", "space/lg"],
-              gap: ["space/sm", 8],
-              radius: ["radius/md", 6],
-              fill: ["color/success-surface-soft", "#DCFCE7"],
-              stroke: ["color/success", "stroke/thin", "#22C55E", 1],
-              effect: "shadow/md",
-              children: [
-                { kind: "icon", size: 16, color: "color/success-strong" },
-                { kind: "text", value: "Action completed successfully.", style: "body-sm", color: "color/success-strong", width: "fill" }
-              ]
-            }
-          },
-          {
-            props: { type: "Error" },
-            node: {
-              kind: "frame",
-              dir: "row",
-              width: 320,
-              align: ["MIN", "CENTER"],
-              pad: ["space/md", "space/lg"],
-              gap: ["space/sm", 8],
-              radius: ["radius/md", 6],
-              fill: ["color/error-surface-soft", "#FEE2E2"],
-              stroke: ["color/error", "stroke/thin", "#EF4444", 1],
-              effect: "shadow/md",
-              children: [
-                { kind: "icon", size: 16, color: "color/error-strong" },
-                { kind: "text", value: "Something went wrong.", style: "body-sm", color: "color/error-strong", width: "fill" }
-              ]
-            }
-          }
+          { props: { type: "Info" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: 320,
+            align: ["MIN", "CENTER"],
+            pad: ["space/md", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/info-surface-soft", "#E0F2FE"],
+            stroke: ["color/info", "stroke/thin", "#0EA5E9", 1],
+            effect: "shadow/md",
+            children: [
+              { kind: "icon", size: 16, color: "color/info-strong" },
+              { kind: "text", value: "Informational message goes here.", style: "body/sm", color: "color/info-strong", width: "fill" }
+            ]
+          } },
+          { props: { type: "Success" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: 320,
+            align: ["MIN", "CENTER"],
+            pad: ["space/md", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/success-surface-soft", "#DCFCE7"],
+            stroke: ["color/success", "stroke/thin", "#22C55E", 1],
+            effect: "shadow/md",
+            children: [
+              { kind: "icon", size: 16, color: "color/success-strong" },
+              { kind: "text", value: "Action completed successfully.", style: "body/sm", color: "color/success-strong", width: "fill" }
+            ]
+          } },
+          { props: { type: "Error" }, node: {
+            kind: "frame",
+            dir: "row",
+            width: 320,
+            align: ["MIN", "CENTER"],
+            pad: ["space/md", "space/lg"],
+            gap: ["space/sm", 8],
+            radius: ["radius/md", 6],
+            fill: ["color/error-surface-soft", "#FEE2E2"],
+            stroke: ["color/error", "stroke/thin", "#EF4444", 1],
+            effect: "shadow/md",
+            children: [
+              { kind: "icon", size: 16, color: "color/error-strong" },
+              { kind: "text", value: "Something went wrong.", style: "body/sm", color: "color/error-strong", width: "fill" }
+            ]
+          } }
         ]
       }
     ],
     pages: [
       {
-        name: "Form",
+        name: "Sample",
         node: {
           kind: "frame",
           dir: "col",
-          width: 360,
+          width: 400,
           align: ["MIN", "MIN"],
           pad: ["space/xxl", "space/xxl"],
           gap: ["space/lg", 12],
           fill: ["color/surface-soft", "#F9FAFB"],
           children: [
-            { kind: "text", value: "Create account", style: "title-md/bold", color: "color/text-head" },
-            { kind: "instance", component: "Input", props: { type: "Default" }, overrides: { text: "Full name" } },
+            { kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"], children: [
+              { kind: "text", value: "Settings", style: "title/md", color: "color/text-head" },
+              { kind: "instance", component: "IconButton" }
+            ] },
+            { kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8], children: [
+              { kind: "instance", component: "Avatar", overrides: { text: "AB" } },
+              { kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
+                { kind: "text", value: "Ada Byron", style: "body/md-bold", color: "color/text-head" },
+                { kind: "text", value: "Product Designer", style: "body/sm", color: "color/text-mute" }
+              ] }
+            ] },
+            { kind: "frame", dir: "row", width: "hug", gap: ["space/xs", 6], children: [
+              { kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Pro" } },
+              { kind: "instance", component: "Chip", props: { type: "Success" }, overrides: { text: "Verified" } }
+            ] },
+            { kind: "instance", component: "Card", overrides: { text: "Account details" } },
+            { kind: "instance", component: "Input", props: { type: "Default" }, overrides: { text: "Display name" } },
             { kind: "instance", component: "Input", props: { type: "Error" }, overrides: { text: "Email" } },
-            { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Sign up" } },
-            { kind: "instance", component: "Button", props: { type: "Outlined" }, overrides: { text: "Cancel" } }
-          ]
-        }
-      },
-      {
-        name: "Feed",
-        node: {
-          kind: "frame",
-          dir: "col",
-          width: 360,
-          align: ["MIN", "MIN"],
-          pad: ["space/xxl", "space/xxl"],
-          gap: ["space/lg", 12],
-          fill: ["color/surface-soft", "#F9FAFB"],
-          children: [
-            { kind: "text", value: "Activity", style: "title-md/bold", color: "color/text-head" },
-            { kind: "instance", component: "Card", overrides: { text: "Weekly report" } },
-            {
-              kind: "frame",
-              dir: "row",
-              width: "hug",
-              gap: ["space/sm", 8],
-              children: [
-                { kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "New" } },
-                { kind: "instance", component: "Chip", props: { type: "Success" }, overrides: { text: "Done" } },
-                { kind: "instance", component: "Chip", props: { type: "Warning" }, overrides: { text: "Pending" } }
-              ]
-            },
-            { kind: "instance", component: "Toast", props: { type: "Success" }, overrides: { text: "Saved successfully" } },
-            { kind: "instance", component: "Toast", props: { type: "Error" }, overrides: { text: "Upload failed" } }
+            { kind: "instance", component: "Checkbox", props: { type: "On" }, overrides: { text: "Email me product updates" } },
+            { kind: "instance", component: "Switch", props: { type: "On" }, overrides: { text: "Two-factor authentication" } },
+            { kind: "instance", component: "Alert", props: { type: "Info" }, overrides: { text: "Your storage is almost full." } },
+            { kind: "frame", dir: "row", width: "hug", gap: ["space/sm", 8], children: [
+              { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Save changes" } },
+              { kind: "instance", component: "Button", props: { type: "Outlined" }, overrides: { text: "Cancel" } }
+            ] },
+            { kind: "instance", component: "Toast", props: { type: "Success" }, overrides: { text: "Settings saved" } }
           ]
         }
       }

@@ -34,7 +34,7 @@
         "red/950": "#450A0A",
         "violet/300": "#C4B5FD",
         "violet/500": "#8B5CF6",
-        "white": "#FFFFFF"
+        "base/white": "#FFFFFF"
       },
       "number": {
         "stroke/thin": 1,
@@ -48,7 +48,7 @@
       "color/brand-strong":        { "Light": "blue/700",  "Dark": "blue/500" },
       "color/text-head":           { "Light": "gray/800",  "Dark": "gray/100" },
       "color/text-body":           { "Light": "gray/600",  "Dark": "gray/400" },
-      "color/pure-white":          { "Light": "white",     "Dark": "gray/900" },
+      "color/pure-white":          { "Light": "base/white",     "Dark": "gray/900" },
       "color/surface-soft":        { "Light": "gray/50",   "Dark": "gray/950" },
       "color/surface-strong":      { "Light": "gray/100",  "Dark": "gray/800" },
       "color/border-strong":       { "Light": "gray/300",  "Dark": "gray/700" },
@@ -67,7 +67,7 @@
       "space/lg":  { "Standard": 12, "Compact": 8 }
     },
     "typography": {
-      "body-md/bold": { "family": "sans", "weight": 700, "size": 14, "line": 20 }
+      "body/md-bold": { "family": "sans", "weight": 700, "size": 14, "line": 20 }
     },
     "effects": {
       "shadow/sm": [{ "type": "DROP_SHADOW", "x": 0, "y": 1, "blur": 2, "color": "#0000000d" }]
@@ -89,7 +89,7 @@
             "radius": ["radius/md", 6],
             "fill": ["color/brand", "#3B82F6"],
             "children": [
-              { "kind": "text", "value": "Button", "style": "body-md/bold", "color": "color/pure-white" }
+              { "kind": "text", "value": "Button", "style": "body/md-bold", "color": "color/pure-white" }
             ]
           }
         },
@@ -104,7 +104,7 @@
             "fill": ["color/pure-white", "#FFFFFF"],
             "stroke": ["color/brand", "stroke/thin", "#3B82F6", 1],
             "children": [
-              { "kind": "text", "value": "Button", "style": "body-md/bold", "color": "color/brand" }
+              { "kind": "text", "value": "Button", "style": "body/md-bold", "color": "color/brand" }
             ]
           }
         },
@@ -118,7 +118,7 @@
             "radius": ["radius/md", 6],
             "fill": ["color/button-tonal", "#EFF6FF"],
             "children": [
-              { "kind": "text", "value": "Button", "style": "body-md/bold", "color": "color/brand" }
+              { "kind": "text", "value": "Button", "style": "body/md-bold", "color": "color/brand" }
             ]
           }
         }
@@ -139,7 +139,7 @@
             "fill": ["color/surface-strong", "#F3F4F6"],
             "stroke": ["color/border-strong", "stroke/thin", "#D1D5DB", 1],
             "children": [
-              { "kind": "text", "value": "Status", "style": "body-md/bold", "color": "color/text-head" }
+              { "kind": "text", "value": "Status", "style": "body/md-bold", "color": "color/text-head" }
             ]
           }
         },
@@ -153,7 +153,7 @@
             "fill": ["color/success-surface-soft", "#DCFCE7"],
             "stroke": ["color/success", "stroke/thin", "#22C55E", 1],
             "children": [
-              { "kind": "text", "value": "Status", "style": "body-md/bold", "color": "color/success-strong" }
+              { "kind": "text", "value": "Status", "style": "body/md-bold", "color": "color/success-strong" }
             ]
           }
         },
@@ -167,7 +167,7 @@
             "fill": ["color/error-surface-soft", "#FEE2E2"],
             "stroke": ["color/error", "stroke/thin", "#EF4444", 1],
             "children": [
-              { "kind": "text", "value": "Status", "style": "body-md/bold", "color": "color/error-strong" }
+              { "kind": "text", "value": "Status", "style": "body/md-bold", "color": "color/error-strong" }
             ]
           }
         }
@@ -196,7 +196,7 @@
         "pad": ["space/lg", "space/lg"], "gap": ["space/lg", 12],
         "fill": ["color/surface-soft", "#F9FAFB"],
         "children": [
-          { "kind": "text", "value": "Showcase", "style": "body-md/bold", "color": "color/text-head" },
+          { "kind": "text", "value": "Showcase", "style": "body/md-bold", "color": "color/text-head" },
           { "kind": "frame", "dir": "row", "gap": ["space/sm", 8], "children": [
             { "kind": "instance", "component": "Button", "props": { "type": "Filled" }, "overrides": { "text": "Save" } },
             { "kind": "instance", "component": "Button", "props": { "type": "Tonal" }, "overrides": { "text": "Cancel" } }

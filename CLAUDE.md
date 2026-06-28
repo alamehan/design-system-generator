@@ -1,128 +1,178 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+It is the canonical "how to build & extend this plugin" guide — start here, then dive into `docs/`.
 
 ## What this is
 
 DSG is a **Figma plugin** that treats a **design system as one JSON document** and renders it into
 Figma in three ordered passes: **tokens → Figma variables/styles**, **components** (each fill/stroke/
-size/text *bound* to a variable), and **pages** (composed from component instances). It must be
-**universal**: any conforming JSON works — `examples/e-systems.json` (the real product) and `examples/toy.json` (minimal smoke)
-is just one input, never hard-coded.
+size/text *bound* to a variable), and **pages** (composed from component instances). It is
+**universal**: any conforming JSON works — nothing about a specific design system lives in the code.
 
-The docs in `docs/` are the canonical spec (written in Indonesian); code and comments are in English.
-Read them in order when you need depth: `00-overview` (mission + the 5 sins of the old DSG) →
-`01-architecture` → `02-schema` → `03-specnode` → `04-figma-api` (gotchas) → `05-verification` →
-`06-roadmap` (phase tracker / current status — the source of truth for "what phase are we in").
+**Current status (P6 — "simple thing that works"):** the engine is proven end-to-end.
+`examples/e-systems.json` is the real product (grounded in `reference/design-data/e-systems-tokens.json`):
+**10 components** (Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast),
+2 Figma pages (auto `DSG · Components` + one composed sample). `examples/toy.json` is a minimal second
+schema kept only to prove universality (the harness runs both). Phase tracker / next steps live in
+`docs/06-roadmap.md`; running narrative + learnings in `DSG — Memory & Plan.md`.
+
+`docs/` is the deeper spec (Indonesian); code + comments are English. Order: `00-overview` (mission +
+the 5 sins of the old DSG) → `01-architecture` → `02-schema` → `03-specnode` → `04-figma-api` (gotchas)
+→ `05-verification` → `06-roadmap`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm install` | Once. Needs internet (esbuild/tsx/typescript). |
-| `npm run check` | **The gate.** `typecheck` + headless `test` + `build`. Run before declaring anything done. |
-| `npm test` | Headless harness against `examples/e-systems.json` (the real product; no Figma runtime). |
-| `npm run test:toy` | Harness against `examples/toy.json` (minimal smoke). |
-| `npm test -- path/to/other.json` | Run the full harness against a different schema. This is how you "run one test case". |
+| `npm install` | Once. Needs internet (esbuild/tsx/typescript). `node_modules` is not committed. |
+| `npm run check` | **The gate.** typecheck + harness vs e-systems + harness vs toy + build. Run before declaring done. |
+| `npm test` | Headless harness vs `examples/e-systems.json` (the real product; no Figma). |
+| `npm run test:toy` | Harness vs `examples/toy.json` (minimal universality smoke). |
+| `npm test -- path/to/x.json` | Harness vs any schema — how you "run one case". |
 | `npm run build` | Bundle `src/main.ts` → `code.js` (the file Figma loads). |
-| `npm run typecheck` | `tsc --noEmit` — lint gate only (TS does not emit; esbuild compiles). |
-| `npm run watch` | esbuild watch rebuild of `code.js`. |
+| `npm run typecheck` | `tsc --noEmit` (lint gate only; esbuild does the real compile). |
 
-There is no test framework (no jest/vitest). "Tests" are assertions inside `test/harness.ts` +
-`test/assert-*.ts`, all run as one pass over one JSON file. Claude **cannot** run the Figma plugin
-runtime — final pixel confirmation is always a manual step the user performs in Figma.
+No test framework — "tests" are assertions in `test/harness.ts` + `test/assert-*.ts`, run as one pass
+over one JSON file against the in-memory Figma stub. **Claude cannot run the Figma runtime** — final
+pixel confirmation is always a manual step the user performs in Figma.
 
-## The one rule (do not violate)
+> Windows note: the repo path contains brackets (`[@FINAL PROJECT]`) which break PowerShell's
+> `Set-Location`; prefix shell commands with `Set-Location -LiteralPath '<abs path>';`.
+
+## The one rule (never violate)
 
 > **Design system = pure data. Plugin = a thin, deterministic, declarative interpreter that renders
 > that data into Figma. There is NO specific design system inside the code.**
 
-Consequences that the harness enforces and that you must preserve:
 - **No defaults.** Output count == input count. If the JSON has 4 components, build 4 — never inject a
-  baked-in catalog or "universal default" (sin #1 of the old DSG).
-- Code never names a specific color/component/page. It loops over whatever the JSON contains.
-- Every renderable value carries a **literal fallback** alongside its token name, so a missing token
-  degrades gracefully instead of crashing.
+  baked-in catalog (sin #1 of the old DSG). Code never names a specific color/component/page; it loops
+  over whatever the JSON contains.
+- Every renderable value carries a **literal fallback** beside its token name, so a missing token
+  degrades instead of crashing.
+- A new capability should be **"more data in the JSON"** or **"one new SpecNode kind"** — not a new
+  subsystem, and never a second renderer (sin #3).
 
 ## Architecture
 
-**Three-pass pipeline**, orchestrated by `src/pipeline.ts` (`runAll`), which is shared by both the
-plugin entry (`src/main.ts`) and the headless harness (`test/harness.ts`):
+**Three-pass pipeline** — `src/pipeline.ts` (`runAll`), shared by the plugin entry (`src/main.ts`) and
+the headless harness (`test/harness.ts`):
 
 ```
 validate(schema)
-  → buildTokens()      // src/passes/tokens.ts  — create variable collections + text/effect styles; fill REG
-  → buildComponents()  // src/passes/components.ts — render each variant SpecNode into a Component(Set); fill MASTERS
-  → buildPages()       // src/passes/pages.ts    — render each page; `instance` nodes resolve against MASTERS
+  → buildTokens()      // src/passes/tokens.ts      — variable collections + text/effect styles; fills REG
+  → buildComponents()  // src/passes/components.ts   — each variant SpecNode → Component(Set); fills MASTERS
+  → buildPages()       // src/passes/pages.ts        — each page; `instance` nodes resolve against MASTERS; fills PAGES
 ```
 
 - `buildComponents` depends on `buildTokens` (REG must be populated first).
-- **In-memory registries** (`src/registry.ts`, reset every run) are the glue: `REG` maps token name →
-  `{ hex/value, variable }`; `CFG`/`TYPO` hold fonts/typography; `MASTERS` maps component name → built
-  master + variants. The renderer looks up `REG` to bind nodes to real variables.
-
-**Token materialization** (`tokens.ts`) → three Figma collections: `1. Primitives` (Base mode, literal
-values), `2. Theme` (one mode per `meta.themeModes`; semantic colors are **aliases** to primitives per
-mode), `3. Dimensions` (one mode per `meta.densityModes`). `numberScopes()` assigns precise variable
-scopes by token prefix (`stroke/*`→STROKE_FLOAT, `radius/*`→CORNER_RADIUS, `space/*`→GAP+WIDTH_HEIGHT).
-
-**SpecNode** (`docs/03-specnode.md`, renderer `src/render/specnode.ts`) is the declarative DSL — the
-"pattern" components are authored in. The single renderer handles kinds: `frame` (with `dir:"row"|"col"`),
-`text`, `icon`, `box`, `divider`, `spacer`, `instance`. Authoring convention is `frame{dir}` (NOT the
-old `stack`/`row` split). There is **exactly one** renderer — never add a second (sin #3). `instance`
-is what makes "pages composed from components" real: edit a master → it cascades to pages.
+- **In-memory registries** (`src/registry.ts`, reset each run) are the glue: `REG` (token name →
+  `{ hex/value, variable }`), `CFG`/`TYPO` (fonts/type), `MASTERS` (component name → master + variants),
+  `PAGES` (page name → rendered root). Assertions introspect these.
+- **Tokens** → three collections: `1. Primitives` (Base mode, literals), `2. Theme` (one mode per
+  `meta.themeModes`; semantic colors are **aliases** to primitives per mode), `3. Dimensions` (one mode
+  per `meta.densityModes`). All are **idempotent**: re-run reuses collections/variables/styles by name
+  (via `getLocal*Async`) — never duplicates. `numberScopes()` scopes by prefix (`stroke/*`→STROKE_FLOAT,
+  `radius/*`→CORNER_RADIUS, `space/*`→GAP+WIDTH_HEIGHT).
+- All node mutation goes through the safe helpers in `src/render/layout.ts` (`af`, `add`, `pinWidth`,
+  `align`, `pad`, `gap`, `radius`, `setFillToken`, `setStrokeToken`, `bindNum`, …). **The renderer never
+  touches nodes directly** — the helpers encode the Figma gotchas.
 
 ### The dual-runtime constraint (most important non-obvious invariant)
 
-The same `src/` code runs in **two** environments: real Figma (production) and the in-memory
-`src/figma-stub.ts` (headless harness). `figma` is a **runtime global** (ambient-declared in
-`src/globals.d.ts`), never imported — `installStub()` assigns `globalThis.figma` before `runAll()`.
-Therefore all renderer/pass code MUST:
-- reference `figma` and `__html__` as globals (no import);
-- **feature-detect** every API (`typeof figma.variables !== "undefined"`, `typeof node.setBoundVariableAsync === "function"`) and fall back (e.g. plain styles when Variables are unavailable);
-- wrap every Figma mutation in `try { … } catch {}` so it's a safe no-op under the stub.
+The same `src/` runs in **two** environments: real Figma and the in-memory `src/figma-stub.ts` (harness).
+`figma`/`__html__` are **runtime globals** (ambient in `src/globals.d.ts`), never imported —
+`installStub()` assigns `globalThis.figma` before `runAll()`. Therefore all renderer/pass code MUST:
+reference `figma` as a global; **feature-detect** every API (`typeof figma.variables !== "undefined"`);
+and wrap every mutation in `try { … } catch {}` so it's a safe no-op under the stub.
 
-`src/figma-stub.ts` is **test-only and never bundled** — only `src/main.ts` is bundled into `code.js`.
-The stub deliberately models real-Figma invariants that have bitten this project: created frames/
-components carry a default white fill, `resize()` resets both sizing modes to FIXED, and
-`combineAsVariants` throws unless grouped nodes share the parent's page. **When you hit a real-Figma
-bug the harness missed, fix it on both sides**: fix the code AND raise stub fidelity so the harness
-reproduces the failure first (see `docs/05-verification.md` §Fidelity stub).
+`figma-stub.ts` is **test-only, never bundled** (only `src/main.ts` is). The stub deliberately models
+real-Figma invariants that have bitten us. **When a real-Figma bug slips past a green harness, fix it on
+BOTH sides**: raise stub fidelity so the harness reproduces it (red), then fix the code (green). Examples
+already modelled: page-membership for `combineAsVariants`; default white fills; `resize()` resetting
+sizing modes; **font must be loaded before writing `characters`** (incl. instance overrides);
+`getLocal*Async` for idempotent token reuse; FILL/text wrapping.
 
-### Figma API gotchas — `docs/04-figma-api.md` is required reading before touching layout
+## SpecNode authoring reference
 
-All node mutation goes through the safe helpers in `src/render/layout.ts` (`af`, `add`, `pinWidth`,
-`align`, `pad`, `gap`, `radius`, `setFillToken`, `setStrokeToken`, `bindNum`, …). The renderer must
-never touch nodes directly. The two rules that cause the most chaos: **(1)** `resize()` resets sizing
-modes — set them *after* resizing; **(2)** `appendChild` *before* setting FILL/grow on a child.
-`combineAsVariants` (the API) does not auto-arrange variants like the UI command, so `styleVariantSet`
-gives the set its own auto-layout; pages aren't auto-layout containers, so `layoutMastersOnPage`
-positions masters to avoid (0,0) stacking. Pages are idempotent: tagged via `setPluginData("dsg","1")`
-and reused in place on re-run (never piling up `Foundations (2)`).
+A component variant (or page) body is a tree of SpecNodes (`docs/03-specnode.md`; renderer
+`src/render/specnode.ts`). One renderer, these kinds:
 
-## Verification discipline
+```
+frame    { dir:"row"|"col", width?, align?, pad?, gap?, radius?, fill?, stroke?, effect?, children:[…] }
+text     { value, style, color, width? }
+icon     { size, color }                       // placeholder square (real glyphs are a later phase)
+box      { w, h, radius?, fill?, stroke? }      // fixed-size atom (knobs, checkboxes, swatches)
+divider  { fill, width? }                       // 1px line; use width:"fill" to span the container
+spacer   { size }
+instance { component, props?, overrides? }      // place a built master (pages compose from these)
+```
 
-The headless harness is the project's central safety net — its absence was the single biggest failure
-of the old DSG (sin #2). A phase / change is **done only when (a) the harness is green AND (b) the user
-passes the manual Figma eyeball test.** When adding a new invariant, follow the established practice:
-prove it by **fault injection** (deliberately break the code → confirm the harness goes red with the
-expected message → restore → green) and confirm **determinism** (identical output / md5 across runs).
-Add new structural checks as `test/assert-*.ts` and wire them into `test/harness.ts`.
+**Field conventions** (every token value carries a literal fallback):
+- `width`: `"hug"` (default) · `"fill"` (fill parent's main axis) · `<number>` (fixed px)
+- `align`: `[primary, counter]` — each `"MIN"|"CENTER"|"MAX"|"SPACE_BETWEEN"`
+- `pad`: `[vToken, hToken]` · `gap`: `[token, pxFallback]` · `radius`: `[token, pxFallback]`
+- `fill`: `[colorToken, hexFallback]`
+- `stroke`: `[colorToken, weightToken, hexFallback, weightFallback]` (weight is bound too)
+- `effect`: `styleName` · `text.style`: a typography token name · `text.color`/`icon.color`: color token
+- `instance.overrides`: `{ text }` replaces the instance's first text node
+
+**Text that should wrap** (long body/description) MUST set `width:"fill"`. A hug text uses
+`textAutoResize=WIDTH_AND_HEIGHT` and runs off a fixed-width parent; `width:"fill"` makes `add()` switch
+it to `HEIGHT` (wrap). Same for dividers spanning a card: `width:"fill"`.
+
+## Invariants the harness enforces (the rules)
+
+Each is a real bug we already paid for. Keep them true; they're checked by `test/assert-*.ts`.
+
+1. **No unbound refs** — every token a node references exists in REG.
+2. **No empty components / unresolved instances** — every component yields a non-empty master; every
+   page `instance` resolves to the correct master **variant** (props-matched) with its **override applied**.
+3. **Everything token-bound** — fills, strokes, stroke **weight**, padding, gap, radius, text style, text
+   color all bind to variables, never raw values (`assert-bindings`, `assert-paints`).
+4. **No raw paint anywhere** — components AND pages; every SOLID fill/stroke is variable-bound.
+5. **Background ≠ foreground token** — frame fills must not use `color/text|border|on*` (`checkFillRoles`).
+6. **Variant sets are real sets** — multi-variant → COMPONENT_SET with its own auto-layout + a dashed
+   border whose color+weight are **bound** (`color/component-set-border`, `stroke/regular`); no overlap.
+7. **Masters & pages don't stack at (0,0)** — laid out; pages each get their own tagged Figma page.
+8. **Idempotent** — re-running reuses pages (tag+name) AND token collections/variables/styles (by name);
+   no duplicates.
+9. **Modes are meaningful** — ≥1 semantic token differs across theme modes; ≥1 dimension differs across
+   density modes (Compact must actually differ from Standard).
+10. **Precise variable scopes** — number scopes match prefix (stroke/radius/space).
+11. **Consistent grouping** — every token name contains `/` (`group/name`) so Figma nests it in a folder;
+    no stray root-level variable/style (`assert-tokens`).
+12. **Text wraps, never overflows** — any FILL text uses `textAutoResize=HEIGHT` (`assert-text`).
+13. **Font loaded before `characters`** — `makeStyledText`, `makeInstance` overrides, and `createTextStyle`
+    all `loadFontAsync` first (Golden Rule #4; see `docs/04-figma-api.md`).
+
+## How to add or edit a component
+
+1. Author it as a SpecNode in `examples/e-systems.json` under `components` (a `variants[]` of
+   `{ props, node }`). Reference only tokens that exist in `tokens`; give each value a literal fallback.
+   Group every new token name as `group/name`.
+2. To place it on the sample page, add an `instance` node under `pages`.
+3. `npm run check` — the generic assertions verify it automatically (binding, no-overflow, naming, …).
+   You usually do **not** write new assertions for a new component; P6 is "more data".
+4. If you change the **engine** (a helper or a new kind), add/extend an `assert-*.ts`, prove it by
+   fault-injection (break → red with the expected message → restore → green), and confirm determinism.
+5. Hand the user concise Figma manual-test steps (you can't run Figma). A change is "done" only when
+   the harness is green AND the user passes the eyeball test.
 
 ## `reference/` — read, do not extend
 
-`reference/` is a quarry from the old DSG. **Read it for context, never build on it.** Gold worth
-lifting (layout helpers, variable creation, the SpecNode renderer, the chaos rig) has already been
-re-authored into `src/`; the rest (61-component default catalog, reassembly build + golden hashes,
-pack/overlay model, imperative builders, dual renderers) is exactly what this rebuild exists to avoid.
-`reference/design-data/e-systems-tokens.json` is the raw source both `examples/e-systems.json` (the real authored product) and `toy.json` are grounded in and that
-real component authoring will draw from.
+A quarry from the old DSG. Read for context, never build on it. The gold (layout helpers, variable
+creation, the SpecNode renderer) is already re-authored into `src/`; the rest (61-component default
+catalog, reassembly build + golden hashes, pack/overlay, dual renderers) is what this rebuild avoids.
+`reference/design-data/e-systems-tokens.json` is the raw source `examples/e-systems.json` is grounded in.
 
-## Conventions
+## Conventions & file map
 
-- TypeScript is intentionally **loose** (`strict: false`; `Schema`/`SpecNode`/`Json` are `any`). Don't
-  fight it with heavy typing — the safety comes from the harness, not the type system.
-- Style: **tabs**, **double quotes**, **no semicolons** (ASI). Comments are terse and explain **why**
-  (especially Figma gotchas), matching the surrounding density.
-- Keep the core thin: a new feature should ideally be "more data in the JSON" or "one new SpecNode
-  kind" — not a new subsystem.
+- TypeScript is intentionally **loose** (`strict:false`; `Schema`/`SpecNode`/`Json` are `any`) — safety
+  comes from the harness, not types. Style: **tabs**, **double quotes**, **no semicolons** (ASI);
+  comments explain **why** (especially Figma gotchas).
+- `src/`: `main.ts` (entry) · `pipeline.ts` · `schema.ts` (validate + collectTokenRefs) · `registry.ts`
+  (REG/CFG/TYPO/MASTERS/PAGES) · `figma-stub.ts` (test-only) · `render/{color,layout,specnode}.ts` ·
+  `passes/{tokens,components,pages}.ts`.
+- `test/`: `harness.ts` + `assert-{tokens,bindings,variant-layout,component-layout,paints,pages,text}.ts`.
+- `examples/`: `e-systems.json` (real) · `toy.json` (smoke). `docs/`: `00`–`06`. `reference/`: read-only.

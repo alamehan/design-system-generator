@@ -14,7 +14,7 @@ variables/styles**, **components** (tiap fill/stroke/size/text **bound** ke vari
 **TIDAK ADA design system spesifik di dalam kode.**
 
 **Acuan design system:** `reference/design-data/e-systems-tokens.json` (sumber token & komponen
-E-Systems). **`examples/e-systems.json`** (produk nyata P6: 5 komponen) + `examples/toy.json` di-ground ke sana (nama & nilai token asli: Fustat/DM Mono, palet
+E-Systems). **`examples/e-systems.json`** (produk nyata P6: 10 komponen) + `examples/toy.json` di-ground ke sana (nama & nilai token asli: Fustat/DM Mono, palet
 blue/gray/green/red/violet, `space/*`, `stroke/*`, `radius/*`, semantic `color/*` Light↔Dark) +
 komponen asli **Button** (Filled/Outlined/Tonal) & **StatusChip** (Default/Success/Error).
 
@@ -80,7 +80,7 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 | P3 | buildComponents generalize ke SEMUA komponen (+ sweep P3.1–P3.3) | ✅ Done (manual lolos 27 Jun) |
 | P4 | pages dari node `instance` (penempatan + override) — terverifikasi (`assert-pages`) | ✅ Done (manual lolos 27 Jun) |
 | P5 | buildPages multi-page + idempotent + fix override teks instance | ✅ Done (manual lolos 28 Jun) |
-| P6 | Real data E-Systems + 5 komponen real (Button/Input/Chip/Card/Toast) — `examples/e-systems.json` | ✅ Implement & harness hijau — ⏳ tes manual |
+| P6 | Real data E-Systems + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — `examples/e-systems.json` | ✅ Implement & harness hijau — ⏳ tes manual |
 | P7 | Chaos generator + manifest | ⬜ Todo |
 | P8 | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ Todo |
 
@@ -121,11 +121,17 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
   1→2) → hijau setelah fix. Deterministik (code.js `496BC25A…`).
 
 - **P6** (`examples/e-systems.json` + `main.ts`/harness wiring): design system **nyata** dari
-  `reference/design-data/e-systems-tokens.json` — 62 colors, 11 numbers, 5 text, 2 effects; **5 komponen**
-  Button/Input/Chip/Card/Toast (12 varian, **141 binding**); 2 page Form+Feed (10 instance). `main.ts` load
-  e-systems; `npm run check` verifikasi **e-systems + toy** → universal terbukti (2 DS beda, dua-duanya
-  hijau). P6 = "lebih banyak data", tak ada invariant baru. Deterministik (code.js `C8F428BF…`, harness
-  `06b59fa0…`). **Milestone "simple thing that works" tercapai.**
+  `reference/design-data/e-systems-tokens.json` — 63 colors, 13 numbers, 5 text, 2 effects; **10 komponen**
+  (Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast — 21 varian, **233
+  binding**); **2 page** (auto `DSG · Components` + 1 sample `DSG · Sample`, 13 instance). `main.ts` load
+  e-systems; `npm run check` verifikasi **e-systems + toy** → universal terbukti. **Milestone "simple
+  thing that works" tercapai.**
+- **Sweep P6.1** (dari tes manual user): (1) **folder text style konsisten** — nama style jadi
+  `group/variant` (satu `/`); `createTextStyle` `loadFontAsync` + map weight benar (700→Bold) → size
+  apply (bukan `12/Auto`); guard = naming invariant. (2) **teks tak overflow** — `add()` set
+  `textAutoResize=HEIGHT` sebelum FILL (wrap); text panjang/divider pakai `width:"fill"`; guard =
+  `assert-text`. Fault-injection lolos (HEIGHT off → 10 error; token tanpa `/` → naming error). code.js
+  `F79B413D…`, harness `60ba3c81…`.
 
 **📚 Pembelajaran kunci**
 - **Hitungan ≠ kebenaran** — jangan cuma hitung instance "resolved"; walk pohon ter-render & cek varian + override benar.
@@ -136,6 +142,10 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **Idempotency = invariant nyata** (user klik Run berulang) — verifikasi re-run, jangan asumsikan. Pages (tagged reuse) **dan** tokens/styles (reuse by name) sekarang dua-duanya idempotent.
 - **`try/catch` bisa nyembunyiin bug Figma asli** — `t.characters=…` di-`try/catch` menelan "font not loaded" → override gagal diam-diam tapi harness hijau. Stub WAJIB menegakkan kontrak Figma (rule #4) biar ketangkap (echo dosa #2: stub tak setia = kode "benar" tapi salah di Figma).
 
+- **Style/variable wajib ber-`/` (group/name)** biar konsisten ke-folder di Figma — nama tanpa `/` nyangkut di root (campur folder + root = berantakan). Di-enforce naming invariant.
+- **Text panjang wajib `width:"fill"`** biar wrap; text hug (`WIDTH_AND_HEIGHT`) overflow kontainer fixed-width. `add()` set `HEIGHT` sebelum FILL untuk text.
+- **`createTextStyle` wajib `loadFontAsync` + weight→style yang family-nya punya** (Fustat: 700=Bold) — kalau tidak, style diam-diam jadi default `12/Auto`. Sama dgn aturan font text-node.
+
 ## 🧭 Cara kerja & batasan (SOP)
 1. AI tulis kode + **validasi internal** (harness hijau + fault-injection + deterministik) sampai stabil.
 2. AI deliver perubahan **di repo** + instruksi tes manual ringkas.
@@ -144,12 +154,13 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **Minimum effort untuk user, maximum quality untuk hasil.**
 
 ## 📌 Next action
-**Tes manual P6 di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6). Build: `npm install` lalu
-`npm run build` → import `dsg/manifest.json` → **Run generator**.
-- **DSG · Components:** 5 master berjajar — Button, Input, Chip (pill), Card (shadow), Toast (icon+shadow); tiap set border ungu putus-putus terikat variable.
-- **DSG · Form:** "Create account" + 2 Input (label "Full name"/"Email" + field) + Button "Sign up" (Filled) + "Cancel" (Outlined) — semua INSTANCE, teks = override.
-- **DSG · Feed:** "Activity" + Card "Weekly report" + baris 3 Chip ("New"/"Done"/"Pending") + Toast "Saved successfully" (Success) + "Upload failed" (Error).
+**Tes manual P6 (+ sweep P6.1) di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6). Build:
+`npm install` lalu `npm run build` → import `dsg/manifest.json` → **Run generator**.
+- **DSG · Components:** 10 master berjajar — Button, IconButton, Input, Checkbox, Switch, Chip (pill), Avatar (bulat), Alert (banner, teks wrap), Card (teks wrap, shadow), Toast; tiap set ber-border ungu putus-putus.
+- **Styles rapi (P6.1):** Local styles → text style semua **di dalam folder** (title/body/label), ukuran benar (bukan 12/Auto); variables ter-folder.
+- **Tak ada overflow (P6.1):** teks panjang (Card/Alert body) **wrap**, tidak keluar kontainer.
+- **DSG · Sample:** layar "Settings" — header + Avatar + Chips + Card + 2 Input + Checkbox + Switch + Alert + 2 Button + Toast (semua INSTANCE, teks = override).
 - **Binding hidup:** Light↔Dark + Standard↔Compact → warna & jarak berubah. **Idempotent:** Run lagi → page & koleksi tak dobel.
-- Lolos → milestone **"simple thing that works"** ✅ → lanjut **P7** (chaos generator).
+- Lolos → P6 Done → lanjut **P7** (chaos generator).
 
 > P3/P4/P5 (+ fix override teks instance + sweep idempotent-token) sudah ✅ lolos manual.

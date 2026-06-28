@@ -17,6 +17,15 @@ export function checkTokens(schema: any, figma: any): string[] {
 	const semantic = Object.keys(tokens.semantic || {})
 	const dimensions = Object.keys(tokens.dimensions || {})
 
+	// ---- naming: every token is grouped (name contains "/") so Figma nests it under a folder,
+	//      never a stray root-level variable/style (the "some in folders, some outside" bug). ----
+	for (const n of [
+		...primColors, ...primNumbers, ...semantic, ...dimensions,
+		...Object.keys(tokens.typography || {}), ...Object.keys(tokens.effects || {}),
+	])
+		if (!String(n).includes("/"))
+			errors.push(`token "${n}" has no "/" group — would sit outside a folder in Figma (use group/name)`)
+
 	const byName = (n: string) => created.collections.find((c: any) => c.name === n)
 	const varsIn = (collName: string) =>
 		created.variables.filter((v: any) => v._collection && v._collection.name === collName)

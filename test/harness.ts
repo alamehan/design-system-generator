@@ -17,6 +17,7 @@ import { checkVariantSetLayout } from "./assert-variant-layout"
 import { checkComponentLayout } from "./assert-component-layout"
 import { checkRawPaints, checkFillRoles } from "./assert-paints"
 import { checkPages } from "./assert-pages"
+import { checkTextWrap } from "./assert-text"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -99,6 +100,9 @@ async function main() {
 		// 11. P4 — pages render real trees; each instance resolves to the correct master
 		//     variant and its overrides actually take effect (not just counted as resolved)
 		for (const e of checkPages(schema)) errors.push(e)
+
+		// text-wrap hygiene — a FILL text must wrap (textAutoResize=HEIGHT), never overflow its parent
+		for (const e of checkTextWrap(schema)) errors.push(e)
 
 		// 12. P5 — every schema page materializes as its OWN distinct tagged Figma page
 		//     ("DSG · Components" + one "DSG · <name>" per page). Proves buildPages handles N pages.
