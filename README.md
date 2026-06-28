@@ -94,7 +94,11 @@ Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header
 **ⓘ** (info: author, deskripsi, cara pakai). Teks UI **full English**.
 - **Alur default (paling simpel):** buka tab → klik **▸ Run [Layer]**. Itu saja. Foundations dulu, lalu
   Components, lalu Pages — atau **⚡ Generate all** sekali klik. **Gating**: Components/Pages ke-lock
-  sampai prasyaratnya di-Run (custom **masuk dengan benar** di atas base). **Confirmation modal** tiap Run.
+  sampai prasyaratnya di-Run. **Confirmation modal** tiap Run yang menjelaskan **persis** apa yang berubah.
+- **Tiap Run = HANYA layer-nya.** Run Components tak mengubah foundations/pages; Run Pages tak mengubah
+  foundations/components; Run Foundations tak rebuild komponen (komponen recolor live via variable). Jadi
+  ganti brand→green di Foundations lalu Run Components → **tetap green** (tak balik blue). Cuma **⚡ Generate
+  all** yang regen semuanya dari base (reset tweak token ke base; komponen/page custom tetap).
 - **Advanced (accordion, default tertutup)** di tiap tab — buka untuk kustomisasi: **Preset** (scoped:
   preset foundations hanya di tab Foundations, dst) → **textarea** input → **✓ Check** / **Clear** → info
   validasi → tombol **▸ Run [Layer] with custom** (terpisah dari Run default). Input per layer: Foundations

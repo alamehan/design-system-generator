@@ -103,16 +103,20 @@ Foundations run; Pages until a base Components run — a **custom** run does NOT
 it doesn't build the base library; `⚡ Generate all` bypasses), a **confirmation modal** before every run,
 and **English** throughout. Wiring: `src/main.ts` (handler) + these helpers:
 
-- **Base runs** (`src/pipeline.ts`): `runFoundations` (tokens), `runComponents` (tokens → components),
-  `runPages` (tokens → components → pages), `runAll`. Each auto-ensures prerequisites and is additive +
-  idempotent (reuse-by-name) — regenerating a layer never wipes customs the user added. `runFoundations`
-  does NOT build components/pages (proven by `test/staged.ts`).
-- **Custom runs** (`src/pipeline.ts`): `runCustomFoundations` / `runCustomComponents` / `runCustomPages`.
-  **Surgical & additive** — they build ONLY that layer's overlay items on top of existing state. A
-  custom-components run adds just those components (base + other customs preserved); a custom-pages run
-  adds just those pages and relies on base components already in `MASTERS` (hence Pages gating). Foundations
-  is always rebuilt from `base ⊕ overlay.tokens` (idempotent reuse) so REG stays complete. This is what
-  makes "add just my Badge" work without re-running or wiping the rest (the bug this design fixed).
+- **Base runs** (`src/pipeline.ts`): `runFoundations` = `buildTokens` only · `runComponents` =
+  `buildComponents` only · `runPages` = `buildPages` only. **Each touches EXACTLY its own layer and does
+  NOT re-run earlier passes** — so running Components never re-runs `buildTokens` (which would revert the
+  user's custom foundations back to base; that was the bug). Prereqs are **not** re-run; they persist
+  across clicks in a session (REG from the last Foundations run, MASTERS from a Components run) and the UI
+  **gates** layers so inputs exist. `runAll` (⚡ Generate all + the harness) still does the FULL pipeline
+  from one doc (so Generate all is the deliberate "regenerate everything from base"). All additive +
+  idempotent (reuse-by-name) — never wipes customs.
+- **Custom runs** (`src/pipeline.ts`): `runCustomFoundations` (apply the token overlay over base —
+  idempotent reuse, recolors live), `runCustomComponents` (build ONLY `overlay.components` against the
+  CURRENT foundations in REG), `runCustomPages` (build ONLY `overlay.pages` against the CURRENT components
+  in MASTERS). Same single-layer rule — Components/Pages custom runs do **not** touch tokens. Additive
+  reuse-by-name (base + other customs preserved). This is what makes "add just my Badge" and "tweak
+  brand→green without other runs reverting it" both work (the bugs this design fixed).
 - **Overlay merge** (`src/schema.ts` `mergeDoc`): used by Check and to complete foundations — objects
   (meta/tokens) deep-merge (overlay wins); arrays (components/pages) merge **by name** (same name overrides,
   new appends). Empty overlay → base unchanged.

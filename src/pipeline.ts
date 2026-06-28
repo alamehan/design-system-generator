@@ -37,11 +37,13 @@ export async function runAll(schema: any): Promise<RunReport> {
 }
 
 // ─── Staged runs (the UI's "Foundations / Components / Pages" buttons) ───────────────────────
-// Each stage AUTO-ENSURES its prerequisites so a stage is always correct regardless of click
-// order, and stays bound to the foundations: components need tokens (REG), pages need components
-// (MASTERS). Every pass is idempotent (reuses Figma variables/components/pages by name), so
-// re-running a stage updates in place — it never duplicates. `runFoundations` deliberately does
-// NOT build components/pages (so "Foundations only" really is only variables + styles).
+// Each stage does EXACTLY its own layer and NOTHING else — so running Components never re-runs
+// buildTokens (which would reset the user's custom foundations back to base), and running Pages
+// never rebuilds components. Prerequisites are NOT re-run here; they persist across clicks in a
+// session (REG from the last Foundations run, MASTERS from the last Components run) and the UI
+// GATES layers so a stage only runs once its inputs exist. This is the fix for "Run Components
+// reverted my green brand to blue". (`runAll` below — used by ⚡ Generate all and the harness —
+// still does the full pipeline from one document.)
 
 export async function runFoundations(schema: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
@@ -51,26 +53,25 @@ export async function runFoundations(schema: any): Promise<Partial<RunReport>> {
 
 export async function runComponents(schema: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
-	const tokens = await buildTokens(schema) // prereq: REG must be populated before binding
-	const components = await buildComponents(schema)
-	return { tokens, components }
+	const components = await buildComponents(schema) // binds to the CURRENT foundations (REG); tokens untouched
+	return { components }
 }
 
-export async function runPages(schema: any): Promise<RunReport> {
+export async function runPages(schema: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
-	const tokens = await buildTokens(schema) // prereq
-	const components = await buildComponents(schema) // prereq: pages place instances of MASTERS
-	const pages = await buildPages(schema)
-	return { tokens, components, pages }
+	const pages = await buildPages(schema) // composes from the CURRENT components (MASTERS); tokens/components untouched
+	return { pages }
 }
 
-// ─── Custom (Advanced) runs — ADD an overlay's items for ONE layer, on top of what's already there ──
-// The overlay = { tokens?, components?, pages? } assembled from the UI's three Advanced textareas.
-// Foundations is always rebuilt from base ⊕ overlay.tokens (idempotent reuse — adds/updates tokens,
-// keeps the rest) so REG is complete. Components/Pages build ONLY the overlay's items (additive
-// reuse-by-name in buildComponents / per-page reuse in buildPages) — base + other customs are
-// preserved, NOT rebuilt. A custom-pages run relies on base components already in MASTERS (the UI
-// gates Pages behind a base Components run), so it does NOT rebuild components.
+// ─── Custom (Advanced) runs — ADD an overlay's items for ONE layer, on top of what's there ──────
+// Each custom run touches ONLY its own layer (same single-layer rule as the base runs above):
+//   • Foundations applies the token overlay on top of base (idempotent reuse — adds/updates tokens,
+//     keeps the rest). Existing components/pages recolor live via the variables.
+//   • Components builds ONLY overlay.components (additive reuse-by-name) against the CURRENT
+//     foundations (REG) — base + other customs preserved, tokens NOT touched.
+//   • Pages builds ONLY overlay.pages against the CURRENT components (MASTERS) — tokens/components
+//     NOT touched. (UI gates Pages behind a base Components run so MASTERS is ready.)
+// `base` is accepted only by Foundations (to merge tokens over); Components/Pages ignore it.
 
 export async function runCustomFoundations(base: any, overlay: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
@@ -78,16 +79,14 @@ export async function runCustomFoundations(base: any, overlay: any): Promise<Par
 	return { tokens }
 }
 
-export async function runCustomComponents(base: any, overlay: any): Promise<Partial<RunReport>> {
+export async function runCustomComponents(_base: any, overlay: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
-	const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens })) // ensure REG
 	const components = await buildComponents({ components: (overlay && overlay.components) || [] })
-	return { tokens, components }
+	return { components }
 }
 
-export async function runCustomPages(base: any, overlay: any): Promise<Partial<RunReport>> {
+export async function runCustomPages(_base: any, overlay: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
-	const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens })) // ensure REG
 	const pages = await buildPages({ pages: (overlay && overlay.pages) || [] })
-	return { tokens, pages }
+	return { pages }
 }

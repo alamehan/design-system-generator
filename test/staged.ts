@@ -8,7 +8,7 @@ import { installStub } from "../src/figma-stub"
 import design from "../design"
 import presets from "../examples/presets"
 import { mergeDoc, checkDoc } from "../src/schema"
-import { runFoundations, runComponents, runPages, runCustomComponents, runCustomPages } from "../src/pipeline"
+import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages } from "../src/pipeline"
 import { REG, MASTERS, PAGES } from "../src/registry"
 
 const errors: string[] = []
@@ -74,13 +74,14 @@ async function main() {
 	await runPages(base)
 	ok(PAGES.size > 0, "pages: PAGES must be populated")
 
-	// K — page preset end-to-end: a page composed entirely from EXISTING base components
+	// K — page preset end-to-end via the real flow: full base, then add the custom page
 	const dash: any = presets.find((p) => p.id === "dashboard")
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	const rk = await runPages(mergeDoc(base, dash.doc))
+	await runAll(base) // full base setup (REG + MASTERS + Sample)
+	const rk = await runCustomPages(base, dash.doc)
 	ok(PAGES.has("Dashboard"), "dashboard preset: page must be built")
-	ok(PAGES.has("Sample"), "dashboard preset: base page Sample must still be built")
-	ok(rk.pages.unresolved.length === 0, "dashboard preset: instances must resolve to base components, unresolved=" + JSON.stringify(rk.pages.unresolved))
+	ok(rk.pages!.unresolved.length === 0, "dashboard preset: instances must resolve to base components, unresolved=" + JSON.stringify(rk.pages!.unresolved))
+	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "base Sample page must remain after a custom-pages run")
 
 	// L — combined overlay exactly as the tabbed UI assembles it: { tokens, components, pages },
 	// with a custom page that uses a custom component (cross-layer reference) + an existing one.
@@ -93,7 +94,7 @@ async function main() {
 	ok(cm.ok, "combined overlay must pass check — errors=" + JSON.stringify(cm.errors) + " warnings=" + JSON.stringify(cm.warnings))
 	ok(mergeDoc(base, combined).tokens.semantic["color/brand"].Light === "green/500", "combined: token overlay must apply")
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	const rL = await runPages(mergeDoc(base, combined))
+	const rL = await runAll(mergeDoc(base, combined))
 	ok(MASTERS.has("Stat2") && MASTERS.has("Button"), "combined: custom + base components must both build")
 	ok(PAGES.has("Ovl"), "combined: custom page must build")
 	ok(rL.pages.unresolved.length === 0, "combined: custom page instances must resolve (Stat2 + Button), unresolved=" + JSON.stringify(rL.pages.unresolved))
@@ -111,7 +112,8 @@ async function main() {
 	//     (this is the exact bug the user hit: Badge vanished when Stat was run).
 	const mkComp = (name: string) => ({ name, section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "·", style: "body/sm", color: "color/text-body" }] } }] })
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	await runComponents(base) // base library
+	await runFoundations(base) // REG (tokens) ready
+	await runComponents(base) // base component library
 	const baseCount = MASTERS.size
 	ok(baseCount > 0, "base components built")
 	await runCustomComponents(base, { components: [mkComp("Badge")] })
@@ -129,11 +131,23 @@ async function main() {
 
 	// O — CUSTOM page runs are additive: add a custom page, base pages remain
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	await runPages(base) // base components + Sample
+	await runAll(base) // full base (REG + MASTERS + Sample)
 	const rO = await runCustomPages(base, { pages: [{ name: "Ovl2", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Go" } }] } }] })
 	ok(PAGES.has("Ovl2"), "custom pages run must build the custom page")
 	ok(rO.pages!.unresolved.length === 0, "custom page must resolve base components (Button), unresolved=" + JSON.stringify(rO.pages!.unresolved))
 	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "custom pages run must NOT remove the base Sample page")
+
+	// P — REGRESSION (the exact user bug): a base Components/Pages run must NOT reset custom foundations.
+	//     Each staged run touches ONLY its layer, so it never re-runs buildTokens (which would revert brand).
+	const greenHex = base.tokens.primitives.color["green/500"]
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	await runFoundations(base) // brand = base blue
+	await runCustomFoundations(base, { tokens: { semantic: { "color/brand": { Light: "green/500", Dark: "green/400" } } } })
+	ok(REG.colors.get("color/brand")!.hex === greenHex, "custom foundations must set brand → green, got " + REG.colors.get("color/brand")!.hex)
+	await runComponents(base)
+	ok(REG.colors.get("color/brand")!.hex === greenHex, "base Components run must NOT reset foundations — brand must stay green, got " + REG.colors.get("color/brand")!.hex)
+	await runPages(base)
+	ok(REG.colors.get("color/brand")!.hex === greenHex, "base Pages run must NOT reset foundations — brand must stay green, got " + REG.colors.get("color/brand")!.hex)
 
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {

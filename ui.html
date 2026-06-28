@@ -94,7 +94,7 @@
 
 		<!-- FOUNDATIONS -->
 		<div class="panel active" data-panel="foundations">
-			<p class="desc"><b>Foundations</b> — variables (colors &amp; numbers) + text/effect styles. The base layer everything else binds to. No prerequisite.</p>
+			<p class="desc"><b>Foundations</b> = variables (colors &amp; numbers) + text/effect styles — the base everything binds to. Running this changes <b>only</b> the variables/styles; components &amp; pages are not rebuilt (they recolor live via the variables).</p>
 			<button class="primary runbtn" data-runbase="foundations">▸ Run Foundations</button>
 			<div class="hint" data-hint="foundations"></div>
 			<div class="status" data-status-base="foundations"></div>
@@ -117,7 +117,7 @@
 
 		<!-- COMPONENTS -->
 		<div class="panel" data-panel="components">
-			<p class="desc"><b>Components</b> — build masters on “DSG · Components”. Needs Foundations first, so every fill/stroke/size binds to a variable (never a raw value).</p>
+			<p class="desc"><b>Components</b> = masters on “DSG · Components”, bound to your <b>current</b> foundations. Running this builds <b>only</b> components — it never changes your foundations or pages. Run Foundations first.</p>
 			<button class="primary runbtn" data-runbase="components">▸ Run Components</button>
 			<div class="hint" data-hint="components"></div>
 			<div class="status" data-status-base="components"></div>
@@ -142,7 +142,7 @@
 
 		<!-- PAGES -->
 		<div class="panel" data-panel="pages">
-			<p class="desc"><b>Pages</b> — compose pages from component instances. Needs Components first. May use existing components and any custom ones you added; raw frames are fine too, but their values must use foundation tokens.</p>
+			<p class="desc"><b>Pages</b> = screens composed from your <b>current</b> component instances. Running this builds <b>only</b> pages — foundations &amp; components are not touched. Run Components first. (A custom page may use existing + custom components.)</p>
 			<button class="primary runbtn" data-runbase="pages">▸ Run Pages</button>
 			<div class="hint" data-hint="pages"></div>
 			<div class="status" data-status-base="pages"></div>
@@ -280,15 +280,18 @@
 				}
 				const tab = stage === "all" ? activeTab() : stage
 				pending = { tab, kind }
-				const what = stage === "all" ? "variables &amp; styles, components, and pages"
-					: stage === "foundations" ? "variables &amp; styles"
-					: stage === "components" ? "component masters on “DSG · Components”" : "page(s)"
-				const extra = overlay ? " Your custom overlay (all tabs) will be merged in." : ""
-				confirmModal(
-					stage === "all" ? "Generate all" : "Run " + LABEL[stage] + (kind === "custom" ? " with custom" : ""),
-					"This creates/updates " + what + " in the current Figma file." + extra + " It is idempotent — re-running won’t duplicate.",
-					() => { statusEl(pending).innerHTML = "Running…"; send({ type: "run", stage, kind, overlay }) },
-				)
+				// Tell the user EXACTLY what will change and what stays — per (kind, stage).
+				const MSG = {
+					"base/foundations": ["Run Foundations", "Creates/updates variables &amp; styles from the base design system. ⚠️ Resets custom token tweaks back to base. Components &amp; pages are not touched — they recolor live via the variables."],
+					"base/components": ["Run Components", "(Re)builds the base component masters, bound to your CURRENT foundations. Your foundations &amp; pages are not touched; custom components you added stay."],
+					"base/pages": ["Run Pages", "(Re)builds the base page(s) from your CURRENT components. Foundations &amp; components are not touched."],
+					"base/all": ["Generate all", "Regenerates foundations + components + pages from the BASE design system. ⚠️ Resets custom token tweaks back to base (custom components/pages you added stay)."],
+					"custom/foundations": ["Run Foundations with custom", "Applies your token overlay on top of the base (e.g. brand → green). Components &amp; pages are not touched — they recolor live via the variables."],
+					"custom/components": ["Run Components with custom", "Adds/updates ONLY the components in your input (additive). Base components, foundations &amp; pages are not touched."],
+					"custom/pages": ["Run Pages with custom", "Adds/updates ONLY the pages in your input. Foundations &amp; components are not touched."],
+				}
+				const m = MSG[kind + "/" + stage] || ["Run", "Run this layer."]
+				confirmModal(m[0], m[1] + " Idempotent — re-running won’t duplicate.", () => { statusEl(pending).innerHTML = "Running…"; send({ type: "run", stage, kind, overlay }) })
 			}
 			const activeTab = () => ($(".tab.active") || {}).dataset ? $(".tab.active").dataset.tab : "foundations"
 
@@ -329,15 +332,16 @@
 				}
 				if (msg.type === "result") {
 					if (msg.action === "run" && msg.ok) {
-						// Every run builds tokens → foundations ready. Only a BASE run (or Generate all)
-						// builds the base component/page library, which is what unlocks the next layer
-						// (a custom run adds items but does NOT guarantee the base library is present).
-						generated.foundations = true
-						if (msg.kind !== "custom") {
-							const st = msg.stage
-							if (st === "components" || st === "pages" || st === "all") generated.components = true
-							if (st === "pages" || st === "all") generated.pages = true
-						}
+						// Unlock the next layer ONLY when its prerequisite is genuinely present:
+						//  • any Foundations run (base/custom) builds tokens → REG ready → unlock Components.
+						//  • a BASE Components run (or Generate all) builds the base component library → unlock Pages.
+						//  • custom Components/Pages runs ADD items but don't guarantee the base library, so they
+						//    don't unlock the next layer (Pages still needs a base Components run / Generate all).
+						const st = msg.stage, k = msg.kind
+						if (st === "all") { generated.foundations = generated.components = generated.pages = true }
+						else if (st === "foundations") generated.foundations = true
+						else if (st === "components" && k === "base") generated.components = true
+						else if (st === "pages" && k === "base") generated.pages = true
 						refreshGating()
 					}
 					renderStatus(statusEl(pending), msg)

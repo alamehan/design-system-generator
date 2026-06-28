@@ -1013,33 +1013,28 @@
   }
   async function runComponents(schema) {
     await ensurePagesLoaded();
-    const tokens = await buildTokens(schema);
     const components = await buildComponents(schema);
-    return { tokens, components };
+    return { components };
   }
   async function runPages(schema) {
     await ensurePagesLoaded();
-    const tokens = await buildTokens(schema);
-    const components = await buildComponents(schema);
     const pages = await buildPages(schema);
-    return { tokens, components, pages };
+    return { pages };
   }
   async function runCustomFoundations(base, overlay) {
     await ensurePagesLoaded();
     const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }));
     return { tokens };
   }
-  async function runCustomComponents(base, overlay) {
+  async function runCustomComponents(_base, overlay) {
     await ensurePagesLoaded();
-    const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }));
     const components = await buildComponents({ components: overlay && overlay.components || [] });
-    return { tokens, components };
+    return { components };
   }
-  async function runCustomPages(base, overlay) {
+  async function runCustomPages(_base, overlay) {
     await ensurePagesLoaded();
-    const tokens = await buildTokens(mergeDoc(base, { tokens: overlay && overlay.tokens }));
     const pages = await buildPages({ pages: overlay && overlay.pages || [] });
-    return { tokens, pages };
+    return { pages };
   }
 
   // design/meta.ts

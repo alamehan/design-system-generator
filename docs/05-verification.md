@@ -7,7 +7,7 @@
   variable, dan style yang dibuat token pass → bisa diintrospeksi harness.
 - Harness: `test/harness.ts` — jalankan pipeline penuh tanpa Figma lalu assert.
 - Assertions: token `assert-tokens.ts` · binding `assert-bindings.ts` · variant-set `assert-variant-layout.ts` · layout `assert-component-layout.ts` · paint `assert-paints.ts` · pages `assert-pages.ts` · text `assert-text.ts`.
-- **Staged/UI test:** `test/staged.ts` (`npm run test:staged`) — uji fitur UI (tanpa DOM): `mergeDoc` (additif/override/immutability), `checkDoc` (struktural-blocking vs warning, foundation-hygiene scope/mode/slash), staged-run isolation (`runFoundations` tak build komponen, dst), validitas **tiap preset** (`examples/presets.ts`), overlay end-to-end (custom component dipakai custom page lintas-layer), dan **akumulasi aditif** (`runCustomComponents`/`runCustomPages` menambah tanpa menimpa base/custom lain; re-run idempotent).
+- **Staged/UI test:** `test/staged.ts` (`npm run test:staged`) — uji fitur UI (tanpa DOM): `mergeDoc` (additif/override/immutability), `checkDoc` (struktural-blocking vs warning, foundation-hygiene scope/mode/slash), staged-run isolation (`runFoundations` tak build komponen, dst), validitas **tiap preset** (`examples/presets.ts`), overlay end-to-end (custom component dipakai custom page lintas-layer), **akumulasi aditif** (`runCustomComponents`/`runCustomPages` menambah tanpa menimpa base/custom lain; re-run idempotent), dan **foundations-persist** (test P — base Run Components/Pages TAK me-reset foundations custom, mis. brand green tetap green).
 - Jalankan: `npm test` · `npm run test:staged` · `npm test -- path/ke/file.json`. Gate lengkap: `npm run check`.
 
 ## Ide

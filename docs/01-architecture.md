@@ -17,7 +17,12 @@ Aturan:
 - **ADITIF + reuse-by-name** (tokens, **components**, & pages): re-run mengganti item sebutan-by-name di
   tempat, **tanpa menghapus** yang lain. `buildComponents` pakai `getTaggedPage` (reuse tanpa clear) →
   base + custom akur, "run custom" cuma menambah item-nya. (`createTaggedPage` yang meng-clear cuma dipakai
-  `buildPages` untuk rebuild satu page.) UI: lihat `pipeline.ts` base `run*` vs aditif `runCustom*`.
+  `buildPages` untuk rebuild satu page.)
+- **Run = SATU layer saja (UI), bukan auto-ensure-rerun.** Di UI tiap tombol menjalankan persis 1 pass:
+  `runFoundations`=`buildTokens`, `runComponents`=`buildComponents`, `runPages`=`buildPages` — **tak**
+  me-rerun pass lain (kalau tidak, Run Components akan `buildTokens` lagi & me-reset foundations custom →
+  bug). Prasyarat dijaga **gating** UI + state sesi (REG/MASTERS). Cuma `runAll` (⚡ Generate all + harness)
+  yang full 3-pass. Lihat base `run*` vs aditif `runCustom*` di `pipeline.ts`.
 - **Tidak ada "default" apa pun.** Kalau JSON punya 4 komponen, build 4. Titik.
 - Universal by construction: kode tak pernah menyebut nama warna/komponen/page. **`design/`** (E-Systems,
   ditulis modular TS) satu input; `examples/toy.json` (JSON murni) input lain; `material.json` bisa input
