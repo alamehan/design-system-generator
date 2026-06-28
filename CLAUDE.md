@@ -5,17 +5,20 @@ It is the canonical "how to build & extend this plugin" guide — start here, th
 
 ## What this is
 
-DSG is a **Figma plugin** that treats a **design system as one JSON document** and renders it into
-Figma in three ordered passes: **tokens → Figma variables/styles**, **components** (each fill/stroke/
-size/text *bound* to a variable), and **pages** (composed from component instances). It is
-**universal**: any conforming JSON works — nothing about a specific design system lives in the code.
+DSG is a **Figma plugin** that treats a **design system as one declarative document** and renders it
+into Figma in three ordered passes: **tokens → Figma variables/styles**, **components** (each fill/
+stroke/size/text *bound* to a variable), and **pages** (composed from component instances). It is
+**universal**: any conforming document works — nothing about a specific design system lives in the code.
 
 **Current status (P6 — "simple thing that works"):** the engine is proven end-to-end.
-`examples/e-systems.json` is the real product (grounded in `reference/design-data/e-systems-tokens.json`):
+The real product is the **`design/`** folder — the E-Systems design system authored as a **modular TS
+document** (pure data, no logic): `design/index.ts` is the master that composes
+`{ meta, tokens, components, pages }` from per-foundation / per-component / per-page files. It yields
 **10 components** (Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast),
 2 Figma pages (auto `DSG · Components` + one composed sample). `examples/toy.json` is a minimal second
-schema kept only to prove universality (the harness runs both). Phase tracker / next steps live in
-`docs/06-roadmap.md`; running narrative + learnings in `DSG — Memory & Plan.md`.
+schema in **pure JSON**, kept to prove universality (the harness runs both — TS-authored AND raw JSON).
+Authoring guide: **`design/README.md`**. Phase tracker / next steps: `docs/06-roadmap.md`; running
+narrative + learnings: `docs/MEMORY-AND-PLAN.md`.
 
 `docs/` is the deeper spec (Indonesian); code + comments are English. Order: `00-overview` (mission +
 the 5 sins of the old DSG) → `01-architecture` → `02-schema` → `03-specnode` → `04-figma-api` (gotchas)
@@ -26,9 +29,10 @@ the 5 sins of the old DSG) → `01-architecture` → `02-schema` → `03-specnod
 | Command | What it does |
 |---|---|
 | `npm install` | Once. Needs internet (esbuild/tsx/typescript). `node_modules` is not committed. |
-| `npm run check` | **The gate.** typecheck + harness vs e-systems + harness vs toy + build. Run before declaring done. |
-| `npm test` | Headless harness vs `examples/e-systems.json` (the real product; no Figma). |
-| `npm run test:toy` | Harness vs `examples/toy.json` (minimal universality smoke). |
+| `npm run check` | **The gate.** typecheck + harness vs `design/` + `test:staged` + harness vs toy + build. Run before declaring done. |
+| `npm test` | Headless harness vs **`design/`** (the real product, composed by `design/index.ts`; no Figma). |
+| `npm run test:staged` | Tests the UI feature: overlay `mergeDoc`, `checkDoc`, staged-run isolation, every preset's validity, overlay end-to-end (`test/staged.ts`). |
+| `npm run test:toy` | Harness vs `examples/toy.json` (minimal pure-JSON universality smoke). |
 | `npm test -- path/to/x.json` | Harness vs any schema — how you "run one case". |
 | `npm run build` | Bundle `src/main.ts` → `code.js` (the file Figma loads). |
 | `npm run typecheck` | `tsc --noEmit` (lint gate only; esbuild does the real compile). |
@@ -77,6 +81,30 @@ validate(schema)
 - All node mutation goes through the safe helpers in `src/render/layout.ts` (`af`, `add`, `pinWidth`,
   `align`, `pad`, `gap`, `radius`, `setFillToken`, `setStrokeToken`, `bindNum`, …). **The renderer never
   touches nodes directly** — the helpers encode the Figma gotchas.
+
+### Staged runs & the overlay input (the UI)
+
+The plugin UI (`ui.html`) can run the whole thing or **one stage at a time**, and accepts an optional
+pasted **overlay** document. Wiring lives in `src/main.ts` (message handler) + two helpers:
+
+- **Staged runs** (`src/pipeline.ts`): `runFoundations` (tokens only), `runComponents` (tokens →
+  components), `runPages` (tokens → components → pages). Each **auto-ensures its prerequisites** — so a
+  stage is always bound to the foundations regardless of click order — and every pass is idempotent
+  (reuse-by-name), so re-clicking never duplicates. `runFoundations` deliberately does NOT build
+  components/pages (proven by `test/staged.ts`).
+- **Overlay merge** (`src/schema.ts` `mergeDoc`): the pasted JSON is merged **additively** over the base
+  `design/` — objects (meta/tokens) deep-merge (overlay wins); arrays (components/pages) merge **by name**
+  (same name overrides, new appends). Empty overlay → base unchanged. This keeps custom components/pages
+  bound to the real foundations and lets a page reuse existing components.
+- **Check** (`src/schema.ts` `checkDoc`): validates the effective (merged) doc. Returns **blocking**
+  structural errors (from `validate`, refuse Run) separately from **warnings** (unbound token refs /
+  unknown instance components — Run still proceeds, degrading via fallbacks).
+- **Presets** (`examples/presets.ts`): sample overlays shipped to the UI dropdown by `main.ts`; the input
+  is **JSON** (the Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes `checkDoc`
+  so a broken sample can never ship.
+
+> When you change anything here (merge semantics, a stage, a preset, the check), add/extend an assertion
+> in `test/staged.ts` and prove it by fault-injection — same discipline as the main harness.
 
 ### The dual-runtime constraint (most important non-obvious invariant)
 
@@ -148,10 +176,13 @@ Each is a real bug we already paid for. Keep them true; they're checked by `test
 
 ## How to add or edit a component
 
-1. Author it as a SpecNode in `examples/e-systems.json` under `components` (a `variants[]` of
-   `{ props, node }`). Reference only tokens that exist in `tokens`; give each value a literal fallback.
-   Group every new token name as `group/name`.
-2. To place it on the sample page, add an `instance` node under `pages`.
+> Full proven-works recipe + copy-paste template: **`design/README.md`**. Summary:
+
+1. Create `design/components/<name>.ts` (`export default { name, section, props, variants }` — copy a
+   similar file as template). Reference only tokens that exist in `design/foundations`; give each value
+   a literal fallback. Group every new token name as `group/name`. **No other file is touched** except:
+2. Register it in `design/components/index.ts` (one import + one array entry). To place it on a page,
+   add an `instance` node in the relevant `design/pages/<name>.ts`.
 3. `npm run check` — the generic assertions verify it automatically (binding, no-overflow, naming, …).
    You usually do **not** write new assertions for a new component; P6 is "more data".
 4. If you change the **engine** (a helper or a new kind), add/extend an `assert-*.ts`, prove it by
@@ -161,18 +192,25 @@ Each is a real bug we already paid for. Keep them true; they're checked by `test
 
 ## `reference/` — read, do not extend
 
-A quarry from the old DSG. Read for context, never build on it. The gold (layout helpers, variable
-creation, the SpecNode renderer) is already re-authored into `src/`; the rest (61-component default
-catalog, reassembly build + golden hashes, pack/overlay, dual renderers) is what this rebuild avoids.
-`reference/design-data/e-systems-tokens.json` is the raw source `examples/e-systems.json` is grounded in.
+Holds exactly one file: `reference/e-systems-tokens.json` — the **raw Figma export** the `design/`
+foundations are grounded in (token names + values). It is **not** consumed by the build and **not**
+imported anywhere; pure provenance. When adding tokens to `design/foundations`, cite real names/values
+from here. (The folder previously also held old-DSG source code as a "quarry"; its gold is already
+re-authored into `src/`, so those files were deleted — recoverable via `git log` if ever needed.)
 
 ## Conventions & file map
 
 - TypeScript is intentionally **loose** (`strict:false`; `Schema`/`SpecNode`/`Json` are `any`) — safety
   comes from the harness, not types. Style: **tabs**, **double quotes**, **no semicolons** (ASI);
   comments explain **why** (especially Figma gotchas).
-- `src/`: `main.ts` (entry) · `pipeline.ts` · `schema.ts` (validate + collectTokenRefs) · `registry.ts`
-  (REG/CFG/TYPO/MASTERS/PAGES) · `figma-stub.ts` (test-only) · `render/{color,layout,specnode}.ts` ·
-  `passes/{tokens,components,pages}.ts`.
-- `test/`: `harness.ts` + `assert-{tokens,bindings,variant-layout,component-layout,paints,pages,text}.ts`.
-- `examples/`: `e-systems.json` (real) · `toy.json` (smoke). `docs/`: `00`–`06`. `reference/`: read-only.
+- `design/` (the real product, pure-data TS): `index.ts` (master compose) · `meta.ts` ·
+  `foundations/{primitives,semantic,dimensions,typography,effects}.ts` + `index.ts` ·
+  `components/<name>.ts` + `index.ts` (registry) · `pages/<name>.ts` + `index.ts` · `README.md` (authoring).
+- `src/` (the engine): `main.ts` (entry: UI message handler — Check/Run-stage + overlay merge) ·
+  `pipeline.ts` (`runAll` + staged `runFoundations`/`runComponents`/`runPages`) · `schema.ts`
+  (validate + collectTokenRefs + `mergeDoc` + `checkDoc`) · `registry.ts` (REG/CFG/TYPO/MASTERS/PAGES) ·
+  `figma-stub.ts` (test-only) · `render/{color,layout,specnode}.ts` · `passes/{tokens,components,pages}.ts`.
+- `test/`: `harness.ts` + `assert-{tokens,bindings,variant-layout,component-layout,paints,pages,text}.ts`
+  + `staged.ts` (overlay merge / check / staged-run / preset-validity).
+- `examples/`: `toy.json` (pure-JSON universality smoke) · `presets.ts` (UI sample overlays). `docs/`:
+  `00`–`06` + `MEMORY-AND-PLAN.md`. `reference/`: `e-systems-tokens.json` (provenance, read-only).

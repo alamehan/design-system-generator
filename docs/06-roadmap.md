@@ -5,21 +5,25 @@
 
 ## Status sekarang
 - **Tahap aktif:** **P6** (+ sweep P6.1) — real data **E-Systems** + **10 komponen real**, terverifikasi headless.
-- **Internal:** P0–P6 harness hijau & stabil — `examples/e-systems.json` (real) **dan** `examples/toy.json` dua-duanya PASS (universal). Deterministik: `code.js` md5 `F79B413DCA038DC144CEBCBCDC826B12`; output harness (e-systems) md5 `60ba3c8162dac1b0a3ebd13ca94242ad`. Summary e-systems: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
+- **Internal:** P0–P6 + REORG + UI hijau & stabil — **`design/`** (real, modular TS) **dan** `examples/toy.json` (JSON murni) PASS (universal), **plus `test:staged`** (merge/check/staged/preset/overlay). Deterministik: `code.js` md5 `40EB84A6DB4DE109A785BFE087E6CED7`; 2 run harness → summary identik. Summary `design/`: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
 - **P3, P4, P5 (+ fix override teks instance + sweep idempotent-token): ✅ LOLOS tes manual user.**
-- **Next action:** **tes manual P6 oleh user** (lihat §Cara tes manual P6). Lolos → milestone "simple thing that works" tercapai → lanjut **P7** (chaos generator).
+- **REORG (post-P6):** sistem desain dipecah dari satu JSON monolitik (`examples/e-systems.json`) ke **`design/` modular** (per-komponen/page/foundation, disatukan `design/index.ts`); `main.ts` & harness kini baca `design/`. Terbukti **identik** dgn output lama (deep-equal) lalu `npm run check` hijau. Repo dirapikan: `reference/` ramping ke ekspor token mentah saja, README jadi pintu navigasi, panduan authoring di `design/README.md`. **Perilaku engine tak berubah.**
+- **UI (staged + overlay input):** trigger dipisah jadi stage (Foundations / Components / Pages / All) yang **auto-ensure prereq** + idempotent; **input overlay JSON** di-merge additif di atas foundations (`mergeDoc`); tombol **Check** (`checkDoc`: error struktural vs warning) & **Run**; **preset** sample (`examples/presets.ts`). Verifikasi `test/staged.ts` + 2 fault-injection (preset rusak; isolasi stage). Input = JSON (sandbox Figma tak bisa eval TS).
+- **Next action:** **tes manual P6 + UI baru oleh user** (lihat §Cara tes manual P6 & §UI). Lolos → milestone "simple thing that works" + base stabil untuk rilis → lanjut **P7** (chaos generator).
 
 ## Tracker fase
 | Fase | Deliverable | Harness | Tes manual user | Status |
 |---|---|---|---|---|
 | **DOC** | Repo konteks rapi + README navigasi + memory page | n/a | n/a | ✅ Done |
+| **REORG** | Modularisasi sistem desain → `design/` (per-komponen/page/foundation) + cleanup repo (reference ramping, README navigasi, panduan authoring) — perilaku identik | ✅ | n/a | ✅ Done |
+| **UI** | Trigger bertahap (Foundations/Components/Pages/All, auto-prereq + idempotent) + input overlay JSON (merge additif, terikat foundations) + Check/Run + preset (`test/staged.ts`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
 | **P0** | esbuild skeleton (UI "hello") + headless harness vs toy JSON | ✅ | ✅ | ✅ Done |
 | **P1** | `buildTokens`: variable collections + styles (Light/Dark + Standard/Compact), semantic = alias ke primitive | ✅ | ✅ | ✅ Done |
 | **P2** | Komponen **Button** = SpecNode **variant set** (Filled + Outline); semua fill/stroke/size/text **BOUND** ke variable | ✅ | ✅ | ✅ Done |
 | **P3** | `buildComponents`: generalize ke semua komponen di JSON (+ sweep P3.1–P3.3) | ✅ | ✅ | ✅ Done |
 | **P4** | 1 page dgn node `instance` (penempatan + override) — **terverifikasi** (`assert-pages`) | ✅ | ✅ | ✅ Done |
 | **P5** | `buildPages`: semua page (multi-page) + idempotent (re-run reuse) | ✅ | ✅ | ✅ Done |
-| **P6** | **Real data E-Systems** + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — `examples/e-systems.json` | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
+| **P6** | **Real data E-Systems** + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` (dulu `examples/e-systems.json`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
 | **P7** | Chaos generator: pelanggaran terhitung + manifest "expected findings" | ⬜ | ⬜ | ⬜ Todo |
 | **P8** | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ | ⬜ | ⬜ Todo |
 
@@ -114,7 +118,7 @@ Tes manual P3.1 menemukan 2 kelas masalah baru. Keduanya diperbaiki **dan** dija
 1. **Stroke belum sepenuhnya token-bound.** `setStrokeToken()` dulu mengikat *warna* stroke ke variable tapi `strokeWeight` di-set **mentah** (angka). Selain itu variant-set wrapper masih melukis stroke `#9747FF` **mentah** sendiri.
    - **Fix weight:** format spec stroke diubah jadi `["colorToken", "weightToken", "fallbackColor", fallbackWeight]` (mis. `["color/brand","stroke/thin","#3B82F6",1]`). `setStrokeToken` kini meng-`bindNum(node,"strokeWeight",weightToken,...)` → weight terikat variable (`stroke/thin`), bukan angka lepas. `collectTokenRefs` & `assert-bindings` ikut cek weight.
    - **Fix `#9747FF`:** stroke manual di variant set **dihapus total**. Border ungu putus-putus itu **chrome bawaan Figma** yang digambar otomatis untuk setiap COMPONENT_SET — melukisnya sendiri justru menghasilkan paint mentah. Jadi kita biarkan Figma menggambarnya. `assert-variant-layout` kini **melarang** stroke manual di set, dan `checkRawPaints` **tidak lagi** punya pengecualian (semua stroke wajib bound).
-2. **Komponen tidak grounded ke sumber asli + Badge mirip Button.** `examples/toy.json` dulu di-karang manual (token & komponen fiktif). Sekarang ditulis ulang **bersumber dari `reference/design-data/e-systems-tokens.json`**: nama & nilai token asli (Fustat/DM Mono, blue/gray/green/red, `space/*`, `stroke/*`, `radius/*`, semantic `color/*` Light↔Dark) dan komponen asli — **Button** (Filled/Outlined/Tonal) + **StatusChip** (Default/Success/Error, pill `radius/full`, warna semantic success/error). Badge tiruan dibuang.
+2. **Komponen tidak grounded ke sumber asli + Badge mirip Button.** `examples/toy.json` dulu di-karang manual (token & komponen fiktif). Sekarang ditulis ulang **bersumber dari `reference/e-systems-tokens.json`**: nama & nilai token asli (Fustat/DM Mono, blue/gray/green/red, `space/*`, `stroke/*`, `radius/*`, semantic `color/*` Light↔Dark) dan komponen asli — **Button** (Filled/Outlined/Tonal) + **StatusChip** (Default/Success/Error, pill `radius/full`, warna semantic success/error). Badge tiruan dibuang.
 
 Semua hijau + deterministik (md5 3×). Summary: `tokens(colors=40, numbers=7, text=1, effects=1) | components=2 [Button, StatusChip] | variants=6 | bindings=59`.
 Fault-injection lolos: (a) weight di-raw → 4 error `strokeWeight not bound`; (b) set lukis `#9747FF` → `must not paint its own stroke` + `raw stroke #9747FF not bound`.
@@ -192,10 +196,10 @@ Fault-injection lolos: (a) border dihapus → 8 error (missing/dashed/color/weig
 **Tujuan:** buktikan engine universal dgn design system **nyata** — token & komponen E-Systems asli di-author sbg SpecNode, di-render lengkap. Milestone "simple thing that works".
 
 **Yang ditambah:**
-- **`examples/e-systems.json`** (grounded ke `reference/design-data/e-systems-tokens.json`): Fustat/DM Mono, palet Tailwind (gray/blue/green/amber/red/sky/violet + `base/white`), semantic Light↔Dark (text/surface/border/brand/success/warning/error/info), spacing 3xs..xxl (Compact lebih rapat), stroke/radius, 5 text style, 2 shadow. **63 colors, 13 numbers, 5 text, 2 effects.**
+- **Sistem desain E-Systems** (saat P6 di `examples/e-systems.json`; kini dimodularisasi ke **`design/`**, grounded ke `reference/e-systems-tokens.json`): Fustat/DM Mono, palet Tailwind (gray/blue/green/amber/red/sky/violet + `base/white`), semantic Light↔Dark (text/surface/border/brand/success/warning/error/info), spacing 3xs..xxl (Compact lebih rapat), stroke/radius, 5 text style, 2 shadow. **63 colors, 13 numbers, 5 text, 2 effects.**
 - **10 komponen real (SpecNode):** Button (Filled/Outlined/Tonal), IconButton, Input (Default/Error), Checkbox (Off/On), Switch (Off/On), Chip (Brand/Success/Warning), Avatar, Alert (Info/Success/Error), Card, Toast (Info/Success/Error). **21 varian, 233 binding.**
 - **2 Figma page:** auto **`DSG · Components`** (showcase) + 1 sample **`DSG · Sample`** (layar Settings yang menyusun ke-10 komponen via instance — 13 instance, semua override + varian).
-- **Plugin** (`main.ts`) render e-systems; harness default = e-systems; `npm run check` verifikasi **e-systems DAN toy** → universality terbukti.
+- **Plugin** (`main.ts`) render `design/`; harness default = `design/`; `npm run check` verifikasi **`design/` DAN toy** → universality terbukti.
 
 **Sweep P6.1 (dari tes manual user — 2 cacat visual):**
 1. **Folder text style kacau** (sebagian di root, sebagian di folder; bold styles tampil `12/Auto`). Fix: semua nama style jadi `group/variant` (satu `/`) → grouping konsisten; `createTextStyle` kini `loadFontAsync` + map weight benar (700→Bold) → size/lineHeight apply. Guard: naming invariant di `assert-tokens` (tiap token wajib ber-`/`, no root-level).
@@ -214,6 +218,17 @@ Fault-injection lolos: HEIGHT dimatikan → 10 error overflow; token tanpa `/` �
 
 > Kalau ada komponen hilang/menumpuk, style nyangkut di root, teks overflow, prop nilai lepas, override tak muncul, atau mode tak berefek — catat + screenshot.
 
+### Cara tes manual — UI (staged + input overlay)
+Setelah `npm run build` + import manifest, buka plugin (panelnya satu layar):
+1. **Run bertahap (input kosong):** klik **1·Foundations** → cek **Local variables**: 3 koleksi muncul, **tanpa** komponen/page (foundations saja). Klik **2·Components** → page **DSG · Components** terisi. Klik **3·Pages** → **DSG · Sample** terisi. (Tiap stage menyiapkan prasyaratnya sendiri, jadi urutan klik bebas.)
+2. **Idempotent:** klik **▸ Run all** dua kali → variable/page **tidak** dobel.
+3. **Preset → Check → Run:** pilih preset **"Kombo: komponen custom + page"** dari dropdown (textarea terisi JSON). Klik **✓ Check** → status **VALID ✓**. Klik **3·Pages** (atau Run all) → muncul komponen **Stat** baru di Components + page **DSG · Dashboard** yang memakai Stat **bersama** Button & Alert yang sudah ada — semua warna/jarak ikut foundations.
+4. **Override tema:** pilih preset **"Override tema: brand → hijau"** → **Check** (VALID) → **1·Foundations** lalu **2·Components** → Button dkk jadi **hijau** (brand dialihkan, tetap via variable).
+5. **Check menangkap error:** ketik token ngawur di textarea (mis. ubah sebuah `fill` jadi `["color/ngaco","#000"]`) → **Check** → muncul **warning** "token warna tak dikenal" (Run tetap bisa, degrade ke fallback). Hapus sebuah `variants` dari komponen → **Check** → **error struktural** (Run ditolak sampai diperbaiki).
+6. **Clear** mengosongkan input → Run kembali memakai base `design/`.
+
+> Kalau stage tidak mandiri (mis. Components gagal tanpa Foundations), preset gagal Check, atau input tak ter-merge ke foundations — catat.
+
 ## Arsip tes manual yang sudah lolos
 - **P0** — import → Run → notif + ringkasan + page Components/Sample. ✅ 27 Jun 2026.
 - **P1** — Local variables: 3 koleksi, mode Light/Dark + Standard/Compact, semantic = alias. ✅ 27 Jun 2026.
@@ -227,7 +242,7 @@ Fault-injection lolos: HEIGHT dimatikan → 10 error overflow; token tanpa `/` �
 2. AI deliver: file siap-import + **instruksi tes manual yang ringkas & jelas**.
 3. User tes manual di Figma (minimum effort).
 4. Lolos → tandai Done, lanjut fase berikutnya. Gagal → AI perbaiki, ulangi.
-5. `DSG — Memory & Plan.md` + `docs/06-roadmap.md` di-update tiap akhir fase.
+5. `docs/MEMORY-AND-PLAN.md` + `docs/06-roadmap.md` di-update tiap akhir fase.
 
 ## Prinsip eksekusi
 - **Minimum effort untuk user, maximum quality untuk hasil.** Praktis, efisien, efektif.

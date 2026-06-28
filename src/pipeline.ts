@@ -35,3 +35,31 @@ export async function runAll(schema: any): Promise<RunReport> {
 	const pages = await buildPages(schema)
 	return { tokens, components, pages }
 }
+
+// ─── Staged runs (the UI's "Foundations / Components / Pages" buttons) ───────────────────────
+// Each stage AUTO-ENSURES its prerequisites so a stage is always correct regardless of click
+// order, and stays bound to the foundations: components need tokens (REG), pages need components
+// (MASTERS). Every pass is idempotent (reuses Figma variables/components/pages by name), so
+// re-running a stage updates in place — it never duplicates. `runFoundations` deliberately does
+// NOT build components/pages (so "Foundations only" really is only variables + styles).
+
+export async function runFoundations(schema: any): Promise<Partial<RunReport>> {
+	await ensurePagesLoaded()
+	const tokens = await buildTokens(schema)
+	return { tokens }
+}
+
+export async function runComponents(schema: any): Promise<Partial<RunReport>> {
+	await ensurePagesLoaded()
+	const tokens = await buildTokens(schema) // prereq: REG must be populated before binding
+	const components = await buildComponents(schema)
+	return { tokens, components }
+}
+
+export async function runPages(schema: any): Promise<RunReport> {
+	await ensurePagesLoaded()
+	const tokens = await buildTokens(schema) // prereq
+	const components = await buildComponents(schema) // prereq: pages place instances of MASTERS
+	const pages = await buildPages(schema)
+	return { tokens, components, pages }
+}

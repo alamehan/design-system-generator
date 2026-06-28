@@ -7,6 +7,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { installStub } from "../src/figma-stub"
 import { loadSchema, runAll } from "../src/pipeline"
+import designSystem from "../design"
 import { buildPages } from "../src/passes/pages"
 import { buildTokens } from "../src/passes/tokens"
 import { MASTERS, REG } from "../src/registry"
@@ -29,8 +30,12 @@ function countDescendants(node: any): number {
 
 async function main() {
 	const figma = installStub()
-	const file = process.argv[2] || path.join(__dirname, "../examples/e-systems.json")
-	const raw = JSON.parse(fs.readFileSync(file, "utf8"))
+	// Default input = the real product, the modular design/ (composed by design/index.ts).
+	// A `.json` path argument overrides it (examples/toy.json, or any conforming JSON) — this is
+	// how universality is proven: the SAME engine eats both the TS-authored design/ and raw JSON.
+	const arg = process.argv[2]
+	const raw = arg ? JSON.parse(fs.readFileSync(arg, "utf8")) : designSystem
+	const inputLabel = arg ? path.relative(process.cwd(), arg) : "design/ (E-Systems · modular TS)"
 
 	const errors: string[] = []
 	let schema: any
@@ -145,7 +150,7 @@ async function main() {
 		: "(pipeline did not complete)"
 
 	console.log("\n── DSG headless harness ──")
-	console.log("input:   " + path.relative(process.cwd(), file))
+	console.log("input:   " + inputLabel)
 	console.log("summary: " + summary)
 
 	if (errors.length) {

@@ -68,3 +68,96 @@ export function collectTokenRefs(s: any): TokenRefs {
 		effects: [...effects],
 	}
 }
+
+// ─── Overlay merge (UI input box) ───────────────────────────────────────────────────────────
+// The plugin UI lets a user paste an OVERLAY document (partial schema). It is merged additively
+// over the base `design/` so custom components/pages are ALWAYS bound to the real foundations.
+// Rule: objects (meta, tokens) deep-merge with overlay winning; arrays of named items
+// (components, pages) merge BY NAME — overlay replaces a same-name item, else appends. An empty
+// overlay yields the base unchanged (current behavior).
+
+function isPlainObject(x: any): boolean {
+	return !!x && typeof x === "object" && !Array.isArray(x)
+}
+
+function deepMerge(base: any, overlay: any): any {
+	if (overlay === undefined) return base
+	if (!isPlainObject(base) || !isPlainObject(overlay)) return overlay
+	const out: any = { ...base }
+	for (const k of Object.keys(overlay))
+		out[k] = isPlainObject(base[k]) && isPlainObject(overlay[k]) ? deepMerge(base[k], overlay[k]) : overlay[k]
+	return out
+}
+
+function mergeByName(base: any[], overlay: any[]): any[] {
+	const out = [...(base || [])]
+	for (const item of overlay || []) {
+		const i = out.findIndex((x) => x && x.name === item.name)
+		if (i >= 0) out[i] = item
+		else out.push(item)
+	}
+	return out
+}
+
+export function mergeDoc(base: any, overlay: any): any {
+	if (!overlay || typeof overlay !== "object") return base
+	return {
+		meta: deepMerge(base.meta, overlay.meta),
+		tokens: deepMerge(base.tokens, overlay.tokens),
+		components: mergeByName(base.components || [], overlay.components || []),
+		pages: mergeByName(base.pages || [], overlay.pages || []),
+	}
+}
+
+// ─── checkDoc: validate a (merged) document for the UI "Check" button ────────────────────────
+// Returns BLOCKING errors (structural — would crash/garble a Run) separately from WARNINGS
+// (unbound token refs / unknown component instances — these degrade gracefully via fallbacks,
+// so a Run still works, but the user should know). `ok` is true only when both are empty.
+export type CheckResult = {
+	ok: boolean
+	blocking: boolean
+	errors: string[] // structural (from validate)
+	warnings: string[] // unbound tokens + unknown instance refs
+	summary: { colors: number; numbers: number; textStyles: number; effects: number; components: number; pages: number }
+}
+
+export function checkDoc(doc: any): CheckResult {
+	const { errors } = validate(doc)
+	const warnings: string[] = []
+	const tokens = (doc && doc.tokens) || {}
+	const prims = tokens.primitives || {}
+
+	const colorNames = new Set<string>([...Object.keys(prims.color || {}), ...Object.keys(tokens.semantic || {})])
+	const numberNames = new Set<string>([...Object.keys(prims.number || {}), ...Object.keys(tokens.dimensions || {})])
+	const textNames = new Set<string>(Object.keys(tokens.typography || {}))
+	const effectNames = new Set<string>(Object.keys(tokens.effects || {}))
+	const refs = collectTokenRefs(doc || {})
+	for (const r of refs.colors) if (!colorNames.has(r)) warnings.push(`token warna tak dikenal: "${r}"`)
+	for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`token angka tak dikenal: "${r}"`)
+	for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`text style tak dikenal: "${r}"`)
+	for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`effect style tak dikenal: "${r}"`)
+
+	const compNames = new Set<string>(((doc && doc.components) || []).map((c: any) => c && c.name))
+	const walkInstances = (n: any, page: string) => {
+		if (!n || typeof n !== "object") return
+		if (n.kind === "instance" && n.component && !compNames.has(n.component))
+			warnings.push(`page "${page}": instance menunjuk komponen tak dikenal "${n.component}"`)
+		for (const ch of n.children || []) walkInstances(ch, page)
+	}
+	for (const p of (doc && doc.pages) || []) walkInstances(p.node, p.name || "?")
+
+	return {
+		ok: errors.length === 0 && warnings.length === 0,
+		blocking: errors.length > 0,
+		errors,
+		warnings,
+		summary: {
+			colors: colorNames.size,
+			numbers: numberNames.size,
+			textStyles: textNames.size,
+			effects: effectNames.size,
+			components: ((doc && doc.components) || []).length,
+			pages: ((doc && doc.pages) || []).length,
+		},
+	}
+}

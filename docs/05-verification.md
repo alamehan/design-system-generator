@@ -2,7 +2,7 @@
 
 > **Kalau cuma membangun satu hal duluan, bangun ini.** Ini antidot untuk seluruh pola gagal DSG.
 
-## Status: ✅ P0 struktural + P1 token + P2 binding + P2.2/P3 layout & paint + P4 pages + P5 multi-page + P6 real data (harness verifikasi `e-systems.json` + `toy.json`)
+## Status: ✅ P0 struktural + P1 token + P2 binding + P2.2/P3 layout & paint + P4 pages + P5 multi-page + P6 real data (harness verifikasi `design/` + `toy.json`)
 - Stub: `src/figma-stub.ts` — fake Figma API in-memory. `figma._created` merekam semua collection,
   variable, dan style yang dibuat token pass → bisa diintrospeksi harness.
 - Harness: `test/harness.ts` — jalankan pipeline penuh tanpa Figma lalu assert.

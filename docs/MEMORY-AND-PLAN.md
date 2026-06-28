@@ -1,8 +1,8 @@
 # DSG — Memory & Plan (Design System → Figma)
 
-> **Memory & plan proyek — hidup DI DALAM repo.** Kalau sesi/konteks AI ke-reset, mulai dari sini +
-> `README.md` (peta repo) + `docs/06-roadmap.md` (tracker). **Repo `dsg/` ini sendiri = satu-satunya
-> sumber kebenaran. Tidak ada zip, tidak ada Notion.**
+> **Memory & plan proyek — hidup DI DALAM repo.** Kalau sesi/konteks AI ke-reset, mulai dari
+> `../README.md` (pintu utama) → file ini + `06-roadmap.md` (tracker). **Repo `dsg/` ini sendiri =
+> satu-satunya sumber kebenaran. Tidak ada zip, tidak ada Notion.**
 
 ## 🎯 Mission
 Figma plugin: **design system = satu dokumen JSON** → render ke Figma dalam 3 pass: **tokens →
@@ -13,10 +13,11 @@ variables/styles**, **components** (tiap fill/stroke/size/text **bound** ke vari
 **Prinsip inti:** Design system = pure data. Plugin = interpreter tipis, deterministik, declarative.
 **TIDAK ADA design system spesifik di dalam kode.**
 
-**Acuan design system:** `reference/design-data/e-systems-tokens.json` (sumber token & komponen
-E-Systems). **`examples/e-systems.json`** (produk nyata P6: 10 komponen) + `examples/toy.json` di-ground ke sana (nama & nilai token asli: Fustat/DM Mono, palet
-blue/gray/green/red/violet, `space/*`, `stroke/*`, `radius/*`, semantic `color/*` Light↔Dark) +
-komponen asli **Button** (Filled/Outlined/Tonal) & **StatusChip** (Default/Success/Error).
+**Produk nyata:** **`design/`** — sistem desain E-Systems ditulis **modular TS** (data murni), disatukan
+`design/index.ts` jadi satu schema `{ meta, tokens, components, pages }` (10 komponen, 2 page). Grounded
+ke `reference/e-systems-tokens.json` (ekspor token mentah, provenance). `examples/toy.json` = sistem
+desain kedua dalam **JSON murni** (Button Filled/Outlined/Tonal + StatusChip) — smoke universalitas.
+Panduan nambah komponen/page: **`design/README.md`**.
 
 ## ☠️ Post-mortem DSG lama (jangan diulang)
 1. Baked-in "universal default" + overlay → default ikut ter-generate.
@@ -36,14 +37,19 @@ node lewat helper aman di `src/render/layout.ts` (5 Golden Rules auto-layout oto
 dsg/
 ├─ README.md · CLAUDE.md · manifest.json · ui.html · package.json · tsconfig.json
 ├─ code.js                   · hasil build esbuild (yang di-load Figma)
-├─ src/
+├─ design/                   ← SISTEM DESAIN (DATA modular TS) — produk nyata. Panduan: design/README.md
+│  ├─ index.ts (master compose) · meta.ts
+│  ├─ foundations/ (primitives · semantic · dimensions · typography · effects · index)
+│  ├─ components/ (1 file/komponen + index = registry)
+│  └─ pages/ (1 file/page + index)
+├─ src/                      ← MESIN (interpreter universal)
 │  ├─ main.ts · pipeline.ts · schema.ts · registry.ts · figma-stub.ts · globals.d.ts
 │  ├─ render/ (color.ts · layout.ts · specnode.ts)
 │  └─ passes/ (tokens.ts · components.ts · pages.ts)
 ├─ test/ (harness.ts · assert-*.ts)
-├─ examples/ (e-systems.json · toy.json)
+├─ examples/ (toy.json — JSON murni, smoke universalitas)
 ├─ docs/ (00-overview … 06-roadmap)
-└─ reference/  ← DSG lama + design-data/e-systems-tokens.json (BACA, jangan di-extend)
+└─ reference/ (e-systems-tokens.json — ekspor token mentah, provenance, read-only)
 ```
 
 ### SpecNode grammar (DSL komponen — detail `docs/03-specnode.md`)
@@ -80,7 +86,9 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 | P3 | buildComponents generalize ke SEMUA komponen (+ sweep P3.1–P3.3) | ✅ Done (manual lolos 27 Jun) |
 | P4 | pages dari node `instance` (penempatan + override) — terverifikasi (`assert-pages`) | ✅ Done (manual lolos 27 Jun) |
 | P5 | buildPages multi-page + idempotent + fix override teks instance | ✅ Done (manual lolos 28 Jun) |
-| P6 | Real data E-Systems + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — `examples/e-systems.json` | ✅ Implement & harness hijau — ⏳ tes manual |
+| P6 | Real data E-Systems + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` | ✅ Implement & harness hijau — ⏳ tes manual |
+| REORG | Modularisasi sistem desain → `design/` (per-komponen/page/foundation, master `index.ts`) + cleanup repo — perilaku identik (deep-equal), `npm run check` hijau | ✅ Done |
+| UI | Trigger bertahap (Foundations/Components/Pages/All, auto-prereq + idempotent) + input overlay JSON (merge additif `mergeDoc`, terikat foundations) + Check (`checkDoc`) / Run + preset (`examples/presets.ts`); uji `test/staged.ts` | ✅ Harness hijau — ⏳ tes manual |
 | P7 | Chaos generator + manifest | ⬜ Todo |
 | P8 | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ Todo |
 
@@ -120,8 +128,8 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
   `variableCollectionId` → harness cek **#14** reproduksi bug (collections 3→6, variables 50→100, styles
   1→2) → hijau setelah fix. Deterministik (code.js `496BC25A…`).
 
-- **P6** (`examples/e-systems.json` + `main.ts`/harness wiring): design system **nyata** dari
-  `reference/design-data/e-systems-tokens.json` — 63 colors, 13 numbers, 5 text, 2 effects; **10 komponen**
+- **P6** (saat itu `examples/e-systems.json` + `main.ts`/harness wiring; **kini dimodularisasi ke `design/`** — lihat REORG): design system **nyata** dari
+  `reference/e-systems-tokens.json` — 63 colors, 13 numbers, 5 text, 2 effects; **10 komponen**
   (Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast — 21 varian, **233
   binding**); **2 page** (auto `DSG · Components` + 1 sample `DSG · Sample`, 13 instance). `main.ts` load
   e-systems; `npm run check` verifikasi **e-systems + toy** → universal terbukti. **Milestone "simple
@@ -145,17 +153,22 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **Style/variable wajib ber-`/` (group/name)** biar konsisten ke-folder di Figma — nama tanpa `/` nyangkut di root (campur folder + root = berantakan). Di-enforce naming invariant.
 - **Text panjang wajib `width:"fill"`** biar wrap; text hug (`WIDTH_AND_HEIGHT`) overflow kontainer fixed-width. `add()` set `HEIGHT` sebelum FILL untuk text.
 - **`createTextStyle` wajib `loadFontAsync` + weight→style yang family-nya punya** (Fustat: 700=Bold) — kalau tidak, style diam-diam jadi default `12/Auto`. Sama dgn aturan font text-node.
+- **Refactor struktur besar aman = pakai "oracle identitas".** Saat memecah satu JSON monolitik jadi modul TS (`design/`), kebenaran dibuktikan dgn **deep-equal** objek hasil compose `design/` vs JSON lama (script tsx sementara, lalu dihapus). Identik → input ke mesin sama **persis** → harness pasti tetap hijau. Urutan aman: bangun modul → buktikan identik → rewire consumer (`main.ts`/harness) → `npm run check` → baru hapus file lama. Nol perubahan perilaku, nol drama.
+- **Staged run = auto-ensure prereq, bukan gating.** `runComponents`/`runPages` diam-diam jalankan `buildTokens` (lalu `buildComponents`) dulu — karena registry REG/MASTERS in-memory di-reset tiap pass, dan tiap pass idempotent (reuse by name). Hasil: klik stage mana pun, urutan bebas, selalu terikat foundations, tak pernah dobel. `runFoundations` sengaja TIDAK build komponen (di-assert `test/staged.ts`).
+- **Input box plugin = JSON, bukan TS.** Sandbox runtime Figma (`code.js`) tak bisa `eval`/compile TS dari textarea (CSP). Jadi input = JSON; AI hasilkan JSON saat diminta bikin komponen. Overlay di-`mergeDoc` additif di atas base (`design/`) → komponen/page custom selalu terikat foundations; nama sama = override. `checkDoc` pisahkan error **struktural** (blokir Run) vs **warning** token/instance tak dikenal (Run tetap jalan, degrade). Preset (`examples/presets.ts`) WAJIB lolos `checkDoc` (di-assert) biar sample tak pernah rusak.
 
 ## 🧭 Cara kerja & batasan (SOP)
 1. AI tulis kode + **validasi internal** (harness hijau + fault-injection + deterministik) sampai stabil.
 2. AI deliver perubahan **di repo** + instruksi tes manual ringkas.
 3. User tes manual di Figma (AI **tak bisa** jalanin runtime plugin Figma). Lolos → fase Done.
-4. Tiap akhir fase: update `DSG — Memory & Plan.md` + `docs/06-roadmap.md`.
+4. Tiap akhir fase: update `docs/MEMORY-AND-PLAN.md` (file ini) + `docs/06-roadmap.md`.
 - **Minimum effort untuk user, maximum quality untuk hasil.**
 
 ## 📌 Next action
-**Tes manual P6 (+ sweep P6.1) di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6). Build:
-`npm install` lalu `npm run build` → import `dsg/manifest.json` → **Run generator**.
+**Tes manual P6 + UI baru di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6 & §UI). Build:
+`npm install` lalu `npm run build` → import `dsg/manifest.json`. UI baru = 1 panel: stage
+**1·Foundations / 2·Components / 3·Pages / ▸ Run all** + textarea **input overlay JSON** + **✓ Check** +
+dropdown **Preset**. Run bertahap (input kosong) memakai base `design/`:
 - **DSG · Components:** 10 master berjajar — Button, IconButton, Input, Checkbox, Switch, Chip (pill), Avatar (bulat), Alert (banner, teks wrap), Card (teks wrap, shadow), Toast; tiap set ber-border ungu putus-putus.
 - **Styles rapi (P6.1):** Local styles → text style semua **di dalam folder** (title/body/label), ukuran benar (bukan 12/Auto); variables ter-folder.
 - **Tak ada overflow (P6.1):** teks panjang (Card/Alert body) **wrap**, tidak keluar kontainer.

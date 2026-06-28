@@ -1,7 +1,7 @@
 # 04 — Figma API gotchas (CARRY VERBATIM — drama-saver)
 
-Hal-hal yang AI sering salah & sudah dipecahkan DSG. Salin pattern-nya dari `reference/core/03-layout.ts`
-& `06-tokens-build.ts`.
+Hal-hal yang AI sering salah & sudah dipecahkan DSG. Pattern-nya kini hidup di `src/render/layout.ts`
+& `src/passes/tokens.ts` (di-lift dari DSG lama; sumber lama dihapus, ada di `git log`).
 
 ## 4.1 Auto-layout 5 Golden Rules (#1 sumber chaos dulu)
 **1. `node.resize()` me-reset KEDUA sizing mode ke FIXED.** Set sizing mode SETELAH resize.

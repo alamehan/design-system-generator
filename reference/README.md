@@ -1,30 +1,25 @@
-# reference/ — DSG lama (reference quarry)
+# reference/ — sumber mentah (provenance), read-only
 
-> **BACA, JANGAN di-extend.** Ini tambang referensi dari plugin DSG lama. Tujuannya: meng-**LIFT**
-> beberapa potongan emas (helper layout, pembuatan variable, SpecNode renderer, chaos-rig) ke repo
-> baru — lalu tinggalkan sisanya. Jangan membangun di atas kode lama ini.
+> **BACA, JANGAN di-build di atasnya, JANGAN di-import.** Folder ini menyimpan **satu** artefak:
+> ekspor token E-Systems yang mentah — *asal-usul* (provenance) dari sistem desain yang dipakai plugin.
 
 ## Isi
 ```
 reference/
-├─ FRESH-START-HANDOFF.md     · handoff asli, narasi sumber-kebenaran (mission, post-mortem, rencana)
-├─ engine-internals.md        · deep-dive: pack ingestion + declarative renderer + round-trip token
-├─ core/                      · 5 file source "gold"
-│  ├─ 03-layout.ts            ← LIFT: af, add, pinWidth, align, setFillToken, setStrokeToken, bindNum, createDsgPage, makeText
-│  ├─ 06-tokens-build.ts      ← LIFT: collection/variable/mode/alias/scopes
-│  ├─ 06b-pack-tokens.ts      ← LIFT: pola materialisasi token (primitives→theme alias→dimensions→styles)
-│  ├─ 07d-declarative-renderer.ts ← LIFT: SpecNode renderer + ~8 node kinds
-│  └─ 10-chaos.ts             ← LIFT: chaos-rig + "expected findings" manifest
-└─ design-data/
-   └─ e-systems-tokens.json   · token E-Systems mentah (~4.5k baris). Dikonversi ke schema di P6.
+└─ e-systems-tokens.json   · ekspor token E-Systems mentah dari Figma (~4.4k baris)
 ```
 
-## Apa yang di-LIFT vs dibuang
-Lihat tabel lengkap di `../docs/01-architecture.md`. Singkatnya: **lift** helper Figma yang sudah
-teruji (03/06/06b/07d/10); **buang** universal-default catalog, reassembly build, golden hashes,
-pack/overlay model, dan imperative builders.
+## Apa ini & kenapa disimpan
+`e-systems-tokens.json` adalah **dump mentah** koleksi token E-Systems langsung dari Figma
+(63 warna, 13 angka, 5 text, 2 efek + katalog komponen sebagai *deskripsi*). Ini **bukan input plugin**
+dan **tidak** dibaca oleh kode mana pun (sudah dicek: tak ada `import`/`readFile` yang menyentuhnya).
 
-## Catatan
-- `design-data/e-systems-tokens.json` adalah token mentah hasil ekspor; komponennya berupa *deskripsi*
-  (bukan SpecNode) — akan di-re-author sebagai SpecNode saat P6.
-- File di sini **tidak** ikut di-bundle ke plugin; murni rujukan saat menulis `src/`.
+Yang **benar-benar dipakai** plugin adalah subset terkurasi yang sudah ditulis ulang secara modular di
+**`../design/`** (foundations + components + pages). File ini disimpan murni sebagai **jejak kebenaran**:
+kalau perlu menambah token baru ke `design/foundations`, di sinilah nama & nilai aslinya dirujuk.
+
+## Riwayat
+Versi sebelumnya folder ini berisi kode plugin DSG **lama** (helper layout, token-build, renderer,
+chaos-rig) sebagai "tambang" untuk di-lift. Semua bagian emasnya **sudah** ditulis ulang ke `src/`
+(lihat `../docs/01-architecture.md`), jadi file-file lama itu dihapus agar repo bersih — riwayat
+lengkapnya tetap ada di `git log` bila suatu saat dibutuhkan.

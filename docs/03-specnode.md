@@ -29,7 +29,7 @@ applyEffectStyle, add, txt, iconGlyph`. Entry points renderer:
 - `renderSpecNode(node)` → bangun SceneNode baru (caller append).
 - `buildSpecInto(componentNode, rootSpec)` → apply root spec ke component node yang ada (kontrak `build(c)`).
 
-## Catatan implementasi (dari `reference/core/07d-declarative-renderer.ts`)
+## Catatan implementasi (renderer aktual: `src/render/specnode.ts`)
 Di DSG, SpecNode aktual pakai kind: `stack | row | box | text | icon | divider | spacer | image`,
 shared frame fields `width/align/pad/gap/radius/fill/stroke/effect/noFill/opacity`, dan placement
 `fillParent { fillW?, fillH?, grow? }`.

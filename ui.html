@@ -3,61 +3,123 @@
 	<head>
 		<meta charset="utf-8" />
 		<style>
-			body {
-				font-family: Inter, -apple-system, sans-serif;
-				margin: 0;
-				padding: 16px;
-				color: #1f2937;
+			:root {
+				--fg: #1f2937; --mut: #6b7280; --line: #e5e7eb; --bg: #f9fafb;
+				--brand: #3b82f6; --brand-d: #2563eb; --ok: #15803d; --okbg: #dcfce7;
+				--err: #b91c1c; --errbg: #fee2e2; --warn: #b45309; --warnbg: #fef3c7;
 			}
-			h1 {
-				font-size: 13px;
-				margin: 0 0 4px;
+			* { box-sizing: border-box; }
+			body { font-family: Inter, -apple-system, sans-serif; margin: 0; padding: 14px; color: var(--fg); font-size: 12px; }
+			h1 { font-size: 13px; margin: 0 0 2px; }
+			.sub { font-size: 11px; color: var(--mut); margin: 0 0 12px; }
+			.row { display: flex; gap: 8px; align-items: center; }
+			.between { justify-content: space-between; }
+			label.cap { font-size: 11px; font-weight: 600; color: var(--mut); }
+			select { font-size: 11px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 200px; }
+			textarea {
+				width: 100%; height: 168px; margin: 6px 0; padding: 8px; resize: vertical;
+				font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
+				border: 1px solid var(--line); border-radius: 6px; color: var(--fg); background: #fff;
 			}
-			p {
-				font-size: 11px;
-				color: #6b7280;
-				margin: 0 0 12px;
-			}
-			button {
-				font-size: 12px;
-				padding: 8px 12px;
-				border: none;
-				border-radius: 6px;
-				background: #3b82f6;
-				color: #fff;
-				cursor: pointer;
-			}
-			button:hover {
-				background: #2563eb;
-			}
-			pre {
-				margin-top: 12px;
-				padding: 8px;
-				background: #f3f4f6;
-				border-radius: 6px;
-				font-size: 10px;
-				white-space: pre-wrap;
-				max-height: 120px;
-				overflow: auto;
-			}
+			button { font-size: 12px; padding: 7px 10px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+			button.primary { background: var(--brand); color: #fff; }
+			button.primary:hover { background: var(--brand-d); }
+			button.stage { background: #fff; color: var(--fg); border-color: var(--line); flex: 1; }
+			button.stage:hover { border-color: var(--brand); color: var(--brand-d); }
+			button.ghost { background: transparent; color: var(--mut); border-color: var(--line); }
+			button.ghost:hover { color: var(--fg); }
+			hr { border: none; border-top: 1px solid var(--line); margin: 12px 0; }
+			.stages { display: flex; gap: 6px; margin-bottom: 6px; }
+			#out { margin-top: 10px; padding: 9px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-size: 11px; max-height: 150px; overflow: auto; white-space: pre-wrap; line-height: 1.45; }
+			.ok { color: var(--ok); } .err { color: var(--err); } .warn { color: var(--warn); }
+			.tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 600; font-size: 10px; }
+			.tag.ok { background: var(--okbg); } .tag.err { background: var(--errbg); } .tag.warn { background: var(--warnbg); }
+			.muted { color: var(--mut); }
+			code { font-family: ui-monospace, Menlo, Consolas, monospace; background: #eef0f3; padding: 0 3px; border-radius: 3px; }
 		</style>
 	</head>
 	<body>
 		<h1>DSG — Design System → Figma</h1>
-		<p>P0 skeleton. Generates the bundled toy design system into this file.</p>
-		<button id="run">Run generator</button>
-		<pre id="out">Ready.</pre>
+		<p class="sub">Run bertahap, atau tempel overlay JSON (komponen/page/token custom) yang tetap terikat ke foundations.</p>
+
+		<div class="row between">
+			<label class="cap" for="input">Input overlay (opsional)</label>
+			<select id="preset"><option value="">— preset / sample —</option></select>
+		</div>
+		<textarea id="input" placeholder='Kosongkan untuk menjalankan base design/, atau tempel JSON, mis.:
+{
+  "components": [ { "name": "Badge", "section": "Data display", "props": {},
+    "variants": [ { "props": {}, "node": { "kind": "frame", "dir": "row",
+      "pad": ["space/3xs","space/sm"], "radius": ["radius/full",9999],
+      "fill": ["color/error","#EF4444"], "children": [
+        { "kind":"text","value":"9+","style":"label/sm-bold","color":"color/pure-white" } ] } } ] } ]
+}'></textarea>
+
+		<div class="row">
+			<button id="check" class="ghost">✓ Check</button>
+			<button id="clear" class="ghost">Clear</button>
+			<span id="presetDesc" class="muted" style="flex:1; font-size:10px;"></span>
+		</div>
+
+		<hr />
+		<label class="cap">Run bertahap (base ⊕ overlay)</label>
+		<div class="stages" style="margin-top:6px;">
+			<button class="stage" data-stage="foundations">1 · Foundations</button>
+			<button class="stage" data-stage="components">2 · Components</button>
+			<button class="stage" data-stage="pages">3 · Pages</button>
+		</div>
+		<button id="runAll" class="primary" style="width:100%;">▸ Run all</button>
+
+		<div id="out" class="muted">Siap. Pilih preset atau tempel JSON, lalu Check / Run.</div>
+
 		<script>
-			const out = document.getElementById("out")
-			document.getElementById("run").onclick = () => {
-				out.textContent = "Running…"
-				parent.postMessage({ pluginMessage: { type: "run" } }, "*")
+			const $ = (id) => document.getElementById(id)
+			const out = $("out"), input = $("input"), preset = $("preset"), presetDesc = $("presetDesc")
+			let PRESETS = []
+
+			const send = (m) => parent.postMessage({ pluginMessage: m }, "*")
+			const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+			// Ask the plugin for presets once the UI is alive.
+			send({ type: "ready" })
+
+			$("check").onclick = () => { out.innerHTML = "Checking…"; send({ type: "check", input: input.value }) }
+			$("runAll").onclick = () => { out.innerHTML = "Running all…"; send({ type: "run", stage: "all", input: input.value }) }
+			document.querySelectorAll("button.stage").forEach((b) => {
+				b.onclick = () => { out.innerHTML = "Running " + b.dataset.stage + "…"; send({ type: "run", stage: b.dataset.stage, input: input.value }) }
+			})
+			$("clear").onclick = () => { input.value = ""; preset.value = ""; presetDesc.textContent = ""; out.className = "muted"; out.textContent = "Input dikosongkan — Run akan memakai base design/." }
+			preset.onchange = () => {
+				const p = PRESETS.find((x) => x.id === preset.value)
+				if (p) { input.value = p.json; presetDesc.textContent = p.description } else presetDesc.textContent = ""
 			}
+
+			function renderList(title, items, cls) {
+				if (!items || !items.length) return ""
+				return `\n<span class="${cls}">${title}:</span>\n` + items.map((e) => `  • ${esc(e)}`).join("\n")
+			}
+
 			onmessage = (e) => {
 				const msg = e.data.pluginMessage
 				if (!msg) return
-				if (msg.type === "done") out.textContent = JSON.stringify(msg.report, null, 2)
-				else if (msg.type === "error") out.textContent = "Error: " + msg.message
+				if (msg.type === "presets") {
+					PRESETS = msg.presets || []
+					for (const p of PRESETS) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.label; preset.appendChild(o) }
+					return
+				}
+				if (msg.type !== "result") return
+				const s = msg.summary
+				const sumLine = s ? `<span class="muted">tokens: ${s.colors}c/${s.numbers}n/${s.textStyles}t/${s.effects}e · ${s.components} components · ${s.pages} pages</span>` : ""
+
+				if (msg.action === "check") {
+					if (msg.ok) out.innerHTML = `<span class="tag ok">VALID ✓</span>  ${sumLine}`
+					else out.innerHTML = `<span class="tag err">CEK GAGAL</span> ${sumLine}` + renderList("Error (struktural — blokir Run)", msg.errors, "err") + renderList("Warning (degrade — Run tetap bisa)", msg.warnings, "warn")
+					return
+				}
+				// run
+				if (msg.ok) out.innerHTML = `<span class="tag ok">RUN ✓</span> <span class="ok">${esc(msg.message)}</span>` + renderList("Warning", msg.warnings, "warn")
+				else if (msg.refused) out.innerHTML = `<span class="tag err">DITOLAK</span> <span class="muted">perbaiki error struktural dulu</span>` + renderList("Error", msg.errors, "err") + renderList("Warning", msg.warnings, "warn")
+				else out.innerHTML = `<span class="tag err">ERROR</span>` + renderList("Error", msg.errors, "err") + renderList("Warning", msg.warnings, "warn")
 			}
 		</script>
 	</body>

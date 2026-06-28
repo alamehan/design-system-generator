@@ -1,0 +1,95 @@
+// Headless test for the staged-run + overlay-input feature (the plugin UI's new behavior).
+// Proves: mergeDoc (additive / override-by-name / base immutability), checkDoc (clean / warning /
+// blocking / unknown-instance), that every SHIPPED PRESET passes check, that staged runs build
+// exactly their layer (foundations doesn't build components, etc.), and a full overlay end-to-end
+// (a custom component used by a custom page alongside existing components). Run: npm run test:staged
+
+import { installStub } from "../src/figma-stub"
+import design from "../design"
+import presets from "../examples/presets"
+import { mergeDoc, checkDoc } from "../src/schema"
+import { runFoundations, runComponents, runPages } from "../src/pipeline"
+import { REG, MASTERS, PAGES } from "../src/registry"
+
+const errors: string[] = []
+const ok = (cond: any, msg: string) => { if (!cond) errors.push(msg) }
+
+async function main() {
+	installStub()
+	const base = design as any
+
+	// A — empty overlay returns base untouched
+	ok(mergeDoc(base, null) === base, "mergeDoc(base, null) must return base unchanged")
+
+	// B — component overlay is ADDITIVE (appended by name)
+	const badgeNode = { kind: "frame", dir: "row", children: [{ kind: "text", value: "9", style: "body/sm", color: "color/text-body" }] }
+	const mB = mergeDoc(base, { components: [{ name: "Badge", section: "x", props: {}, variants: [{ props: {}, node: badgeNode }] }] })
+	ok(mB.components.length === base.components.length + 1, `additive merge: expected ${base.components.length + 1}, got ${mB.components.length}`)
+	ok(mB.components.some((c: any) => c.name === "Badge"), "additive merge: Badge must be present")
+
+	// C — same-name component overlay REPLACES, does not append
+	const mC = mergeDoc(base, { components: [{ name: "Button", section: "OVERRIDE", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "x", style: "body/sm", color: "color/text-body" }] } }] }] })
+	ok(mC.components.length === base.components.length, "override merge: count must be unchanged")
+	ok((mC.components.find((c: any) => c.name === "Button") || {}).section === "OVERRIDE", "override merge: Button must be replaced")
+
+	// D — token overlay deep-merges and does NOT mutate base
+	const mD = mergeDoc(base, { tokens: { semantic: { "color/brand": { Light: "green/500", Dark: "green/400" } } } })
+	ok(mD.tokens.semantic["color/brand"].Light === "green/500", "token override must apply")
+	ok(mD.tokens.semantic["color/success"] !== undefined, "token override must keep other semantics")
+	ok(base.tokens.semantic["color/brand"].Light === "blue/500", "mergeDoc must NOT mutate base")
+
+	// E — base is clean
+	const cE = checkDoc(base)
+	ok(cE.ok, "checkDoc(base) must be clean, got errors=" + JSON.stringify(cE.errors) + " warnings=" + JSON.stringify(cE.warnings))
+
+	// F — unbound token = WARNING, never blocking (runtime degrades via fallback)
+	const cF = checkDoc(mergeDoc(base, { components: [{ name: "X", section: "s", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", fill: ["color/NOPE", "#000"], children: [{ kind: "text", value: "hi", style: "body/sm", color: "color/text-body" }] } }] }] }))
+	ok(!cF.blocking, "unbound token must NOT be blocking")
+	ok(cF.warnings.some((w) => w.indexOf("color/NOPE") >= 0), "unbound token must produce a warning")
+
+	// G — structural problem = BLOCKING error
+	const cG = checkDoc(mergeDoc(base, { components: [{ name: "Bad" }] }))
+	ok(cG.blocking && cG.errors.length > 0, "component without variants must be a blocking error")
+
+	// H — page instance referencing an unknown component = WARNING
+	const cH = checkDoc(mergeDoc(base, { pages: [{ name: "P", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Ghost" }] } }] }))
+	ok(!cH.blocking, "unknown instance must NOT be blocking")
+	ok(cH.warnings.some((w) => w.indexOf("Ghost") >= 0), "unknown instance must produce a warning")
+
+	// I — every SHIPPED preset must pass check cleanly (a broken sample can never ship)
+	for (const p of presets) {
+		const c = checkDoc(mergeDoc(base, p.doc))
+		ok(c.ok, `preset "${p.id}" must pass check — errors=${JSON.stringify(c.errors)} warnings=${JSON.stringify(c.warnings)}`)
+	}
+
+	// J — staged runs build EXACTLY their layer (with prerequisites), nothing more
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	await runFoundations(base)
+	ok(REG.colors.size > 0, "foundations: REG must be populated")
+	ok(MASTERS.size === 0, "foundations: must NOT build components")
+	ok(PAGES.size === 0, "foundations: must NOT build pages")
+	await runComponents(base)
+	ok(MASTERS.size > 0, "components: MASTERS must be populated")
+	ok(PAGES.size === 0, "components: must NOT build pages")
+	await runPages(base)
+	ok(PAGES.size > 0, "pages: PAGES must be populated")
+
+	// K — overlay end-to-end: combo preset (custom component used by custom page + existing comps)
+	const combo: any = presets.find((p) => p.id === "combo")
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	const rk = await runPages(mergeDoc(base, combo.doc))
+	ok(MASTERS.has("Stat"), "combo: custom component Stat must be built")
+	ok(PAGES.has("Dashboard"), "combo: custom page Dashboard must be built")
+	ok(PAGES.has("Sample"), "combo: base page Sample must still be built")
+	ok(rk.pages.unresolved.length === 0, "combo: every instance must resolve (Stat+Button+Alert), unresolved=" + JSON.stringify(rk.pages.unresolved))
+
+	console.log("\n── DSG staged / overlay test ──")
+	if (errors.length) {
+		console.error("❌ FAIL (" + errors.length + ")")
+		for (const e of errors) console.error("  • " + e)
+		process.exit(1)
+	}
+	console.log(`✅ PASS — merge, check, ${presets.length} presets, staged runs & overlay end-to-end all green\n`)
+}
+
+main().catch((e) => { console.error("staged test crashed:", e); process.exit(1) })

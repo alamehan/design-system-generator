@@ -15,39 +15,41 @@ load(designSystemJson)
 Aturan:
 - `buildComponents` butuh `buildTokens` lebih dulu (dependency-load kalau REG kosong).
 - **Tidak ada "default" apa pun.** Kalau JSON punya 4 komponen, build 4. Titik.
-- Universal by construction: kode tak pernah menyebut nama warna/komponen/page. `examples/toy.json`
-  satu input; `e-systems.json` input lain; `material.json` input lain. UI cuma load JSON lalu run 3 pass.
+- Universal by construction: kode tak pernah menyebut nama warna/komponen/page. **`design/`** (E-Systems,
+  ditulis modular TS) satu input; `examples/toy.json` (JSON murni) input lain; `material.json` bisa input
+  lain. UI cuma load dokumen lalu run 3 pass. Format dokumen tak penting — mesin makan dua-duanya.
 
 ## Layer (tiap layer bisa dilepas)
 ```
 core (schema + 1 renderer + 3 passes)  ←  UI  ←  chaos  ←  auditor
 ```
 
-## Layout repo target (dibangun bertahap mulai P0)
+## Layout repo (aktual)
 ```
 dsg/
-  manifest.json               # { name, id, api:"1.0.0", main:"code.js", ui:"ui.html",
-                              #   editorType:["figma"], networkAccess:{ allowedDomains:["none"] } }
-  ui.html                     # UI minimal (load JSON / pilih contoh / run 3 pass)
-  src/
-    main.ts                   # entry plugin (esbuild bundle → code.js)
-    schema.ts                 # tipe Schema + SpecNode + validator
-    figma-stub.ts             # fake Figma API untuk harness (Node)
-    render/
-      layout.ts               # af/add/pinWidth/align/setFillToken/setStrokeToken/bindNum  (LIFT 03-layout)
-      specnode.ts             # renderSpecNode / buildSpecInto                              (LIFT 07d)
-    passes/
-      tokens.ts               # buildTokens()       (LIFT 06 / 06b)
-      components.ts           # buildComponents()
-      pages.ts                # buildPages()
-      chaos.ts                # buildChaos()        (LIFT 10-chaos)
+  manifest.json · ui.html · code.js   # yang di-load Figma
+  design/                     # SISTEM DESAIN E-Systems (DATA murni, modular TS) — lihat design/README.md
+    index.ts                  #   MASTER: compose { meta, tokens, components, pages }
+    meta.ts                   #   nama, fonts, theme/density modes
+    foundations/              #   primitives · semantic · dimensions · typography · effects (+ index)
+    components/               #   1 file = 1 komponen (+ index = registry)
+    pages/                    #   1 file = 1 page (+ index)
+  src/                        # MESIN (interpreter universal)
+    main.ts                   #   entry plugin (esbuild bundle → code.js); import dokumen dari ../design
+    pipeline.ts               #   orkestrator 3-pass
+    schema.ts                 #   tipe Schema + SpecNode + validator + collectTokenRefs
+    registry.ts               #   REG/CFG/TYPO/MASTERS/PAGES
+    figma-stub.ts             #   fake Figma API untuk harness (Node) — tidak di-bundle
+    render/ (color · layout · specnode)
+    passes/ (tokens · components · pages)
   test/
-    harness.mjs               # jalankan 3 pass vs fake Figma + assert (lihat 05-verification)
-  examples/
-    toy.json                  # ada sekarang
-    e-systems.json            # dihasilkan dari reference/design-data/ di P6
-  docs/ , reference/          # konteks (sudah ada)
+    harness.ts                # jalankan 3 pass vs fake Figma + assert-*.ts (lihat 05-verification)
+  examples/ toy.json          # sistem desain kedua (JSON murni) — smoke universalitas
+  docs/                       # 00-overview … 06-roadmap
+  reference/ e-systems-tokens.json   # ekspor token mentah (provenance, read-only)
 ```
+> **Catatan:** P7 (chaos generator) & P8 (auditor) belum diimplementasi; `buildChaos()` di diagram pass
+> di atas adalah visi fase berikutnya, belum ada di `src/`.
 
 ## Build & tooling (keep SIMPLE)
 - `esbuild src/main.ts --bundle --outfile=code.js`; UI di-inline ke `ui.html`. **Satu command.**
@@ -55,11 +57,13 @@ dsg/
 - TypeScript + `@figma/plugin-typings` untuk safety; compile dgn esbuild; `tsc --noEmit` cuma lint gate.
 - **NO** reassembly, **NO** primitives prelude, **NO** golden byte-hash, **NO** tsc-only.
 
-## Lift vs Rewrite (sumber: folder `reference/`)
-| LIFT verbatim (gold) | Rewrite / buang |
+## Lift vs Rewrite (riwayat — sumber dulu folder `reference/core/`, kini dihapus)
+Bagian "gold" dari DSG lama **sudah** ditulis ulang ke `src/`; file sumbernya dihapus dari `reference/`
+(tetap ada di `git log`). Tabel ini riwayat keputusan apa yang di-lift vs dihindari:
+
+| Sudah di-LIFT ke `src/` (gold) | Dihindari (jangan dibangun lagi) |
 |---|---|
-| `reference/core/03-layout.ts` — af, add, pinWidth, align, setFillToken, setStrokeToken, bindNum, createDsgPage, makeText | "universal default catalog" (61 komponen hard-coded) |
-| `reference/core/06-tokens-build.ts` (+ `06b`) — collection/variable/mode/alias/scopes | reassembly build + golden hashes + primitives prelude |
-| `reference/core/07d-declarative-renderer.ts` — SpecNode renderer + ~8 node kinds | pack/overlay model + Configure save/build UI |
-| `reference/core/10-chaos.ts` — chaos-rig + "expected findings" manifest | imperative component builders |
-| Gotcha Figma API (`docs/04-figma-api.md`) | identity/golden testing → ganti headless render test |
+| `03-layout.ts` — af, add, pinWidth, align, setFillToken, setStrokeToken, bindNum → `src/render/layout.ts` | "universal default catalog" (61 komponen hard-coded) |
+| `06`/`06b-tokens-build.ts` — collection/variable/mode/alias/scopes → `src/passes/tokens.ts` | reassembly build + golden hashes + primitives prelude |
+| `07d-declarative-renderer.ts` — SpecNode renderer → `src/render/specnode.ts` | pack/overlay model + Configure save/build UI |
+| Gotcha Figma API → `docs/04-figma-api.md` | dual renderers · imperative builders · identity/golden testing (ganti headless render test) |

@@ -41,7 +41,8 @@ dan **"polishing over proving"** (poles benda salah-bentuk, bukan buktiin benda 
 Rebuild: **satu core tipis + layer terpisah (UI/chaos/auditor) + phased prove-as-you-go.**
 
 ## Konteks data E-Systems (ringkas)
-Sumber lengkap: `reference/design-data/e-systems-tokens.json` (~4.5k baris).
+Sumber lengkap (ekspor token mentah, provenance): `reference/e-systems-tokens.json` (~4.4k baris).
+Subset terkurasi yang dipakai plugin ada modular di `design/foundations/`.
 - **Warna:** palet Tailwind penuh (slate, gray, zinc, neutral, stone, red…rose) + extend (brown,
   blue-gray, dst) + company (elabram-blue `#252461`, elabram-orange `#F15A29`, elabram-yellow
   `#FFF100`) + illustration skins.

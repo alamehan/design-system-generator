@@ -13,5 +13,5 @@
 		"types": ["node"],
 		"lib": ["ES2020", "DOM"]
 	},
-	"include": ["src", "test"]
+	"include": ["src", "test", "design"]
 }

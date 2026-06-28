@@ -57,5 +57,6 @@ renderable membawa **literal fallback** → token hilang degrade dengan anggun.
 `1. Primitives` (Base) · `2. Theme` (Light/Dark…) · `3. Dimensions` (Standard/Compact…) + Text/Effect/Paint styles.
 Non-destruktif: jangan rename mode 0; reuse overwrite by name.
 
-> Contoh konkret minimal: `examples/toy.json`. Materialisasi token → Figma mengikuti pola di
-> `reference/core/06b-pack-tokens.ts` (primitives → theme alias → dimensions → text/effect/paint).
+> Contoh konkret minimal: `examples/toy.json`. Contoh lengkap modular: `design/` (E-Systems).
+> Materialisasi token → Figma diimplementasi di `src/passes/tokens.ts` (primitives → theme alias →
+> dimensions → text/effect/paint).
