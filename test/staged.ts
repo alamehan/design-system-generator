@@ -74,14 +74,13 @@ async function main() {
 	await runPages(base)
 	ok(PAGES.size > 0, "pages: PAGES must be populated")
 
-	// K — overlay end-to-end: combo preset (custom component used by custom page + existing comps)
-	const combo: any = presets.find((p) => p.id === "combo")
+	// K — page preset end-to-end: a page composed entirely from EXISTING base components
+	const dash: any = presets.find((p) => p.id === "dashboard")
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	const rk = await runPages(mergeDoc(base, combo.doc))
-	ok(MASTERS.has("Stat"), "combo: custom component Stat must be built")
-	ok(PAGES.has("Dashboard"), "combo: custom page Dashboard must be built")
-	ok(PAGES.has("Sample"), "combo: base page Sample must still be built")
-	ok(rk.pages.unresolved.length === 0, "combo: every instance must resolve (Stat+Button+Alert), unresolved=" + JSON.stringify(rk.pages.unresolved))
+	const rk = await runPages(mergeDoc(base, dash.doc))
+	ok(PAGES.has("Dashboard"), "dashboard preset: page must be built")
+	ok(PAGES.has("Sample"), "dashboard preset: base page Sample must still be built")
+	ok(rk.pages.unresolved.length === 0, "dashboard preset: instances must resolve to base components, unresolved=" + JSON.stringify(rk.pages.unresolved))
 
 	// L — combined overlay exactly as the tabbed UI assembles it: { tokens, components, pages },
 	// with a custom page that uses a custom component (cross-layer reference) + an existing one.
@@ -98,6 +97,15 @@ async function main() {
 	ok(MASTERS.has("Stat2") && MASTERS.has("Button"), "combined: custom + base components must both build")
 	ok(PAGES.has("Ovl"), "combined: custom page must build")
 	ok(rL.pages.unresolved.length === 0, "combined: custom page instances must resolve (Stat2 + Button), unresolved=" + JSON.stringify(rL.pages.unresolved))
+
+	// M — foundation hygiene warnings (so a NEW token enters cleanly)
+	const cScope = checkDoc(mergeDoc(base, { tokens: { primitives: { number: { "elevation/1": 4 } } } }))
+	ok(cScope.warnings.some((w) => w.indexOf("elevation/1") >= 0 && w.indexOf("scope prefix") >= 0), "number token without stroke/radius/space prefix must warn about scope")
+	ok(!cScope.blocking, "scope-prefix issue must be a warning, not blocking")
+	const cMode = checkDoc(mergeDoc(base, { tokens: { semantic: { "color/custom": { Light: "blue/500" } } } })) // missing Dark
+	ok(cMode.warnings.some((w) => w.indexOf("color/custom") >= 0 && w.indexOf("Dark") >= 0), "semantic missing a theme mode must warn")
+	const cSlash = checkDoc(mergeDoc(base, { tokens: { primitives: { color: { noslash: "#000000" } } } }))
+	ok(cSlash.warnings.some((w) => w.indexOf("noslash") >= 0 && w.indexOf('"/"') >= 0), "token name without a / group must warn")
 
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {

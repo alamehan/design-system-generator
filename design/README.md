@@ -151,15 +151,17 @@ export default {
 Grammar SpecNode + aturan token di atas **identik** untuk dua jalur:
 - **Permanen (commit)** → tambah file di `design/` (resep di atas). Ikut di `design/index.ts`, ter-build,
   ter-test. Ini yang dipakai untuk komponen tetap.
-- **Ad-hoc / preview (input box plugin)** → tempel **JSON** ke tab yang sesuai, lalu **Check** → **Run**.
-  UI plugin punya **3 tab**: **Foundations** (object token, mis. `{ "semantic": {…} }`), **Components**
-  (array komponen `[ {…} ]`), **Pages** (array page `[ {…} ]`). Mesin meng-assemble ketiganya jadi satu
+- **Ad-hoc / preview (input box plugin)** → di UI, tiap tab punya tombol **Run [Layer]** (base) + accordion
+  **Advanced** (default tertutup). Di Advanced: **Preset** (scoped: foundations/components/pages), textarea
+  **JSON** sesuai layer (Foundations = object token `{ "semantic": {…} }`; Components = array `[ {…} ]`;
+  Pages = array `[ {…} ]`), **Check** → **Run [Layer] with custom**. Ketiga textarea di-assemble jadi satu
   overlay `{ tokens?, components?, pages? }` lalu **merge** additif di atas base `design/` (nama sama =
-  override) → otomatis terikat foundations; page custom boleh pakai komponen base **dan** komponen custom
-  yang kamu tempel (lintas-tab). Gating bertahap (Components perlu Foundations, Pages perlu Components) +
-  confirm modal. Input = **JSON** (sandbox Figma tak bisa eval TS). Contoh: dropdown **Preset** (lihat
-  `examples/presets.ts`). **Saat AI bikin komponen untuk ditempel ke sini → hasilkan JSON** sesuai grammar
-  & aturan token di dokumen ini supaya Check langsung hijau.
+  override) → otomatis terikat foundations; page custom boleh pakai komponen base **dan** custom (lintas-tab).
+  Gating bertahap + confirm modal. Input = **JSON** (sandbox Figma tak bisa eval TS); contoh: dropdown
+  **Preset** (`examples/presets.ts`). **Check** mem-flag: token tak dikenal (komponen pakai variable/style
+  yang belum ada), foundation tanpa scope-prefix / mode tak lengkap / nama tanpa `/`, instance ke komponen
+  tak dikenal. **Saat AI bikin komponen untuk ditempel ke sini → hasilkan JSON** sesuai grammar & aturan
+  token di dokumen ini supaya Check langsung hijau.
 
 ---
 

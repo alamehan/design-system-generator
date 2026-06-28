@@ -32,6 +32,7 @@ figma.ui.onmessage = async (msg: any) => {
 			type: "presets",
 			presets: presets.map((p) => ({
 				id: p.id,
+				scope: p.scope,
 				label: p.label,
 				description: p.description,
 				tokens: p.doc.tokens ? JSON.stringify(p.doc.tokens, null, 2) : "",

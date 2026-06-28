@@ -6,8 +6,9 @@
 - Stub: `src/figma-stub.ts` — fake Figma API in-memory. `figma._created` merekam semua collection,
   variable, dan style yang dibuat token pass → bisa diintrospeksi harness.
 - Harness: `test/harness.ts` — jalankan pipeline penuh tanpa Figma lalu assert.
-- Assertions: token `assert-tokens.ts` · binding `assert-bindings.ts` · variant-set `assert-variant-layout.ts` · layout `assert-component-layout.ts` · paint `assert-paints.ts` · pages `assert-pages.ts`.
-- Jalankan: `npm test` (atau `npm test -- path/ke/file.json`).
+- Assertions: token `assert-tokens.ts` · binding `assert-bindings.ts` · variant-set `assert-variant-layout.ts` · layout `assert-component-layout.ts` · paint `assert-paints.ts` · pages `assert-pages.ts` · text `assert-text.ts`.
+- **Staged/UI test:** `test/staged.ts` (`npm run test:staged`) — uji fitur UI (tanpa DOM): `mergeDoc` (additif/override/immutability), `checkDoc` (struktural-blocking vs warning, foundation-hygiene scope/mode/slash), staged-run isolation (`runFoundations` tak build komponen, dst), validitas **tiap preset** (`examples/presets.ts`), dan overlay end-to-end (custom component dipakai custom page lintas-layer).
+- Jalankan: `npm test` · `npm run test:staged` · `npm test -- path/ke/file.json`. Gate lengkap: `npm run check`.
 
 ## Ide
 Fake Figma API merekam apa yang di-set renderer. Pipeline (`buildTokens → buildComponents →

@@ -930,15 +930,31 @@
     const textNames = new Set(Object.keys(tokens.typography || {}));
     const effectNames = new Set(Object.keys(tokens.effects || {}));
     const refs = collectTokenRefs(doc || {});
-    for (const r of refs.colors) if (!colorNames.has(r)) warnings.push(`token warna tak dikenal: "${r}"`);
-    for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`token angka tak dikenal: "${r}"`);
-    for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`text style tak dikenal: "${r}"`);
-    for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`effect style tak dikenal: "${r}"`);
+    for (const r of refs.colors) if (!colorNames.has(r)) warnings.push(`unknown color token "${r}" \u2014 not defined in foundations (would fall back to a raw value)`);
+    for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`unknown number token "${r}" \u2014 not defined in foundations`);
+    for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`unknown text style "${r}" \u2014 not defined in foundations`);
+    for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`unknown effect style "${r}" \u2014 not defined in foundations`);
+    const hasScopePrefix = (n) => /^(stroke|radius|space)\//.test(n);
+    for (const n of Object.keys(prims.number || {})) if (!hasScopePrefix(n)) warnings.push(`number token "${n}" has no scope prefix (use stroke/ , radius/ , or space/) \u2014 its Figma scope would be imprecise`);
+    for (const n of Object.keys(tokens.dimensions || {})) if (!hasScopePrefix(n)) warnings.push(`dimension "${n}" has no scope prefix (use space/) \u2014 its Figma scope would be imprecise`);
+    const themeModes = doc && doc.meta && doc.meta.themeModes || [];
+    for (const [n, byMode] of Object.entries(tokens.semantic || {})) for (const m of themeModes) if (!byMode || byMode[m] === void 0) warnings.push(`semantic color "${n}" is missing a value for theme mode "${m}"`);
+    const densityModes = doc && doc.meta && doc.meta.densityModes || [];
+    for (const [n, byMode] of Object.entries(tokens.dimensions || {})) for (const m of densityModes) if (!byMode || byMode[m] === void 0) warnings.push(`dimension "${n}" is missing a value for density mode "${m}"`);
+    const allTokenNames = [
+      ...Object.keys(prims.color || {}),
+      ...Object.keys(prims.number || {}),
+      ...Object.keys(tokens.semantic || {}),
+      ...Object.keys(tokens.dimensions || {}),
+      ...Object.keys(tokens.typography || {}),
+      ...Object.keys(tokens.effects || {})
+    ];
+    for (const n of allTokenNames) if (n.indexOf("/") < 0) warnings.push(`token "${n}" has no "/" group \u2014 it won't nest in a Figma folder`);
     const compNames = new Set((doc && doc.components || []).map((c) => c && c.name));
     const walkInstances = (n, page) => {
       if (!n || typeof n !== "object") return;
       if (n.kind === "instance" && n.component && !compNames.has(n.component))
-        warnings.push(`page "${page}": instance menunjuk komponen tak dikenal "${n.component}"`);
+        warnings.push(`page "${page}": instance references unknown component "${n.component}"`);
       for (const ch of n.children || []) walkInstances(ch, page);
     };
     for (const p of doc && doc.pages || []) walkInstances(p.node, p.name || "?");
@@ -1688,10 +1704,28 @@
 
   // examples/presets.ts
   var presets = [
+    // ── FOUNDATIONS ──────────────────────────────────────────────────────────────────────────
+    {
+      id: "theme-green",
+      scope: "foundations",
+      label: "Theme: brand \u2192 green",
+      description: "Token overlay: re-point the brand color family to green. Run Foundations, then Components, to see it.",
+      doc: {
+        tokens: {
+          semantic: {
+            "color/brand": { Light: "green/500", Dark: "green/400" },
+            "color/brand-strong": { Light: "green/700", Dark: "green/500" },
+            "color/brand-surface-soft": { Light: "green/100", Dark: "green/950" }
+          }
+        }
+      }
+    },
+    // ── COMPONENTS ───────────────────────────────────────────────────────────────────────────
     {
       id: "badge",
-      label: "Komponen baru: Badge",
-      description: "Satu komponen baru paling sederhana \u2014 pill merah berisi angka. Pola 'tambah komponen'.",
+      scope: "components",
+      label: "Badge (notification pill)",
+      description: "A new single-variant component \u2014 a small red count pill. Bound to existing tokens.",
       doc: {
         components: [
           {
@@ -1718,23 +1752,10 @@
       }
     },
     {
-      id: "theme-green",
-      label: "Override tema: brand \u2192 hijau",
-      description: "Overlay TOKENS \u2014 alihkan keluarga warna brand ke hijau. Run Foundations lalu Components untuk lihat efeknya.",
-      doc: {
-        tokens: {
-          semantic: {
-            "color/brand": { Light: "green/500", Dark: "green/400" },
-            "color/brand-strong": { Light: "green/700", Dark: "green/500" },
-            "color/brand-surface-soft": { Light: "green/100", Dark: "green/950" }
-          }
-        }
-      }
-    },
-    {
-      id: "combo",
-      label: "Kombo: komponen custom + page",
-      description: "Komponen BARU (Stat) + page Dashboard yang memakai Stat (baru) BERSAMA Button & Alert (yang sudah ada) \u2014 semua terikat foundations.",
+      id: "stat",
+      scope: "components",
+      label: "Stat (metric card)",
+      description: "A new metric card: big value + label, on a bordered surface. Uses existing tokens & styles only.",
       doc: {
         components: [
           {
@@ -1762,7 +1783,16 @@
               }
             ]
           }
-        ],
+        ]
+      }
+    },
+    // ── PAGES ────────────────────────────────────────────────────────────────────────────────
+    {
+      id: "dashboard",
+      scope: "pages",
+      label: "Dashboard (uses existing components)",
+      description: "A new page composed entirely from EXISTING base components (Chip, Button, Card, Alert). No custom component needed.",
+      doc: {
         pages: [
           {
             name: "Dashboard",
@@ -1780,13 +1810,14 @@
                   kind: "frame",
                   dir: "row",
                   width: "hug",
-                  align: ["MIN", "MIN"],
+                  align: ["MIN", "CENTER"],
                   gap: ["space/sm", 8],
                   children: [
-                    { kind: "instance", component: "Stat" },
+                    { kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Live" } },
                     { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "New report" } }
                   ]
                 },
+                { kind: "instance", component: "Card", overrides: { text: "Revenue" } },
                 { kind: "instance", component: "Alert", props: { type: "Success" }, overrides: { text: "All systems operational." } }
               ]
             }
@@ -1815,6 +1846,7 @@
         type: "presets",
         presets: presets_default.map((p) => ({
           id: p.id,
+          scope: p.scope,
           label: p.label,
           description: p.description,
           tokens: p.doc.tokens ? JSON.stringify(p.doc.tokens, null, 2) : "",

@@ -88,7 +88,7 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 | P5 | buildPages multi-page + idempotent + fix override teks instance | ✅ Done (manual lolos 28 Jun) |
 | P6 | Real data E-Systems + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` | ✅ Implement & harness hijau — ⏳ tes manual |
 | REORG | Modularisasi sistem desain → `design/` (per-komponen/page/foundation, master `index.ts`) + cleanup repo — perilaku identik (deep-equal), `npm run check` hijau | ✅ Done |
-| UI | UI 3-tab (Foundations/Components/Pages) + ⚡Generate all; input custom per-layer di-assemble jadi overlay & merge additif (`mergeDoc`, terikat foundations, lintas-tab); gating bertahap + confirmation modal + Check (`checkDoc`) per tab; full English. Engine tetap (`run*` + `mergeDoc`/`checkDoc`); hanya `main.ts`+`ui.html`. Uji `test/staged.ts` | ✅ Harness hijau — ⏳ tes manual |
+| UI | UI 3-tab + ⚡Generate all + ⓘ info-modal (author/desc/how-to); tiap tab: **Run base** + **Advanced accordion** (preset scoped, input, Check, **Run-with-custom** terpisah); merge additif lintas-tab (`mergeDoc`) terikat foundations; gating + confirmation modal; `checkDoc` (English) + cek foundation (scope-prefix/mode/slash). Engine tetap; hanya `main.ts`+`ui.html`+cek foundation. Uji `test/staged.ts` | ✅ Harness hijau — ⏳ tes manual |
 | P7 | Chaos generator + manifest | ⬜ Todo |
 | P8 | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ Todo |
 
@@ -157,6 +157,8 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **Staged run = auto-ensure prereq, bukan gating.** `runComponents`/`runPages` diam-diam jalankan `buildTokens` (lalu `buildComponents`) dulu — karena registry REG/MASTERS in-memory di-reset tiap pass, dan tiap pass idempotent (reuse by name). Hasil: klik stage mana pun, urutan bebas, selalu terikat foundations, tak pernah dobel. `runFoundations` sengaja TIDAK build komponen (di-assert `test/staged.ts`).
 - **Input box plugin = JSON, bukan TS.** Sandbox runtime Figma (`code.js`) tak bisa `eval`/compile TS dari textarea (CSP). Jadi input = JSON; AI hasilkan JSON saat diminta bikin komponen. Overlay di-`mergeDoc` additif di atas base (`design/`) → komponen/page custom selalu terikat foundations; nama sama = override. `checkDoc` pisahkan error **struktural** (blokir Run) vs **warning** token/instance tak dikenal (Run tetap jalan, degrade). Preset (`examples/presets.ts`) WAJIB lolos `checkDoc` (di-assert) biar sample tak pernah rusak.
 - **UI 3-tab + overlay ter-akumulasi (UX decision).** Trigger dipisah per layer (tab Foundations/Components/Pages) biar tak bingung; tiap tab punya input custom sendiri DI BAWAH. Kunci: ketiga textarea di-**assemble jadi SATU overlay** `{tokens,components,pages}` lalu di-merge — supaya page custom bisa rujuk komponen custom **lintas-tab** (kalau overlay dipisah total per layer, referensi lintas-layer putus). Gating (Components perlu Foundations, Pages perlu Components) memastikan custom "masuk dengan benar" + mengajarkan urutan; `⚡ Generate all` = bypass. Confirmation modal cegah salah-klik. Semua ini **UI-only** (`ui.html`) + handler tipis (`main.ts`); **engine tak disentuh** → nol risiko regresi (oracle: `npm run check` tetap hijau).
+- **Default simpel, advanced disembunyikan (UX, dari feedback user lihat screenshot).** Preset/input yang menonjol di depan bikin user **mengira wajib** load preset dulu. Fix: tiap tab leads dgn **▸ Run [Layer]** (base, satu klik) saja; preset + input + Check + **Run-with-custom** dipindah ke **accordion "Advanced"** (default tertutup). Bedakan tegas tombol **Run base** vs **Run with custom**. **Preset scoped per layer** (foundations preset hanya di tab Foundations, dst). Pelajaran: tampilkan jalur 80% (klik Run) paling depan; sembunyikan kustomisasi 20% di balik accordion. + tombol **ⓘ** info-modal (author/desc/how-to) — onboarding instan.
+- **Validasi per-layer di `checkDoc` (DX).** Foundation: number wajib prefix scope (`stroke/`/`radius/`/`space/`), tiap semantic/dimension wajib punya value tiap mode, nama wajib ber-`/` (else tak ke-folder). Component/page: ref token wajib token yang ADA (else warning "unknown … would fall back to a raw value") + instance wajib komponen yang ada. Semua **warning** (degrade, Run tetap jalan) kecuali struktur (`validate`) = blocking. Pesan English (muncul di UI). Base + semua preset wajib lolos bersih (di-assert `test/staged.ts`).
 
 ## 🧭 Cara kerja & batasan (SOP)
 1. AI tulis kode + **validasi internal** (harness hijau + fault-injection + deterministik) sampai stabil.
@@ -167,10 +169,10 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 
 ## 📌 Next action
 **Tes manual P6 + UI baru di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6 & §UI 3-tab). Build:
-`npm install` lalu `npm run build` → import `dsg/manifest.json`. UI baru = **3 tab** (Foundations/
-Components/Pages) + header **⚡ Generate all**; tiap tab punya tombol **Run** + **input custom per-layer** +
-**✓ Check**; **gating** bertahap + **confirmation modal**; full English; dropdown **Preset**. Base run
-(input kosong) memakai `design/`:
+`npm install` lalu `npm run build` → import `dsg/manifest.json`. UI baru = **3 tab** + header **⚡ Generate
+all** & **ⓘ** info. Default simpel: buka tab → **▸ Run [Layer]** (gating bertahap + confirm modal).
+**Advanced** accordion (tertutup default) per tab = preset scoped + input + Check + **Run-with-custom**.
+Full English. Base run (tanpa custom) memakai `design/`:
 - **DSG · Components:** 10 master berjajar — Button, IconButton, Input, Checkbox, Switch, Chip (pill), Avatar (bulat), Alert (banner, teks wrap), Card (teks wrap, shadow), Toast; tiap set ber-border ungu putus-putus.
 - **Styles rapi (P6.1):** Local styles → text style semua **di dalam folder** (title/body/label), ukuran benar (bukan 12/Auto); variables ter-folder.
 - **Tak ada overflow (P6.1):** teks panjang (Card/Alert body) **wrap**, tidak keluar kontainer.

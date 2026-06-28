@@ -90,20 +90,19 @@ Figma desktop → **Plugins → Development → Import plugin from manifest…**
 mengubah `src/` atau `design/`.
 
 ### 🖱️ Cara pakai plugin (UI)
-Panel plugin = **3 tab per layer** + tombol header **⚡ Generate all**. (Teks UI full English.)
-- **Tab Foundations / Components / Pages** — tiap tab punya satu tombol **Run** untuk layer itu, dan di
-  bawahnya **input custom (opsional)** khusus layer tersebut. Run = base ⊕ overlay-dari-semua-tab
-  (idempotent, klik berulang tak menggandakan).
-- **Gating bertahap** — Components ke-lock sampai Foundations di-Run; Pages sampai Components (biar custom
-  **masuk dengan benar** di atas foundations/komponen yang sudah ada). **⚡ Generate all** = jalan pintas
-  bikin semuanya sekaligus.
-- **Input custom per layer** — Foundations: object token (`{ "semantic": {…} }`); Components: array
-  komponen (`[ {…} ]`); Pages: array page (`[ {…} ]`). Di-**merge additif** di atas base (nama sama =
-  override) → custom selalu terikat foundations; page custom boleh pakai komponen base **dan** komponen
-  custom yang kamu tambah.
-- **✓ Check** (per tab) — validasi dokumen efektif: **VALID**, atau **error struktural** (memblokir Run)
-  vs **warning** (token/komponen tak dikenal — Run tetap jalan, degrade ke fallback).
-- **Confirmation modal** sebelum tiap Run (anti salah-klik). **Preset** dropdown mengisi tab terkait.
+Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header **⚡ Generate all** & tombol
+**ⓘ** (info: author, deskripsi, cara pakai). Teks UI **full English**.
+- **Alur default (paling simpel):** buka tab → klik **▸ Run [Layer]**. Itu saja. Foundations dulu, lalu
+  Components, lalu Pages — atau **⚡ Generate all** sekali klik. **Gating**: Components/Pages ke-lock
+  sampai prasyaratnya di-Run (custom **masuk dengan benar** di atas base). **Confirmation modal** tiap Run.
+- **Advanced (accordion, default tertutup)** di tiap tab — buka untuk kustomisasi: **Preset** (scoped:
+  preset foundations hanya di tab Foundations, dst) → **textarea** input → **✓ Check** / **Clear** → info
+  validasi → tombol **▸ Run [Layer] with custom** (terpisah dari Run default). Input per layer: Foundations
+  = object token, Components = array komponen, Pages = array page. Di-**merge additif** di atas base (nama
+  sama = override); page custom boleh pakai komponen base **dan** custom (lintas-tab).
+- **Check (validasi per layer)** — **error struktural** memblokir Run; **warning** tidak (Run tetap jalan,
+  degrade): komponen pakai token tak dikenal, foundation tanpa scope-prefix / mode tak lengkap / nama tanpa
+  `/`, instance ke komponen tak dikenal.
 
 > **Alur bikin komponen custom:** minta AI pelajari `design/` + [`design/README.md`](design/README.md),
 > sebutkan mau bikin apa → AI hasilkan **JSON** → tempel ke tab terkait → **Check** → **Run**. Input

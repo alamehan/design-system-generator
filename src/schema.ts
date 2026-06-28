@@ -131,17 +131,38 @@ export function checkDoc(doc: any): CheckResult {
 	const numberNames = new Set<string>([...Object.keys(prims.number || {}), ...Object.keys(tokens.dimensions || {})])
 	const textNames = new Set<string>(Object.keys(tokens.typography || {}))
 	const effectNames = new Set<string>(Object.keys(tokens.effects || {}))
+	// Components/pages must reference DEFINED tokens & styles (never raw values). A reference the
+	// foundations don't contain is a warning — at render time it falls back to a raw literal.
 	const refs = collectTokenRefs(doc || {})
-	for (const r of refs.colors) if (!colorNames.has(r)) warnings.push(`token warna tak dikenal: "${r}"`)
-	for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`token angka tak dikenal: "${r}"`)
-	for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`text style tak dikenal: "${r}"`)
-	for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`effect style tak dikenal: "${r}"`)
+	for (const r of refs.colors) if (!colorNames.has(r)) warnings.push(`unknown color token "${r}" — not defined in foundations (would fall back to a raw value)`)
+	for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`unknown number token "${r}" — not defined in foundations`)
+	for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`unknown text style "${r}" — not defined in foundations`)
+	for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`unknown effect style "${r}" — not defined in foundations`)
 
+	// Foundation hygiene — so a NEW token merges in cleanly & seamlessly:
+	//   (a) number tokens carry a scope-defining prefix (stroke/ , radius/ , space/),
+	//   (b) every semantic/dimension token has a value for EVERY mode (no undefined mode),
+	//   (c) every token name has a "group/name" slash so Figma nests it in a folder.
+	const hasScopePrefix = (n: string) => /^(stroke|radius|space)\//.test(n)
+	for (const n of Object.keys(prims.number || {})) if (!hasScopePrefix(n)) warnings.push(`number token "${n}" has no scope prefix (use stroke/ , radius/ , or space/) — its Figma scope would be imprecise`)
+	for (const n of Object.keys(tokens.dimensions || {})) if (!hasScopePrefix(n)) warnings.push(`dimension "${n}" has no scope prefix (use space/) — its Figma scope would be imprecise`)
+	const themeModes: string[] = (doc && doc.meta && doc.meta.themeModes) || []
+	for (const [n, byMode] of Object.entries<any>(tokens.semantic || {})) for (const m of themeModes) if (!byMode || byMode[m] === undefined) warnings.push(`semantic color "${n}" is missing a value for theme mode "${m}"`)
+	const densityModes: string[] = (doc && doc.meta && doc.meta.densityModes) || []
+	for (const [n, byMode] of Object.entries<any>(tokens.dimensions || {})) for (const m of densityModes) if (!byMode || byMode[m] === undefined) warnings.push(`dimension "${n}" is missing a value for density mode "${m}"`)
+	const allTokenNames = [
+		...Object.keys(prims.color || {}), ...Object.keys(prims.number || {}),
+		...Object.keys(tokens.semantic || {}), ...Object.keys(tokens.dimensions || {}),
+		...Object.keys(tokens.typography || {}), ...Object.keys(tokens.effects || {}),
+	]
+	for (const n of allTokenNames) if (n.indexOf("/") < 0) warnings.push(`token "${n}" has no "/" group — it won't nest in a Figma folder`)
+
+	// Pages may use existing components (or raw SpecNodes); an instance must resolve to a real one.
 	const compNames = new Set<string>(((doc && doc.components) || []).map((c: any) => c && c.name))
 	const walkInstances = (n: any, page: string) => {
 		if (!n || typeof n !== "object") return
 		if (n.kind === "instance" && n.component && !compNames.has(n.component))
-			warnings.push(`page "${page}": instance menunjuk komponen tak dikenal "${n.component}"`)
+			warnings.push(`page "${page}": instance references unknown component "${n.component}"`)
 		for (const ch of n.children || []) walkInstances(ch, page)
 	}
 	for (const p of (doc && doc.pages) || []) walkInstances(p.node, p.name || "?")

@@ -84,15 +84,17 @@ validate(schema)
 
 ### Staged runs & the overlay input (the UI)
 
-The plugin UI (`ui.html`) is **layer-tabbed** — `Foundations · Components · Pages` (+ a header
-`⚡ Generate all`). Each tab has one **Run** button for that stage and an optional **custom overlay**
-textarea below it. `ui.html` parses its three textareas (Foundations = a tokens object, Components = a
-components array, Pages = a pages array — each may be wrapped, e.g. `{ "components": […] }`), assembles
-one `overlay` object `{ tokens?, components?, pages? }`, and posts `{ type, stage, overlay }` to
-`src/main.ts`. So a run always uses **base ⊕ all-tabs overlay** — a custom page can reference a custom
-component from another tab. UX rules baked into the UI: **gating** (Components locked until Foundations
-ran this session; Pages until Components — `⚡ Generate all` bypasses) and a **confirmation modal**
-before every run. Text is **English**. Wiring: `src/main.ts` (message handler) + these helpers:
+The plugin UI (`ui.html`) is **layer-tabbed** — `Foundations · Components · Pages` (+ header
+`⚡ Generate all` and an `ⓘ` about-modal: author/desc/how-to). Each tab leads with a plain **▸ Run [Layer]**
+(base only) and hides customization in a collapsed **Advanced** accordion: a layer-**scoped preset**
+dropdown, a textarea, **✓ Check** / **Clear**, a validation readout, and a **separate ▸ Run [Layer] with
+custom** button. `ui.html` parses its three textareas (Foundations = tokens object, Components = components
+array, Pages = pages array — each may be wrapped, e.g. `{ "components": […] }`), assembles one `overlay`
+`{ tokens?, components?, pages? }`, and posts `{ type, stage, overlay }` to `src/main.ts`. A **custom** run
+uses **base ⊕ all-tabs overlay** (a custom page can reference a custom component from another tab); a
+**base** run sends `overlay:null`. UX baked in: **gating** (Components locked until Foundations ran this
+session; Pages until Components — `⚡ Generate all` bypasses), a **confirmation modal** before every run,
+and **English** throughout. Wiring: `src/main.ts` (message handler) + these helpers:
 
 - **Staged runs** (`src/pipeline.ts`): `runFoundations` (tokens only), `runComponents` (tokens →
   components), `runPages` (tokens → components → pages). Each **auto-ensures its prerequisites** — so a
@@ -104,11 +106,15 @@ before every run. Text is **English**. Wiring: `src/main.ts` (message handler) +
   (same name overrides, new appends). Empty overlay → base unchanged. This keeps custom components/pages
   bound to the real foundations and lets a page reuse existing components.
 - **Check** (`src/schema.ts` `checkDoc`): validates the effective (merged) doc. Returns **blocking**
-  structural errors (from `validate`, refuse Run) separately from **warnings** (unbound token refs /
-  unknown instance components — Run still proceeds, degrading via fallbacks).
-- **Presets** (`examples/presets.ts`): sample overlays shipped to the UI dropdown by `main.ts`; the input
-  is **JSON** (the Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes `checkDoc`
-  so a broken sample can never ship.
+  structural errors (from `validate`, refuse Run) separately from **warnings** (Run proceeds, degrading):
+  unbound token refs (a component using an undefined variable/style → would fall back to a raw value),
+  unknown instance components, and **foundation hygiene** — a number token without a scope prefix
+  (`stroke/`/`radius/`/`space/`), a semantic/dimension token missing a value for some mode, or a name
+  without a `/` group. All messages are English (they surface in the UI).
+- **Presets** (`examples/presets.ts`): sample overlays, each **scoped** to one layer (`scope:
+  foundations|components|pages`) so it only appears in that tab's dropdown; shipped to the UI by `main.ts`.
+  Input is **JSON** (the Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes
+  `checkDoc` so a broken sample can never ship.
 
 > When you change anything here (merge semantics, a stage, a preset, the check), add/extend an assertion
 > in `test/staged.ts` and prove it by fault-injection — same discipline as the main harness.

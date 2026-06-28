@@ -1,20 +1,41 @@
-// PRESETS — ready-to-use sample OVERLAYS for the plugin UI's input box.
+// PRESETS — ready-to-use sample OVERLAYS for the plugin UI's Advanced input.
 //
-// Each `doc` is a partial schema document that gets merged additively over the base design/
-// (see src/schema.ts → mergeDoc), so everything here stays bound to the real foundations.
-// main.ts sends these to the UI (dropdown); test/staged.ts asserts each one passes checkDoc,
-// so a shipped preset can never be broken. They double as copy-paste templates for authoring.
+// Each preset is SCOPED to one layer (foundations | components | pages) so it only appears in
+// that tab's preset dropdown. Its `doc` is a partial schema document merged additively over the
+// base design/ (see src/schema.ts → mergeDoc), so everything stays bound to the real foundations.
+// main.ts sends these to the UI; test/staged.ts asserts each one passes checkDoc, so a shipped
+// preset can never be broken. They double as copy-paste templates.
 //
-// Every token referenced below already exists in design/foundations — that is the whole point:
-// a preset shows how to build NEW things on TOP of the existing system without inventing tokens.
+// Every token referenced below already exists in design/foundations — a preset shows how to build
+// NEW things on TOP of the existing system without inventing tokens. Page presets compose from
+// EXISTING base components, so they work standalone.
 
-export type Preset = { id: string; label: string; description: string; doc: any }
+export type Preset = { id: string; scope: "foundations" | "components" | "pages"; label: string; description: string; doc: any }
 
 const presets: Preset[] = [
+	// ── FOUNDATIONS ──────────────────────────────────────────────────────────────────────────
+	{
+		id: "theme-green",
+		scope: "foundations",
+		label: "Theme: brand → green",
+		description: "Token overlay: re-point the brand color family to green. Run Foundations, then Components, to see it.",
+		doc: {
+			tokens: {
+				semantic: {
+					"color/brand": { Light: "green/500", Dark: "green/400" },
+					"color/brand-strong": { Light: "green/700", Dark: "green/500" },
+					"color/brand-surface-soft": { Light: "green/100", Dark: "green/950" },
+				},
+			},
+		},
+	},
+
+	// ── COMPONENTS ───────────────────────────────────────────────────────────────────────────
 	{
 		id: "badge",
-		label: "Komponen baru: Badge",
-		description: "Satu komponen baru paling sederhana — pill merah berisi angka. Pola 'tambah komponen'.",
+		scope: "components",
+		label: "Badge (notification pill)",
+		description: "A new single-variant component — a small red count pill. Bound to existing tokens.",
 		doc: {
 			components: [
 				{
@@ -37,23 +58,10 @@ const presets: Preset[] = [
 		},
 	},
 	{
-		id: "theme-green",
-		label: "Override tema: brand → hijau",
-		description: "Overlay TOKENS — alihkan keluarga warna brand ke hijau. Run Foundations lalu Components untuk lihat efeknya.",
-		doc: {
-			tokens: {
-				semantic: {
-					"color/brand": { Light: "green/500", Dark: "green/400" },
-					"color/brand-strong": { Light: "green/700", Dark: "green/500" },
-					"color/brand-surface-soft": { Light: "green/100", Dark: "green/950" },
-				},
-			},
-		},
-	},
-	{
-		id: "combo",
-		label: "Kombo: komponen custom + page",
-		description: "Komponen BARU (Stat) + page Dashboard yang memakai Stat (baru) BERSAMA Button & Alert (yang sudah ada) — semua terikat foundations.",
+		id: "stat",
+		scope: "components",
+		label: "Stat (metric card)",
+		description: "A new metric card: big value + label, on a bordered surface. Uses existing tokens & styles only.",
 		doc: {
 			components: [
 				{
@@ -76,6 +84,16 @@ const presets: Preset[] = [
 					],
 				},
 			],
+		},
+	},
+
+	// ── PAGES ────────────────────────────────────────────────────────────────────────────────
+	{
+		id: "dashboard",
+		scope: "pages",
+		label: "Dashboard (uses existing components)",
+		description: "A new page composed entirely from EXISTING base components (Chip, Button, Card, Alert). No custom component needed.",
+		doc: {
 			pages: [
 				{
 					name: "Dashboard",
@@ -86,11 +104,12 @@ const presets: Preset[] = [
 						children: [
 							{ kind: "text", value: "Dashboard", style: "title/md", color: "color/text-head" },
 							{
-								kind: "frame", dir: "row", width: "hug", align: ["MIN", "MIN"], gap: ["space/sm", 8], children: [
-									{ kind: "instance", component: "Stat" },
+								kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8], children: [
+									{ kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Live" } },
 									{ kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "New report" } },
 								],
 							},
+							{ kind: "instance", component: "Card", overrides: { text: "Revenue" } },
 							{ kind: "instance", component: "Alert", props: { type: "Success" }, overrides: { text: "All systems operational." } },
 						],
 					},

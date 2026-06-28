@@ -5,10 +5,10 @@
 
 ## Status sekarang
 - **Tahap aktif:** **P6** (+ sweep P6.1) — real data **E-Systems** + **10 komponen real**, terverifikasi headless.
-- **Internal:** P0–P6 + REORG + UI hijau & stabil — **`design/`** (real, modular TS) **dan** `examples/toy.json` (JSON murni) PASS (universal), **plus `test:staged`** (merge/check/staged/preset/overlay/combined). Deterministik: `code.js` md5 `E13208307568F1BE6DA1DF43F9899F25`; 2 run harness → summary identik. Summary `design/`: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
+- **Internal:** P0–P6 + REORG + UI hijau & stabil — **`design/`** (real, modular TS) **dan** `examples/toy.json` (JSON murni) PASS (universal), **plus `test:staged`** (merge/check/staged/preset/overlay/combined/foundation-hygiene). Deterministik: `code.js` md5 `E5FFEF6BB2B77C5973301E09520DC234`; 2 run harness → summary identik. Summary `design/`: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
 - **P3, P4, P5 (+ fix override teks instance + sweep idempotent-token): ✅ LOLOS tes manual user.**
 - **REORG (post-P6):** sistem desain dipecah dari satu JSON monolitik (`examples/e-systems.json`) ke **`design/` modular** (per-komponen/page/foundation, disatukan `design/index.ts`); `main.ts` & harness kini baca `design/`. Terbukti **identik** dgn output lama (deep-equal) lalu `npm run check` hijau. Repo dirapikan: `reference/` ramping ke ekspor token mentah saja, README jadi pintu navigasi, panduan authoring di `design/README.md`. **Perilaku engine tak berubah.**
-- **UI (3-tab + overlay, full English):** UI dipisah jadi **3 tab** (Foundations/Components/Pages) + header **⚡ Generate all**; tiap tab = 1 tombol Run untuk layer itu + **input custom per-layer** (object token / array komponen / array page) yang di-assemble jadi satu overlay & di-merge additif (`mergeDoc`) — custom selalu terikat foundations, page custom bisa pakai komponen base + custom lintas-tab. **Gating** (Components perlu Foundations, Pages perlu Components; Generate all bypass) + **confirmation modal** tiap Run + **Check** per tab (`checkDoc`: error struktural vs warning). Engine tak berubah (pakai `runFoundations/Components/Pages` + `mergeDoc/checkDoc` yang sudah ada); hanya `main.ts` (handler terima overlay object) + `ui.html`. Verifikasi `test/staged.ts` (+ test overlay gabungan ala UI) + fault-injection.
+- **UI (3-tab + Advanced accordion, full English):** UI dipisah jadi **3 tab** (Foundations/Components/Pages) + header **⚡ Generate all** & **ⓘ** info-modal (author @alamehan / deskripsi / cara pakai). Tiap tab leads dengan **▸ Run [Layer]** (base) lalu accordion **Advanced** (default tertutup): **preset scoped** + textarea + **Check/Clear** + info validasi + tombol **Run [Layer] with custom** (terpisah dari Run default). Custom run = base ⊕ overlay-semua-tab; base run = `overlay:null`. Merge additif (`mergeDoc`) → custom terikat foundations, page custom bisa pakai komponen base + custom lintas-tab. **Gating** (Components perlu Foundations, Pages perlu Components; Generate all bypass) + **confirmation modal** tiap Run. **Check** (`checkDoc`, English): error struktural (blokir) vs warning — token tak dikenal, foundation tanpa scope-prefix / mode tak lengkap / nama tanpa `/`, instance ke komponen tak dikenal. Engine TAK berubah (pakai `runFoundations/Components/Pages` + `mergeDoc/checkDoc`); hanya `main.ts` + `ui.html` + tambahan cek foundation di `checkDoc`. Verifikasi `test/staged.ts` (overlay gabungan + foundation-hygiene) + fault-injection.
 - **Next action:** **tes manual P6 + UI baru oleh user** (lihat §Cara tes manual P6 & §UI). Lolos → milestone "simple thing that works" + base stabil untuk rilis → lanjut **P7** (chaos generator).
 
 ## Tracker fase
@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | **DOC** | Repo konteks rapi + README navigasi + memory page | n/a | n/a | ✅ Done |
 | **REORG** | Modularisasi sistem desain → `design/` (per-komponen/page/foundation) + cleanup repo (reference ramping, README navigasi, panduan authoring) — perilaku identik | ✅ | n/a | ✅ Done |
-| **UI** | UI 3-tab (Foundations/Components/Pages) + ⚡Generate all, input custom per-layer (merge additif, terikat foundations, lintas-tab), gating bertahap, confirmation modal, Check per tab, full English (`test/staged.ts`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
+| **UI** | UI 3-tab + ⚡Generate all + ⓘ info-modal; tiap tab: Run base + **Advanced accordion** (preset scoped, input, Check, Run-with-custom); merge additif lintas-tab terikat foundations; gating + confirmation modal; cek foundation (scope/mode/slash); full English (`test/staged.ts`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
 | **P0** | esbuild skeleton (UI "hello") + headless harness vs toy JSON | ✅ | ✅ | ✅ Done |
 | **P1** | `buildTokens`: variable collections + styles (Light/Dark + Standard/Compact), semantic = alias ke primitive | ✅ | ✅ | ✅ Done |
 | **P2** | Komponen **Button** = SpecNode **variant set** (Filled + Outline); semua fill/stroke/size/text **BOUND** ke variable | ✅ | ✅ | ✅ Done |
@@ -218,16 +218,17 @@ Fault-injection lolos: HEIGHT dimatikan → 10 error overflow; token tanpa `/` �
 
 > Kalau ada komponen hilang/menumpuk, style nyangkut di root, teks overflow, prop nilai lepas, override tak muncul, atau mode tak berefek — catat + screenshot.
 
-### Cara tes manual — UI (3-tab + input)
-Setelah `npm run build` + import manifest, buka plugin (3 tab: Foundations/Components/Pages + ⚡Generate all):
-1. **Gating + confirm:** awalnya tab **Components** & **Pages** ter-lock (hint "Run Foundations/Components first"). Di tab **Foundations** klik **▸ Run Foundations** → muncul **confirmation modal** → Confirm. Cek **Local variables**: 3 koleksi, **belum** ada komponen/page. Sekarang tab Components terbuka → **Run Components** (page **DSG · Components** terisi) → tab Pages terbuka → **Run Pages** (**DSG · Sample** terisi). Titik (dot) tiap tab jadi hijau.
-2. **⚡ Generate all:** (di file baru / atau lagi) klik header **⚡ Generate all** → confirm → semuanya ke-generate sekali jalan. Klik lagi → **tidak** dobel (idempotent).
-3. **Preset → Check → Run (lintas-tab):** dropdown **Preset** → **"Kombo: komponen custom + page"** (tab Components & Pages terisi otomatis). Klik **✓ Check** → **VALID ✓**. Di tab **Pages** klik **Run Pages** → komponen **Stat** baru di Components + page **DSG · Dashboard** memakai **Stat (custom) + Button + Alert (base)** — semua ikut foundations.
-4. **Override tema:** preset **"Override tema: brand → hijau"** (mengisi tab Foundations) → **Run Foundations** → **Run Components** → Button dkk jadi **hijau** (tetap via variable).
-5. **Check menangkap error:** di tab Components, ubah sebuah `fill` jadi `["color/ngaco","#000"]` → **Check** → **warning** "token warna tak dikenal" (Run tetap bisa, degrade). Hapus `variants` sebuah komponen → **Check** → **error struktural** (Run ditolak).
-6. **English + Clear:** semua teks UI English; tombol **Clear** per tab mengosongkan input layer itu.
+### Cara tes manual — UI (3-tab + Advanced)
+Setelah `npm run build` + import manifest, buka plugin:
+1. **Default simpel + gating + confirm:** awalnya tab **Components/Pages** ter-lock (hint "Run Foundations/Components first"). Tab **Foundations** → klik **▸ Run Foundations** → **confirmation modal** → Confirm. Cek **Local variables**: 3 koleksi, **belum** ada komponen/page. Components kebuka → **▸ Run Components** (page **DSG · Components** terisi) → Pages kebuka → **▸ Run Pages** (**DSG · Sample** terisi). Dot tiap tab hijau. (Tak perlu sentuh preset/advanced sama sekali.)
+2. **⚡ Generate all** (1 baris di header) → confirm → semua ke-generate sekali jalan; klik lagi → **tidak** dobel.
+3. **ⓘ Info modal:** klik **ⓘ** → muncul modal berisi deskripsi plugin, manfaat, cara pakai, author **@alamehan** + link **alamehan.github.io** → Close.
+4. **Advanced (custom) — komponen baru:** tab **Components** → buka **Advanced** → **Preset** "Badge (notification pill)" (textarea terisi) → **✓ Check** → **VALID ✓** → **▸ Run Components with custom** → komponen **Badge** muncul di DSG · Components, di samping 10 base.
+5. **Advanced — page baru pakai komponen base:** tab **Pages** → Advanced → Preset "Dashboard (uses existing components)" → Check → **Run Pages with custom** → page **DSG · Dashboard** (Chip+Button+Card+Alert base).
+6. **Override tema:** tab **Foundations** → Advanced → Preset "Theme: brand → green" → Check → **Run Foundations with custom** → **Run Components** → Button dkk **hijau** (tetap via variable).
+7. **Check menangkap error:** tab Components Advanced → ubah `fill` jadi `["color/ngaco","#000"]` → **Check** → **warning** "unknown color token". Hapus `variants` sebuah komponen → **Check** → **error struktural** (Run ditolak). Foundations: tambah number tanpa prefix (mis. `"elevation/1"`) → **warning** scope-prefix.
 
-> Kalau gating salah (tab terbuka padahal prereq belum di-run), modal tak muncul, preset tak mengisi tab, atau input custom tak ter-merge ke foundations — catat + screenshot.
+> Kalau gating salah, modal tak muncul, preset tak scoped per tab, Run base vs custom ketuker, atau input custom tak ter-merge ke foundations — catat + screenshot.
 
 ## Arsip tes manual yang sudah lolos
 - **P0** — import → Run → notif + ringkasan + page Components/Sample. ✅ 27 Jun 2026.
