@@ -11,11 +11,11 @@ export default {
 	node: {
 		kind: "frame", dir: "col", width: 400, align: ["MIN", "MIN"],
 		pad: ["space/xxl", "space/xxl"], gap: ["space/lg", 12],
-		fill: ["color/surface-soft", "#F9FAFB"],
+		fill: ["system/surface-soft", "#F9FAFB"],
 		children: [
 			{
 				kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"], children: [
-					{ kind: "text", value: "Settings", style: "title/md", color: "color/text-head" },
+					{ kind: "text", value: "Settings", style: "title/md", color: "system/text-head" },
 					{ kind: "instance", component: "IconButton" },
 				],
 			},
@@ -24,8 +24,8 @@ export default {
 					{ kind: "instance", component: "Avatar", overrides: { text: "AB" } },
 					{
 						kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
-							{ kind: "text", value: "Ada Byron", style: "body/md-bold", color: "color/text-head" },
-							{ kind: "text", value: "Product Designer", style: "body/sm", color: "color/text-mute" },
+							{ kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
+							{ kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" },
 						],
 					},
 				],

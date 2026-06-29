@@ -11,10 +11,10 @@ export default {
 				kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
 				children: [
 					{
-						kind: "frame", dir: "row", width: 36, align: ["MIN", "CENTER"], pad: ["space/3xs", "space/3xs"], radius: ["radius/full", 9999], fill: ["color/surface-strong", "#E5E7EB"],
-						children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["color/pure-white", "#FFFFFF"] }],
+						kind: "frame", dir: "row", width: 36, align: ["MIN", "CENTER"], pad: ["space/3xs", "space/3xs"], radius: ["radius/full", 9999], fill: ["system/surface-strong", "#E5E7EB"],
+						children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["neutral/pure-white", "#FFFFFF"] }],
 					},
-					{ kind: "text", value: "Off", style: "body/md", color: "color/text-body" },
+					{ kind: "text", value: "Off", style: "body/md", color: "system/text-body" },
 				],
 			},
 		},
@@ -24,10 +24,10 @@ export default {
 				kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
 				children: [
 					{
-						kind: "frame", dir: "row", width: 36, align: ["MAX", "CENTER"], pad: ["space/3xs", "space/3xs"], radius: ["radius/full", 9999], fill: ["color/brand", "#3B82F6"],
-						children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["color/pure-white", "#FFFFFF"] }],
+						kind: "frame", dir: "row", width: 36, align: ["MAX", "CENTER"], pad: ["space/3xs", "space/3xs"], radius: ["radius/full", 9999], fill: ["brand/brand", "#3B82F6"],
+						children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["neutral/pure-white", "#FFFFFF"] }],
 					},
-					{ kind: "text", value: "On", style: "body/md", color: "color/text-head" },
+					{ kind: "text", value: "On", style: "body/md", color: "system/text-head" },
 				],
 			},
 		},

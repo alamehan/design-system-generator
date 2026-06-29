@@ -22,28 +22,28 @@ async function main() {
 	ok(mergeDoc(base, null) === base, "mergeDoc(base, null) must return base unchanged")
 
 	// B — component overlay is ADDITIVE (appended by name)
-	const badgeNode = { kind: "frame", dir: "row", children: [{ kind: "text", value: "9", style: "body/sm", color: "color/text-body" }] }
+	const badgeNode = { kind: "frame", dir: "row", children: [{ kind: "text", value: "9", style: "body/sm", color: "system/text-body" }] }
 	const mB = mergeDoc(base, { components: [{ name: "Badge", section: "x", props: {}, variants: [{ props: {}, node: badgeNode }] }] })
 	ok(mB.components.length === base.components.length + 1, `additive merge: expected ${base.components.length + 1}, got ${mB.components.length}`)
 	ok(mB.components.some((c: any) => c.name === "Badge"), "additive merge: Badge must be present")
 
 	// C — same-name component overlay REPLACES, does not append
-	const mC = mergeDoc(base, { components: [{ name: "Button", section: "OVERRIDE", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "x", style: "body/sm", color: "color/text-body" }] } }] }] })
+	const mC = mergeDoc(base, { components: [{ name: "Button", section: "OVERRIDE", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "x", style: "body/sm", color: "system/text-body" }] } }] }] })
 	ok(mC.components.length === base.components.length, "override merge: count must be unchanged")
 	ok((mC.components.find((c: any) => c.name === "Button") || {}).section === "OVERRIDE", "override merge: Button must be replaced")
 
 	// D — token overlay deep-merges and does NOT mutate base
-	const mD = mergeDoc(base, { tokens: { semantic: { "color/brand": { Light: "green/500", Dark: "green/400" } } } })
-	ok(mD.tokens.semantic["color/brand"].Light === "green/500", "token override must apply")
-	ok(mD.tokens.semantic["color/success"] !== undefined, "token override must keep other semantics")
-	ok(base.tokens.semantic["color/brand"].Light === "blue/500", "mergeDoc must NOT mutate base")
+	const mD = mergeDoc(base, { tokens: { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } } })
+	ok(mD.tokens.semantic["brand/brand"].Light === "green/500", "token override must apply")
+	ok(mD.tokens.semantic["semantic/success"] !== undefined, "token override must keep other semantics")
+	ok(base.tokens.semantic["brand/brand"].Light === "blue/500", "mergeDoc must NOT mutate base")
 
 	// E — base is clean
 	const cE = checkDoc(base)
 	ok(cE.ok, "checkDoc(base) must be clean, got errors=" + JSON.stringify(cE.errors) + " warnings=" + JSON.stringify(cE.warnings))
 
 	// F — unbound token = WARNING, never blocking (runtime degrades via fallback)
-	const cF = checkDoc(mergeDoc(base, { components: [{ name: "X", section: "s", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", fill: ["color/NOPE", "#000"], children: [{ kind: "text", value: "hi", style: "body/sm", color: "color/text-body" }] } }] }] }))
+	const cF = checkDoc(mergeDoc(base, { components: [{ name: "X", section: "s", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", fill: ["color/NOPE", "#000"], children: [{ kind: "text", value: "hi", style: "body/sm", color: "system/text-body" }] } }] }] }))
 	ok(!cF.blocking, "unbound token must NOT be blocking")
 	ok(cF.warnings.some((w) => w.indexOf("color/NOPE") >= 0), "unbound token must produce a warning")
 
@@ -86,13 +86,13 @@ async function main() {
 	// L — combined overlay exactly as the tabbed UI assembles it: { tokens, components, pages },
 	// with a custom page that uses a custom component (cross-layer reference) + an existing one.
 	const combined = {
-		tokens: { semantic: { "color/brand": { Light: "green/500", Dark: "green/400" } } },
-		components: [{ name: "Stat2", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "col", children: [{ kind: "text", value: "42", style: "title/md", color: "color/text-head" }] } }] }],
+		tokens: { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } },
+		components: [{ name: "Stat2", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "col", children: [{ kind: "text", value: "42", style: "title/md", color: "system/text-head" }] } }] }],
 		pages: [{ name: "Ovl", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Stat2" }, { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Go" } }] } }],
 	}
 	const cm = checkDoc(mergeDoc(base, combined))
 	ok(cm.ok, "combined overlay must pass check — errors=" + JSON.stringify(cm.errors) + " warnings=" + JSON.stringify(cm.warnings))
-	ok(mergeDoc(base, combined).tokens.semantic["color/brand"].Light === "green/500", "combined: token overlay must apply")
+	ok(mergeDoc(base, combined).tokens.semantic["brand/brand"].Light === "green/500", "combined: token overlay must apply")
 	REG.reset(); MASTERS.clear(); PAGES.clear()
 	const rL = await runAll(mergeDoc(base, combined))
 	ok(MASTERS.has("Stat2") && MASTERS.has("Button"), "combined: custom + base components must both build")
@@ -110,7 +110,7 @@ async function main() {
 
 	// N — CUSTOM component runs are ADDITIVE: add only their component, preserving base + prior customs
 	//     (this is the exact bug the user hit: Badge vanished when Stat was run).
-	const mkComp = (name: string) => ({ name, section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "·", style: "body/sm", color: "color/text-body" }] } }] })
+	const mkComp = (name: string) => ({ name, section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "text", value: "·", style: "body/sm", color: "system/text-body" }] } }] })
 	REG.reset(); MASTERS.clear(); PAGES.clear()
 	await runFoundations(base) // REG (tokens) ready
 	await runComponents(base) // base component library
@@ -142,12 +142,12 @@ async function main() {
 	const greenHex = base.tokens.primitives.color["green/500"]
 	REG.reset(); MASTERS.clear(); PAGES.clear()
 	await runFoundations(base) // brand = base blue
-	await runCustomFoundations(base, { tokens: { semantic: { "color/brand": { Light: "green/500", Dark: "green/400" } } } })
-	ok(REG.colors.get("color/brand")!.hex === greenHex, "custom foundations must set brand → green, got " + REG.colors.get("color/brand")!.hex)
+	await runCustomFoundations(base, { tokens: { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } } })
+	ok(REG.colors.get("brand/brand")!.hex === greenHex, "custom foundations must set brand → green, got " + REG.colors.get("brand/brand")!.hex)
 	await runComponents(base)
-	ok(REG.colors.get("color/brand")!.hex === greenHex, "base Components run must NOT reset foundations — brand must stay green, got " + REG.colors.get("color/brand")!.hex)
+	ok(REG.colors.get("brand/brand")!.hex === greenHex, "base Components run must NOT reset foundations — brand must stay green, got " + REG.colors.get("brand/brand")!.hex)
 	await runPages(base)
-	ok(REG.colors.get("color/brand")!.hex === greenHex, "base Pages run must NOT reset foundations — brand must stay green, got " + REG.colors.get("color/brand")!.hex)
+	ok(REG.colors.get("brand/brand")!.hex === greenHex, "base Pages run must NOT reset foundations — brand must stay green, got " + REG.colors.get("brand/brand")!.hex)
 
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {

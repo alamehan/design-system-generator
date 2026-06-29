@@ -81,9 +81,9 @@ export function styleVariantSet(set: any): void {
 	pad(set, "space/lg", "space/lg")
 	radius(set, "radius/md", 6)
 	// Conventional dashed component-set border — fully TOKEN-BOUND (color + weight), never raw.
-	// Color resolves to `color/component-set-border` (violet, from the real e-systems palette) and
+	// Color resolves to `component/set-border` (violet, from the real e-systems palette) and
 	// weight to `stroke/regular`, so the dashed indicator is on-brand and 100% variable-bound.
-	setStrokeToken(set, "color/component-set-border", "stroke/regular", "#8B5CF6", 2)
+	setStrokeToken(set, "component/set-border", "stroke/regular", "#8B5CF6", 2)
 	try { set.strokeAlign = "OUTSIDE" } catch {}
 	try { set.dashPattern = [8, 4] } catch {}
 	try { set.fills = [] } catch {}
@@ -148,6 +148,21 @@ export function bindNum(node: any, field: string, token: string, fallback: numbe
 	if (e && e.variable && typeof node.setBoundVariable === "function") {
 		try { node.setBoundVariable(field, e.variable) } catch {}
 	}
+}
+
+// Bind a node's STROKE color to a variable WITHOUT touching stroke weight — for real SVG icon
+// glyphs (Tabler outline paths use stroke=currentColor; we recolor each to a bound DS variable so
+// the icon follows the theme while keeping the glyph's native stroke width).
+export function bindStrokeColorOnly(node: any, token: string, fallback: string): void {
+	const e = REG.colors.get(token)
+	const paint = solid(e ? e.hex : fallback)
+	if (e && e.variable && hasVars()) {
+		try {
+			node.strokes = [figma.variables.setBoundVariableForPaint(paint, "color", e.variable)]
+			return
+		} catch {}
+	}
+	try { node.strokes = [paint] } catch {}
 }
 
 export function pad(node: any, vTok: string, hTok: string): void {

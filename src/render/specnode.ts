@@ -3,12 +3,14 @@
 //   frame · text · icon · box · divider · spacer · instance
 
 import { CFG, MASTERS, TYPO } from "../registry"
+import { ICONS } from "../icons.generated"
 import {
 	add,
 	af,
 	align,
 	applyEffectStyle,
 	applyTextStyle,
+	bindStrokeColorOnly,
 	gap,
 	pad,
 	pinWidth,
@@ -105,10 +107,33 @@ function makeBox(node: any): any {
 	return f
 }
 
+// Recolor every stroked vector in an SVG-icon subtree to a bound DS variable. Tabler outline glyphs
+// draw with stroke=currentColor (→ black); the invisible 24×24 bounding-box path has no stroke so it
+// is skipped. Keeps the glyph's native stroke width.
+function colorizeIconStrokes(node: any, token: string, fallback: string): void {
+	try { if (Array.isArray(node.strokes) && node.strokes.length) bindStrokeColorOnly(node, token, fallback) } catch {}
+	for (const ch of node.children || []) colorizeIconStrokes(ch, token, fallback)
+}
+
 function makeIcon(node: any): any {
-	// Placeholder square sized to the icon's nominal size; real glyph rendering is a later phase.
 	const size = typeof node.size === "number" ? node.size : 16
-	const f = af("icon", "HORIZONTAL")
+	const glyph: string | undefined = node.glyph
+	const svg = glyph ? ICONS[glyph] : null
+	// Real Figma: render the ACTUAL Tabler glyph as vectors (figma.createNodeFromSvg), sized to `size`
+	// and recolored to the bound token. Feature-detected — the headless stub has no createNodeFromSvg,
+	// so it falls through to the placeholder square below (which keeps the harness paint-clean).
+	if (svg && typeof figma !== "undefined" && typeof (figma as any).createNodeFromSvg === "function") {
+		try {
+			const sized = svg.replace('width="24"', `width="${size}"`).replace('height="24"', `height="${size}"`)
+			const n = (figma as any).createNodeFromSvg(sized)
+			try { n.name = "icon:" + glyph } catch {}
+			try { n.fills = [] } catch {}
+			if (node.color) colorizeIconStrokes(n, node.color, "#0f172a")
+			return n
+		} catch {}
+	}
+	// Placeholder square (bound fill) — used under the stub and for any glyph-less icon node.
+	const f = af("icon" + (glyph ? ":" + glyph : ""), "HORIZONTAL")
 	try { f.resize(size, size) } catch {}
 	try {
 		f.primaryAxisSizingMode = "FIXED"

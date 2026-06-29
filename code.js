@@ -1,5 +1,7 @@
 (() => {
   var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __propIsEnum = Object.prototype.propertyIsEnumerable;
@@ -15,6 +17,7 @@
       }
     return a;
   };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
   // src/registry.ts
   var REG = {
@@ -147,7 +150,7 @@
     gap(set, "space/sm", 8);
     pad(set, "space/lg", "space/lg");
     radius(set, "radius/md", 6);
-    setStrokeToken(set, "color/component-set-border", "stroke/regular", "#8B5CF6", 2);
+    setStrokeToken(set, "component/set-border", "stroke/regular", "#8B5CF6", 2);
     try {
       set.strokeAlign = "OUTSIDE";
     } catch (e) {
@@ -228,6 +231,21 @@
         node.setBoundVariable(field, e.variable);
       } catch (e2) {
       }
+    }
+  }
+  function bindStrokeColorOnly(node, token, fallback) {
+    const e = REG.colors.get(token);
+    const paint = solid(e ? e.hex : fallback);
+    if (e && e.variable && hasVars()) {
+      try {
+        node.strokes = [figma.variables.setBoundVariableForPaint(paint, "color", e.variable)];
+        return;
+      } catch (e2) {
+      }
+    }
+    try {
+      node.strokes = [paint];
+    } catch (e2) {
     }
   }
   function pad(node, vTok, hTok) {
@@ -314,6 +332,40 @@
     }
     return pg;
   }
+
+  // src/icons.generated.ts
+  var ICONS = {
+    "plus": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>',
+    "minus": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l14 0" /></svg>',
+    "x": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>',
+    "check": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l5 5l10 -10" /></svg>',
+    "chevron-down": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6 9l6 6l6 -6" /></svg>',
+    "chevron-up": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6 15l6 -6l6 6" /></svg>',
+    "chevron-left": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M15 6l-6 6l6 6" /></svg>',
+    "chevron-right": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M9 6l6 6l-6 6" /></svg>',
+    "folder": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" /></svg>',
+    "search": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>',
+    "settings": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>',
+    "user": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg>',
+    "bell": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /></svg>',
+    "edit": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>',
+    "trash": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>',
+    "dots": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></svg>',
+    "dots-vertical": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></svg>',
+    "info-circle": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M12 9h.01" /><path d="M11 12h1v4h1" /></svg>',
+    "circle-check": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M9 12l2 2l4 -4" /></svg>',
+    "circle-x": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M10 10l4 4m0 -4l-4 4" /></svg>',
+    "circle-plus": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M9 12h6" /><path d="M12 9v6" /></svg>',
+    "alert-triangle": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /><path d="M12 16h.01" /></svg>',
+    "layout-grid": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg>',
+    "bolt": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" /></svg>',
+    "loader-2": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 3a9 9 0 1 0 9 9" /></svg>',
+    "arrow-right": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg>',
+    "eye": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>',
+    "calendar": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M11 15h1" /><path d="M12 15v3" /></svg>',
+    "lock": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></svg>',
+    "mail": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10" /><path d="M3 7l9 6l9 -6" /></svg>'
+  };
 
   // src/render/specnode.ts
   var instanceLog = { resolved: 0, unresolved: [] };
@@ -413,9 +465,35 @@
     if (node.stroke) setStrokeToken(f, node.stroke[0], node.stroke[1], node.stroke[2], node.stroke[3]);
     return f;
   }
+  function colorizeIconStrokes(node, token, fallback) {
+    try {
+      if (Array.isArray(node.strokes) && node.strokes.length) bindStrokeColorOnly(node, token, fallback);
+    } catch (e) {
+    }
+    for (const ch of node.children || []) colorizeIconStrokes(ch, token, fallback);
+  }
   function makeIcon(node) {
     const size = typeof node.size === "number" ? node.size : 16;
-    const f = af("icon", "HORIZONTAL");
+    const glyph = node.glyph;
+    const svg = glyph ? ICONS[glyph] : null;
+    if (svg && typeof figma !== "undefined" && typeof figma.createNodeFromSvg === "function") {
+      try {
+        const sized = svg.replace('width="24"', `width="${size}"`).replace('height="24"', `height="${size}"`);
+        const n = figma.createNodeFromSvg(sized);
+        try {
+          n.name = "icon:" + glyph;
+        } catch (e) {
+        }
+        try {
+          n.fills = [];
+        } catch (e) {
+        }
+        if (node.color) colorizeIconStrokes(n, node.color, "#0f172a");
+        return n;
+      } catch (e) {
+      }
+    }
+    const f = af("icon" + (glyph ? ":" + glyph : ""), "HORIZONTAL");
     try {
       f.resize(size, size);
     } catch (e) {
@@ -465,7 +543,7 @@
     }
     let entry = m.variants[0];
     if (node.props) {
-      const found = m.variants.find((v) => propsMatch(v.props, node.props));
+      const found = m.variants.find((v4) => propsMatch(v4.props, node.props));
       if (found) entry = found;
     }
     let inst;
@@ -613,21 +691,21 @@
     return "Regular";
   }
   async function localCollections() {
-    const v = typeof figma !== "undefined" && figma.variables;
-    if (!v) return [];
+    const v4 = typeof figma !== "undefined" && figma.variables;
+    if (!v4) return [];
     try {
-      if (typeof v.getLocalVariableCollectionsAsync === "function") return await v.getLocalVariableCollectionsAsync();
-      if (typeof v.getLocalVariableCollections === "function") return v.getLocalVariableCollections();
+      if (typeof v4.getLocalVariableCollectionsAsync === "function") return await v4.getLocalVariableCollectionsAsync();
+      if (typeof v4.getLocalVariableCollections === "function") return v4.getLocalVariableCollections();
     } catch (e) {
     }
     return [];
   }
   async function localVariables() {
-    const v = typeof figma !== "undefined" && figma.variables;
-    if (!v) return [];
+    const v4 = typeof figma !== "undefined" && figma.variables;
+    if (!v4) return [];
     try {
-      if (typeof v.getLocalVariablesAsync === "function") return await v.getLocalVariablesAsync();
-      if (typeof v.getLocalVariables === "function") return v.getLocalVariables();
+      if (typeof v4.getLocalVariablesAsync === "function") return await v4.getLocalVariablesAsync();
+      if (typeof v4.getLocalVariables === "function") return v4.getLocalVariables();
     } catch (e) {
     }
     return [];
@@ -708,7 +786,7 @@
     const exText = await localTextStyles();
     const exEffect = await localEffectStyles();
     const reuseColl = (name) => exColls.find((c) => c && c.name === name);
-    const reuseVar = (name, coll) => exVars.find((v) => v && v.name === name && v.variableCollectionId === coll.id);
+    const reuseVar = (name, coll) => exVars.find((v4) => v4 && v4.name === name && v4.variableCollectionId === coll.id);
     const reuseText = (name) => exText.find((s) => s && s.name === name);
     const reuseEffect = (name) => exEffect.find((s) => s && s.name === name);
     let primColl = null;
@@ -719,32 +797,32 @@
     }
     for (const [name, hex] of Object.entries(prims.color || {})) {
       if (primColl) {
-        const v = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
+        const v4 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
         try {
-          v.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v4.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         try {
-          v.setValueForMode(baseMode, hexToRgb(String(hex)));
+          v4.setValueForMode(baseMode, hexToRgb(String(hex)));
         } catch (e) {
         }
-        primVar.set(name, v);
-        REG.colors.set(name, { hex: String(hex), variable: v });
+        primVar.set(name, v4);
+        REG.colors.set(name, { hex: String(hex), variable: v4 });
       } else REG.colors.set(name, { hex: String(hex), variable: null });
     }
     for (const [name, val] of Object.entries(prims.number || {})) {
       if (primColl) {
-        const v = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
+        const v4 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
         try {
-          v.scopes = numberScopes(name);
+          v4.scopes = numberScopes(name);
         } catch (e) {
         }
         try {
-          v.setValueForMode(baseMode, Number(val));
+          v4.setValueForMode(baseMode, Number(val));
         } catch (e) {
         }
-        primVar.set(name, v);
-        REG.numbers.set(name, { value: Number(val), variable: v });
+        primVar.set(name, v4);
+        REG.numbers.set(name, { value: Number(val), variable: v4 });
       } else REG.numbers.set(name, { value: Number(val), variable: null });
     }
     const themeModes = schema.meta.themeModes;
@@ -758,21 +836,21 @@
       const firstRef = byMode[themeModes[0]];
       const fallbackHex = (prims.color || {})[firstRef] || "#000000";
       if (themeColl) {
-        const v = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
+        const v4 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
         try {
-          v.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v4.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         themeModes.forEach((mode, i) => {
           const ref = byMode[mode];
           const tgt = primVar.get(ref);
           try {
-            if (tgt) v.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
-            else v.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
+            if (tgt) v4.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
+            else v4.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
           } catch (e) {
           }
         });
-        REG.colors.set(name, { hex: String(fallbackHex), variable: v });
+        REG.colors.set(name, { hex: String(fallbackHex), variable: v4 });
       } else REG.colors.set(name, { hex: String(fallbackHex), variable: null });
     }
     const densityModes = schema.meta.densityModes;
@@ -785,18 +863,18 @@
     for (const [name, byMode] of Object.entries(tokens.dimensions || {})) {
       const firstVal = Number(byMode[densityModes[0]]) || 0;
       if (dimColl) {
-        const v = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
+        const v4 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
         try {
-          v.scopes = numberScopes(name);
+          v4.scopes = numberScopes(name);
         } catch (e) {
         }
         densityModes.forEach((mode, i) => {
           try {
-            v.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
+            v4.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
           } catch (e) {
           }
         });
-        REG.numbers.set(name, { value: firstVal, variable: v });
+        REG.numbers.set(name, { value: firstVal, variable: v4 });
       } else REG.numbers.set(name, { value: firstVal, variable: null });
     }
     for (const [name, spec] of Object.entries(tokens.typography || {})) {
@@ -871,8 +949,8 @@
       if (!c.name) errors.push("a component is missing a name");
       if (!Array.isArray(c.variants) || !c.variants.length)
         errors.push("component " + (c.name || "?") + " has no variants");
-      for (const v of c.variants || [])
-        if (!v.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
+      for (const v4 of c.variants || [])
+        if (!v4.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
     }
     for (const p of s.pages || []) if (!p.node) errors.push("page " + (p.name || "?") + " is missing node");
     return { ok: errors.length === 0, errors };
@@ -898,7 +976,7 @@
       if (n.effect) effects.add(n.effect);
       for (const ch of n.children || []) walk(ch);
     };
-    for (const c of s.components || []) for (const v of c.variants || []) walk(v.node);
+    for (const c of s.components || []) for (const v4 of c.variants || []) walk(v4.node);
     for (const p of s.pages || []) walk(p.node);
     return {
       colors: [...colors],
@@ -1048,85 +1126,526 @@
   // design/foundations/primitives.ts
   var primitives_default = {
     color: {
-      "base/white": "#FFFFFF",
+      "slate/50": "#F8FAFC",
+      "slate/75": "#F4F7FA",
+      "slate/100": "#F1F5F9",
+      "slate/150": "#E9EEF4",
+      "slate/200": "#E2E8F0",
+      "slate/250": "#D6DEE8",
+      "slate/300": "#CBD5E1",
+      "slate/400": "#94A3B8",
+      "slate/500": "#64748B",
+      "slate/600": "#475569",
+      "slate/700": "#334155",
+      "slate/800": "#1E293B",
+      "slate/900": "#0F172A",
+      "slate/950": "#020617",
       "gray/50": "#F9FAFB",
+      "gray/75": "#F6F7F8",
       "gray/100": "#F3F4F6",
+      "gray/150": "#ECEDF0",
       "gray/200": "#E5E7EB",
+      "gray/250": "#DBDEE3",
       "gray/300": "#D1D5DB",
       "gray/400": "#9CA3AF",
       "gray/500": "#6B7280",
       "gray/600": "#4B5563",
       "gray/700": "#374151",
       "gray/800": "#1F2937",
+      "gray/850": "#18202F",
       "gray/900": "#111827",
       "gray/950": "#030712",
-      "blue/100": "#DBEAFE",
-      "blue/300": "#93C5FD",
-      "blue/500": "#3B82F6",
-      "blue/700": "#1D4ED8",
-      "blue/950": "#172554",
-      "green/100": "#DCFCE7",
-      "green/400": "#4ADE80",
-      "green/500": "#22C55E",
-      "green/700": "#15803D",
-      "green/950": "#052E16",
-      "amber/100": "#FEF3C7",
-      "amber/400": "#FBBF24",
-      "amber/500": "#F59E0B",
-      "amber/700": "#B45309",
-      "amber/950": "#451A03",
+      "zinc/50": "#FAFAFA",
+      "zinc/100": "#F4F4F5",
+      "zinc/200": "#E4E4E7",
+      "zinc/300": "#D4D4D8",
+      "zinc/400": "#A1A1AA",
+      "zinc/500": "#71717A",
+      "zinc/600": "#52525B",
+      "zinc/700": "#3F3F46",
+      "zinc/800": "#27272A",
+      "zinc/900": "#18181B",
+      "zinc/950": "#09090B",
+      "neutral/50": "#FAFAFA",
+      "neutral/100": "#F5F5F5",
+      "neutral/200": "#E5E5E5",
+      "neutral/300": "#D4D4D4",
+      "neutral/400": "#A3A3A3",
+      "neutral/500": "#737373",
+      "neutral/600": "#525252",
+      "neutral/700": "#404040",
+      "neutral/800": "#262626",
+      "neutral/900": "#171717",
+      "neutral/950": "#0A0A0A",
+      "stone/50": "#FAFAF9",
+      "stone/100": "#F5F5F4",
+      "stone/200": "#E7E5E4",
+      "stone/300": "#D6D3D1",
+      "stone/400": "#A8A29E",
+      "stone/500": "#78716C",
+      "stone/600": "#57534E",
+      "stone/700": "#44403C",
+      "stone/800": "#292524",
+      "stone/900": "#1C1917",
+      "stone/950": "#0C0A09",
+      "red/50": "#FEF2F2",
       "red/100": "#FEE2E2",
+      "red/200": "#FECACA",
+      "red/300": "#FCA5A5",
       "red/400": "#F87171",
       "red/500": "#EF4444",
+      "red/600": "#DC2626",
       "red/700": "#B91C1C",
+      "red/800": "#991B1B",
+      "red/900": "#7F1D1D",
       "red/950": "#450A0A",
+      "orange/50": "#FFF7ED",
+      "orange/100": "#FFEDD5",
+      "orange/200": "#FED7AA",
+      "orange/300": "#FDBA74",
+      "orange/400": "#FB923C",
+      "orange/500": "#F97316",
+      "orange/600": "#EA580C",
+      "orange/700": "#C2410C",
+      "orange/800": "#9A3412",
+      "orange/900": "#7C2D12",
+      "orange/950": "#431407",
+      "amber/50": "#FFFBEB",
+      "amber/100": "#FEF3C7",
+      "amber/200": "#FDE68A",
+      "amber/300": "#FCD34D",
+      "amber/400": "#FBBF24",
+      "amber/500": "#F59E0B",
+      "amber/600": "#D97706",
+      "amber/700": "#B45309",
+      "amber/800": "#92400E",
+      "amber/900": "#78350F",
+      "amber/950": "#451A03",
+      "yellow/50": "#FEFCE8",
+      "yellow/100": "#FEF9C3",
+      "yellow/200": "#FEF08A",
+      "yellow/300": "#FDE047",
+      "yellow/400": "#FACC15",
+      "yellow/500": "#EAB308",
+      "yellow/600": "#CA8A04",
+      "yellow/700": "#A16207",
+      "yellow/800": "#854D0E",
+      "yellow/900": "#713F12",
+      "yellow/950": "#422006",
+      "lime/50": "#F7FEE7",
+      "lime/100": "#ECFCCB",
+      "lime/200": "#D9F99D",
+      "lime/300": "#BEF264",
+      "lime/400": "#A3E635",
+      "lime/500": "#84CC16",
+      "lime/600": "#65A30D",
+      "lime/700": "#4D7C0F",
+      "lime/800": "#3F6212",
+      "lime/900": "#365314",
+      "lime/950": "#1A2E05",
+      "green/50": "#F0FDF4",
+      "green/100": "#DCFCE7",
+      "green/200": "#BBF7D0",
+      "green/300": "#86EFAC",
+      "green/400": "#4ADE80",
+      "green/500": "#22C55E",
+      "green/600": "#16A34A",
+      "green/700": "#15803D",
+      "green/800": "#166534",
+      "green/900": "#14532D",
+      "green/950": "#052E16",
+      "emerald/50": "#ECFDF5",
+      "emerald/100": "#D1FAE5",
+      "emerald/200": "#A7F3D0",
+      "emerald/300": "#6EE7B7",
+      "emerald/400": "#34D399",
+      "emerald/500": "#10B981",
+      "emerald/600": "#059669",
+      "emerald/700": "#047857",
+      "emerald/800": "#065F46",
+      "emerald/900": "#064E3B",
+      "emerald/950": "#022C22",
+      "teal/50": "#F0FDFA",
+      "teal/100": "#CCFBF1",
+      "teal/200": "#99F6E4",
+      "teal/300": "#5EEAD4",
+      "teal/400": "#2DD4BF",
+      "teal/500": "#14B8A6",
+      "teal/600": "#0D9488",
+      "teal/700": "#0F766E",
+      "teal/800": "#115E59",
+      "teal/900": "#134E4A",
+      "teal/950": "#042F2E",
+      "cyan/50": "#ECFEFF",
+      "cyan/100": "#CFFAFE",
+      "cyan/200": "#A5F3FC",
+      "cyan/300": "#67E8F9",
+      "cyan/400": "#22D3EE",
+      "cyan/500": "#06B6D4",
+      "cyan/600": "#0891B2",
+      "cyan/700": "#0E7490",
+      "cyan/800": "#155E75",
+      "cyan/900": "#164E63",
+      "cyan/950": "#083344",
+      "sky/50": "#F0F9FF",
       "sky/100": "#E0F2FE",
+      "sky/150": "#CDECFE",
+      "sky/200": "#BAE6FD",
+      "sky/300": "#7DD3FC",
       "sky/400": "#38BDF8",
       "sky/500": "#0EA5E9",
+      "sky/600": "#0284C7",
       "sky/700": "#0369A1",
+      "sky/800": "#075985",
+      "sky/900": "#0C4A6E",
       "sky/950": "#082F49",
+      "blue/50": "#EFF6FF",
+      "blue/100": "#DBEAFE",
+      "blue/200": "#BFDBFE",
+      "blue/300": "#93C5FD",
+      "blue/400": "#60A5FA",
+      "blue/500": "#3B82F6",
+      "blue/600": "#2563EB",
+      "blue/700": "#1D4ED8",
+      "blue/800": "#1E40AF",
+      "blue/900": "#1E3A8A",
+      "blue/950": "#172554",
+      "indigo/50": "#EEF2FF",
+      "indigo/100": "#E0E7FF",
+      "indigo/200": "#C7D2FE",
+      "indigo/300": "#A5B4FC",
+      "indigo/400": "#818CF8",
+      "indigo/500": "#6366F1",
+      "indigo/600": "#4F46E5",
+      "indigo/700": "#4338CA",
+      "indigo/800": "#3730A3",
+      "indigo/900": "#312E81",
+      "indigo/950": "#1E1B4B",
+      "violet/50": "#F5F3FF",
+      "violet/100": "#EDE9FE",
+      "violet/200": "#DDD6FE",
       "violet/300": "#C4B5FD",
-      "violet/500": "#8B5CF6"
+      "violet/400": "#A78BFA",
+      "violet/500": "#8B5CF6",
+      "violet/600": "#7C3AED",
+      "violet/700": "#6D28D9",
+      "violet/800": "#5B21B6",
+      "violet/900": "#4C1D95",
+      "violet/950": "#2E1065",
+      "purple/50": "#FAF5FF",
+      "purple/100": "#F3E8FF",
+      "purple/200": "#E9D5FF",
+      "purple/300": "#D8B4FE",
+      "purple/400": "#C084FC",
+      "purple/500": "#A855F7",
+      "purple/600": "#9333EA",
+      "purple/700": "#7E22CE",
+      "purple/800": "#6B21A8",
+      "purple/900": "#581C87",
+      "purple/950": "#3B0764",
+      "fuchsia/50": "#FDF4FF",
+      "fuchsia/100": "#FAE8FF",
+      "fuchsia/200": "#F5D0FE",
+      "fuchsia/300": "#F0ABFC",
+      "fuchsia/400": "#E879F9",
+      "fuchsia/500": "#D946EF",
+      "fuchsia/600": "#C026D3",
+      "fuchsia/700": "#A21CAF",
+      "fuchsia/800": "#86198F",
+      "fuchsia/900": "#701A75",
+      "fuchsia/950": "#4A044E",
+      "pink/50": "#FDF2F8",
+      "pink/100": "#FCE7F3",
+      "pink/200": "#FBCFE8",
+      "pink/300": "#F9A8D4",
+      "pink/400": "#F472B6",
+      "pink/500": "#EC4899",
+      "pink/600": "#DB2777",
+      "pink/700": "#BE185D",
+      "pink/800": "#9D174D",
+      "pink/900": "#831843",
+      "pink/950": "#500724",
+      "rose/50": "#FFF1F2",
+      "rose/100": "#FFE4E6",
+      "rose/200": "#FECDD3",
+      "rose/300": "#FDA4AF",
+      "rose/400": "#FB7185",
+      "rose/500": "#F43F5E",
+      "rose/600": "#E11D48",
+      "rose/700": "#BE123C",
+      "rose/800": "#9F1239",
+      "rose/900": "#881337",
+      "rose/950": "#4C0519",
+      "brown/50": "#FDF8F6",
+      "brown/100": "#F2E8E5",
+      "brown/200": "#EADDD7",
+      "brown/300": "#E0CEC7",
+      "brown/400": "#D2BAB0",
+      "brown/500": "#BFA094",
+      "brown/600": "#A18072",
+      "brown/700": "#977669",
+      "brown/800": "#846358",
+      "brown/900": "#43302B",
+      "brown/950": "#3E1F0D",
+      "light-blue/50": "#F0F9FF",
+      "light-blue/100": "#E0F2FE",
+      "light-blue/200": "#BAE6FD",
+      "light-blue/300": "#7DD3FC",
+      "light-blue/400": "#38BDF8",
+      "light-blue/500": "#0EA5E9",
+      "light-blue/600": "#0284C7",
+      "light-blue/700": "#0369A1",
+      "light-blue/800": "#075985",
+      "light-blue/900": "#0C4A6E",
+      "light-blue/950": "#082F49",
+      "warm-gray/50": "#FAFAF9",
+      "warm-gray/100": "#F5F5F4",
+      "warm-gray/200": "#E7E5E4",
+      "warm-gray/300": "#D6D3D1",
+      "warm-gray/400": "#A8A29E",
+      "warm-gray/500": "#78716C",
+      "warm-gray/600": "#57534E",
+      "warm-gray/700": "#44403C",
+      "warm-gray/800": "#292524",
+      "warm-gray/900": "#1C1917",
+      "warm-gray/950": "#0C0A09",
+      "true-gray/50": "#FAFAFA",
+      "true-gray/100": "#F5F5F5",
+      "true-gray/200": "#E5E5E5",
+      "true-gray/300": "#D4D4D4",
+      "true-gray/400": "#A3A3A3",
+      "true-gray/500": "#737373",
+      "true-gray/600": "#525252",
+      "true-gray/700": "#404040",
+      "true-gray/800": "#262626",
+      "true-gray/900": "#171717",
+      "true-gray/950": "#0A0A0A",
+      "cool-gray/50": "#F9FAFB",
+      "cool-gray/100": "#F3F4F6",
+      "cool-gray/200": "#E5E7EB",
+      "cool-gray/300": "#D1D5DB",
+      "cool-gray/400": "#9CA3AF",
+      "cool-gray/500": "#6B7280",
+      "cool-gray/600": "#4B5563",
+      "cool-gray/700": "#374151",
+      "cool-gray/800": "#1F2937",
+      "cool-gray/900": "#111827",
+      "cool-gray/950": "#030712",
+      "blue-gray/50": "#F8FAFC",
+      "blue-gray/100": "#F1F5F9",
+      "blue-gray/200": "#E2E8F0",
+      "blue-gray/300": "#CBD5E1",
+      "blue-gray/400": "#94A3B8",
+      "blue-gray/500": "#64748B",
+      "blue-gray/600": "#475569",
+      "blue-gray/700": "#334155",
+      "blue-gray/800": "#1E293B",
+      "blue-gray/900": "#0F172A",
+      "blue-gray/950": "#020617",
+      "base/white": "#FFFFFF",
+      "base/gray": "#8C8C8C",
+      "base/black": "#000000",
+      "company/elabram-blue": "#252461",
+      "company/elabram-orange": "#F15A29",
+      "company/elabram-yellow": "#FFF100",
+      "illustration/skin-a1": "#FFC4C3",
+      "illustration/skin-a2": "#FFA8A7",
+      "illustration/skin-a3": "#F28F8F",
+      "illustration/skin-a4": "#B16668",
+      "illustration/skin-b1": "#FFBDA7",
+      "illustration/skin-b2": "#F0997A",
+      "illustration/skin-b3": "#F28F8F",
+      "illustration/skin-b4": "#B16668",
+      "illustration/skin-c1": "#F28F8F",
+      "illustration/skin-c2": "#B16668",
+      "illustration/skin-c3": "#FFA8A7",
+      "illustration/skin-d1": "#C8856A",
+      "illustration/skin-d2": "#AF6152",
+      "illustration/skin-d3": "#FFA8A7",
+      "illustration/skin-e1": "#B16668",
+      "illustration/skin-e2": "#9A4A4D",
+      "illustration/skin-e3": "#F28F8F",
+      "illustration/hair-1": "#263238",
+      "illustration/hair-2": "#E0E0E0",
+      "illustration/hair-3": "#F0997A",
+      "illustration/hair-4": "#FFBDA7",
+      "other/proto-backdrop": "#000000",
+      "other/white-40%": "#FFFFFF",
+      "other/white-25%": "#FFFFFF",
+      "social/facebook": "#1877F2",
+      "social/instagram-gd-1": "#FAAD4F",
+      "social/instagram-gd-2": "#DD2A7B",
+      "social/instagram-gd-3": "#9537B0",
+      "social/instagram-gd-4": "#515BD4",
+      "social/tiktok-1": "#00F7EF",
+      "social/tiktok-2": "#FF004F",
+      "social/youtube": "#FF0209",
+      "social/linkedin": "#007EBB"
     },
     number: {
+      "stroke/none": 0,
       "stroke/thin": 1,
       "stroke/regular": 2,
+      "radius/none": 0,
       "radius/md": 6,
       "radius/lg": 8,
-      "radius/full": 9999
+      "radius/full": 9999,
+      "radius/figma-frame": 16,
+      "radius/figma-section": 32
     }
   };
 
   // design/foundations/semantic.ts
   var semantic_default = {
-    "color/text-head": { Light: "gray/800", Dark: "gray/100" },
-    "color/text-body": { Light: "gray/600", Dark: "gray/400" },
-    "color/text-mute": { Light: "gray/400", Dark: "gray/500" },
-    "color/surface-soft": { Light: "gray/50", Dark: "gray/950" },
-    "color/surface-strong": { Light: "gray/200", Dark: "gray/800" },
-    "color/border-soft": { Light: "gray/200", Dark: "gray/800" },
-    "color/border-strong": { Light: "gray/300", Dark: "gray/700" },
-    "color/pure-white": { Light: "base/white", Dark: "gray/900" },
-    "color/brand": { Light: "blue/500", Dark: "blue/300" },
-    "color/brand-strong": { Light: "blue/700", Dark: "blue/500" },
-    "color/brand-surface-soft": { Light: "blue/100", Dark: "blue/950" },
-    "color/success": { Light: "green/500", Dark: "green/400" },
-    "color/success-strong": { Light: "green/700", Dark: "green/500" },
-    "color/success-surface-soft": { Light: "green/100", Dark: "green/950" },
-    "color/warning": { Light: "amber/500", Dark: "amber/400" },
-    "color/warning-strong": { Light: "amber/700", Dark: "amber/500" },
-    "color/warning-surface-soft": { Light: "amber/100", Dark: "amber/950" },
-    "color/error": { Light: "red/500", Dark: "red/400" },
-    "color/error-strong": { Light: "red/700", Dark: "red/500" },
-    "color/error-surface-soft": { Light: "red/100", Dark: "red/950" },
-    "color/info": { Light: "sky/500", Dark: "sky/400" },
-    "color/info-strong": { Light: "sky/700", Dark: "sky/500" },
-    "color/info-surface-soft": { Light: "sky/100", Dark: "sky/950" },
-    "color/component-set-border": { Light: "violet/500", Dark: "violet/300" }
+    "system/text-mute": { Light: "gray/400", Dark: "gray/500" },
+    "system/text-body": { Light: "gray/600", Dark: "gray/400" },
+    "system/text-head": { Light: "gray/800", Dark: "gray/100" },
+    "system/surface-soft": { Light: "gray/50", Dark: "gray/950" },
+    "system/surface-medium": { Light: "gray/75", Dark: "gray/850" },
+    "system/surface-strong": { Light: "gray/100", Dark: "gray/800" },
+    "system/border-soft": { Light: "gray/200", Dark: "gray/800" },
+    "system/border-medium": { Light: "gray/250", Dark: "gray/800" },
+    "system/border-strong": { Light: "gray/300", Dark: "gray/700" },
+    "neutral/muted": { Light: "gray/200", Dark: "gray/800" },
+    "neutral/pure-white": { Light: "base/white", Dark: "gray/900" },
+    "neutral/pure-black": { Light: "base/black", Dark: "gray/100" },
+    "neutral/pure-gray": { Light: "base/gray", Dark: "base/gray" },
+    "brand/brand": { Light: "blue/500", Dark: "blue/300" },
+    "brand/brand-strong": { Light: "blue/700", Dark: "blue/500" },
+    "brand/brand-surface-soft": { Light: "blue/100", Dark: "blue/950" },
+    "brand/brand-surface-strong": { Light: "blue/200", Dark: "blue/800" },
+    "brand/accent": { Light: "purple/500", Dark: "purple/300" },
+    "brand/accent-strong": { Light: "purple/700", Dark: "purple/500" },
+    "brand/accent-surface-soft": { Light: "purple/100", Dark: "purple/950" },
+    "brand/accent-surface-strong": { Light: "purple/200", Dark: "purple/800" },
+    "brand/elabram-blue": { Light: "company/elabram-blue", Dark: "gray/50" },
+    "brand/elabram-orange": { Light: "company/elabram-orange", Dark: "company/elabram-orange" },
+    "brand/elabram-yellow": { Light: "company/elabram-yellow", Dark: "company/elabram-yellow" },
+    "semantic/success": { Light: "green/500", Dark: "green/400" },
+    "semantic/success-strong": { Light: "green/700", Dark: "green/500" },
+    "semantic/success-surface-soft": { Light: "green/100", Dark: "green/950" },
+    "semantic/success-surface-strong": { Light: "green/200", Dark: "green/800" },
+    "semantic/warning": { Light: "amber/500", Dark: "amber/400" },
+    "semantic/warning-strong": { Light: "amber/700", Dark: "amber/500" },
+    "semantic/warning-surface-soft": { Light: "amber/100", Dark: "amber/950" },
+    "semantic/warning-surface-strong": { Light: "amber/200", Dark: "amber/800" },
+    "semantic/error": { Light: "red/500", Dark: "red/400" },
+    "semantic/error-strong": { Light: "red/700", Dark: "red/500" },
+    "semantic/error-surface-soft": { Light: "red/100", Dark: "red/950" },
+    "semantic/error-surface-strong": { Light: "red/200", Dark: "red/800" },
+    "semantic/info": { Light: "sky/500", Dark: "sky/400" },
+    "semantic/info-strong": { Light: "sky/700", Dark: "sky/500" },
+    "semantic/info-surface-soft": { Light: "sky/100", Dark: "sky/950" },
+    "semantic/info-surface-strong": { Light: "sky/200", Dark: "sky/800" },
+    "semantic/sem-teal": { Light: "teal/500", Dark: "teal/400" },
+    "semantic/sem-teal-strong": { Light: "teal/700", Dark: "teal/500" },
+    "semantic/sem-teal-surface-soft": { Light: "teal/100", Dark: "teal/950" },
+    "semantic/sem-teal-surface-strong": { Light: "teal/200", Dark: "teal/800" },
+    "semantic/sem-lime": { Light: "lime/500", Dark: "lime/400" },
+    "semantic/sem-lime-strong": { Light: "lime/700", Dark: "lime/500" },
+    "semantic/sem-lime-surface-soft": { Light: "lime/100", Dark: "lime/950" },
+    "semantic/sem-lime-surface-strong": { Light: "lime/200", Dark: "lime/800" },
+    "semantic/sem-indigo": { Light: "indigo/500", Dark: "indigo/400" },
+    "semantic/sem-indigo-strong": { Light: "indigo/700", Dark: "indigo/500" },
+    "semantic/sem-indigo-surface-soft": { Light: "indigo/100", Dark: "indigo/950" },
+    "semantic/sem-indigo-surface-strong": { Light: "indigo/200", Dark: "indigo/800" },
+    "semantic/sem-yellow": { Light: "yellow/400", Dark: "yellow/300" },
+    "semantic/sem-yellow-strong": { Light: "yellow/700", Dark: "yellow/500" },
+    "semantic/sem-yellow-surface-soft": { Light: "yellow/100", Dark: "yellow/950" },
+    "semantic/sem-yellow-surface-strong": { Light: "yellow/200", Dark: "yellow/800" },
+    "semantic/sem-sky": { Light: "sky/500", Dark: "sky/400" },
+    "semantic/sem-sky-strong": { Light: "sky/700", Dark: "sky/500" },
+    "semantic/sem-sky-surface-soft": { Light: "sky/100", Dark: "sky/950" },
+    "semantic/sem-sky-surface-med": { Light: "sky/150", Dark: "sky/900" },
+    "semantic/sem-sky-surface-strong": { Light: "sky/200", Dark: "sky/800" },
+    "component/button-hover": { Light: "blue/600", Dark: "blue/400" },
+    "component/sidebar-active": { Light: "blue/900", Dark: "blue/900" },
+    "component/sidebar-background": { Light: "blue/950", Dark: "gray/900" },
+    "component/button-tonal": { Light: "blue/50", Dark: "blue/900" },
+    "component/button-tonal-hover": { Light: "blue/100", Dark: "blue/950" },
+    "component/flag-id-red": { Light: "red/500", Dark: "red/500" },
+    "component/flag-id-white": { Light: "base/white", Dark: "base/white" },
+    "component/embed-topbar": { Light: "true-gray/800", Dark: "true-gray/800" },
+    "component/embed-text": { Light: "base/white", Dark: "base/white" },
+    "component/embed-darken": { Light: "true-gray/950", Dark: "true-gray/950" },
+    "component/embed-separator": { Light: "true-gray/500", Dark: "true-gray/500" },
+    "component/embed-canvas": { Light: "true-gray/600", Dark: "true-gray/600" },
+    "component/embed-text-mute": { Light: "true-gray/400", Dark: "true-gray/400" },
+    "gradient/gd-brand-strong-start": { Light: "blue/400", Dark: "blue/200" },
+    "gradient/gd-brand-strong-end": { Light: "blue/600", Dark: "blue/400" },
+    "gradient/gd-green-strong-start": { Light: "green/400", Dark: "green/200" },
+    "gradient/gd-green-strong-end": { Light: "green/600", Dark: "green/400" },
+    "gradient/gd-amber-start": { Light: "amber/400", Dark: "amber/200" },
+    "gradient/gd-amber-end": { Light: "amber/600", Dark: "amber/400" },
+    "gradient/gd-red-strong-start": { Light: "red/400", Dark: "red/200" },
+    "gradient/gd-red-strong-end": { Light: "red/600", Dark: "red/400" },
+    "gradient/gd-sky-start": { Light: "sky/400", Dark: "sky/200" },
+    "gradient/gd-sky-end": { Light: "sky/600", Dark: "sky/400" },
+    "gradient/gd-elabram-blue": { Light: "company/elabram-blue", Dark: "company/elabram-blue" },
+    "gradient/gd-elabram-orange": { Light: "company/elabram-orange", Dark: "company/elabram-orange" },
+    "gradient/gd-elabram-yellow": { Light: "company/elabram-yellow", Dark: "company/elabram-yellow" },
+    "gradient/gd-elabram-ai-1": { Light: "teal/300", Dark: "teal/300" },
+    "gradient/gd-elabram-ai-2": { Light: "indigo/500", Dark: "indigo/500" },
+    "gradient/gd-elabram-ai-3": { Light: "pink/500", Dark: "pink/500" },
+    "gradient/gd-elabram-ai-4": { Light: "orange/500", Dark: "orange/500" },
+    "gradient/gd-elabram-ai-5": { Light: "yellow/300", Dark: "yellow/300" },
+    "gradient/gd-mute-soft-start": { Light: "gray/200", Dark: "gray/200" },
+    "gradient/gd-mute-soft-end": { Light: "gray/400", Dark: "gray/400" },
+    "gradient/gd-mute-strong-start": { Light: "gray/300", Dark: "gray/300" },
+    "gradient/gd-mute-strong-end": { Light: "gray/500", Dark: "gray/500" },
+    "gradient/gd-brand-soft-start": { Light: "blue/200", Dark: "blue/100" },
+    "gradient/gd-brand-soft-end": { Light: "blue/400", Dark: "blue/300" },
+    "gradient/gd-indigo-start": { Light: "indigo/400", Dark: "indigo/200" },
+    "gradient/gd-indigo-end": { Light: "indigo/600", Dark: "indigo/400" },
+    "gradient/gd-green-soft-start": { Light: "green/200", Dark: "green/100" },
+    "gradient/gd-green-soft-end": { Light: "green/400", Dark: "green/300" },
+    "gradient/gd-red-soft-start": { Light: "red/200", Dark: "red/100" },
+    "gradient/gd-red-soft-end": { Light: "red/400", Dark: "red/300" },
+    "illustration/skin-light-base": { Light: "illustration/skin-a1", Dark: "illustration/skin-a1" },
+    "illustration/skin-light-shadow": { Light: "illustration/skin-a2", Dark: "illustration/skin-a2" },
+    "illustration/skin-light-tongue": { Light: "illustration/skin-a3", Dark: "illustration/skin-a3" },
+    "illustration/skin-light-mouth": { Light: "illustration/skin-a4", Dark: "illustration/skin-a4" },
+    "illustration/skin-fair-base": { Light: "illustration/skin-b1", Dark: "illustration/skin-b1" },
+    "illustration/skin-fair-shadow": { Light: "illustration/skin-b2", Dark: "illustration/skin-b2" },
+    "illustration/skin-fair-tongue": { Light: "illustration/skin-b3", Dark: "illustration/skin-b3" },
+    "illustration/skin-fair-mouth": { Light: "illustration/skin-b4", Dark: "illustration/skin-b4" },
+    "illustration/skin-med-base": { Light: "illustration/skin-c1", Dark: "illustration/skin-c1" },
+    "illustration/skin-med-shadow": { Light: "illustration/skin-c2", Dark: "illustration/skin-c2" },
+    "illustration/skin-med-tongue": { Light: "illustration/skin-c3", Dark: "illustration/skin-c3" },
+    "illustration/skin-brown-base": { Light: "illustration/skin-d1", Dark: "illustration/skin-d1" },
+    "illustration/skin-brown-shadow": { Light: "illustration/skin-d2", Dark: "illustration/skin-d2" },
+    "illustration/skin-brown-tongue": { Light: "illustration/skin-d3", Dark: "illustration/skin-d3" },
+    "illustration/skin-dark-base": { Light: "illustration/skin-e1", Dark: "illustration/skin-e1" },
+    "illustration/skin-dark-shadow": { Light: "illustration/skin-e2", Dark: "illustration/skin-e2" },
+    "illustration/skin-dark-tongue": { Light: "illustration/skin-e3", Dark: "illustration/skin-e3" },
+    "illustration/hair-black": { Light: "illustration/hair-1", Dark: "illustration/hair-1" },
+    "illustration/hair-white": { Light: "illustration/hair-2", Dark: "illustration/hair-2" },
+    "illustration/hair-red": { Light: "illustration/hair-3", Dark: "illustration/hair-3" },
+    "illustration/hair-blonde": { Light: "illustration/hair-4", Dark: "illustration/hair-4" },
+    "other/proto-arrow-base": { Light: "red/500", Dark: "red/500" },
+    "other/proto-arrow-shadow": { Light: "red/700", Dark: "red/700" },
+    "other/proto-backdrop": { Light: "other/proto-backdrop", Dark: "other/proto-backdrop" },
+    "other/figma-section": { Light: "slate/300", Dark: "slate/700" },
+    "other/figma-bg-title": { Light: "slate/100", Dark: "slate/950" },
+    "other/white-40%": { Light: "other/white-40%", Dark: "other/white-40%" },
+    "other/white-25%": { Light: "other/white-25%", Dark: "other/white-25%" },
+    "social/social-white": { Light: "base/white", Dark: "base/white" },
+    "social/social-black": { Light: "base/black", Dark: "base/black" },
+    "social/facebook": { Light: "social/facebook", Dark: "social/facebook" },
+    "social/instagram-gd-1": { Light: "social/instagram-gd-1", Dark: "social/instagram-gd-1" },
+    "social/instagram-gd-2": { Light: "social/instagram-gd-2", Dark: "social/instagram-gd-2" },
+    "social/instagram-gd-3": { Light: "social/instagram-gd-3", Dark: "social/instagram-gd-3" },
+    "social/instagram-gd-4": { Light: "social/instagram-gd-4", Dark: "social/instagram-gd-4" },
+    "social/tiktok-1": { Light: "social/tiktok-1", Dark: "social/tiktok-1" },
+    "social/tiktok-2": { Light: "social/tiktok-2", Dark: "social/tiktok-2" },
+    "social/youtube": { Light: "social/youtube", Dark: "social/youtube" },
+    "social/linkedin": { Light: "social/linkedin", Dark: "social/linkedin" },
+    "component/set-border": { Light: "violet/500", Dark: "violet/300" }
   };
 
   // design/foundations/dimensions.ts
   var dimensions_default = {
+    "space/none": { Standard: 0, Compact: 0 },
     "space/3xs": { Standard: 2, Compact: 2 },
     "space/xxs": { Standard: 4, Compact: 2 },
     "space/xs": { Standard: 6, Compact: 4 },
@@ -1134,98 +1653,206 @@
     "space/md": { Standard: 10, Compact: 8 },
     "space/lg": { Standard: 12, Compact: 8 },
     "space/xl": { Standard: 14, Compact: 10 },
-    "space/xxl": { Standard: 16, Compact: 12 }
+    "space/xxl": { Standard: 16, Compact: 12 },
+    "space/3xl": { Standard: 32, Compact: 24 }
   };
 
   // design/foundations/typography.ts
   var typography_default = {
-    "title/md": { family: "sans", weight: 700, size: 18, line: 24 },
+    "label/sm": { family: "sans", weight: 400, size: 11, line: 16 },
+    "label/sm-bold": { family: "sans", weight: 700, size: 11, line: 16 },
+    "body/sm": { family: "sans", weight: 400, size: 12, line: 16 },
+    "body/sm-bold": { family: "sans", weight: 700, size: 12, line: 16 },
     "body/md": { family: "sans", weight: 400, size: 14, line: 20 },
     "body/md-bold": { family: "sans", weight: 700, size: 14, line: 20 },
-    "body/sm": { family: "sans", weight: 400, size: 12, line: 16 },
-    "label/sm-bold": { family: "sans", weight: 700, size: 11, line: 16 }
+    "body/lg": { family: "sans", weight: 400, size: 16, line: 24 },
+    "body/lg-bold": { family: "sans", weight: 700, size: 16, line: 24 },
+    "title/md": { family: "sans", weight: 400, size: 18, line: 24 },
+    "title/md-bold": { family: "sans", weight: 700, size: 18, line: 24 },
+    "title/lg": { family: "sans", weight: 400, size: 22, line: 28 },
+    "title/lg-bold": { family: "sans", weight: 700, size: 22, line: 28 }
   };
 
   // design/foundations/effects.ts
   var effects_default = {
     "shadow/sm": [{ type: "DROP_SHADOW", x: 0, y: 1, blur: 2, color: "#0000000d" }],
-    "shadow/md": [{ type: "DROP_SHADOW", x: 0, y: 4, blur: 6, color: "#0000001a" }]
+    "shadow/base": [
+      { type: "DROP_SHADOW", x: 0, y: 1, blur: 2, color: "#0000000f" },
+      { type: "DROP_SHADOW", x: 0, y: 1, blur: 3, color: "#0000001a" }
+    ],
+    "shadow/md": [
+      { type: "DROP_SHADOW", x: 0, y: 2, blur: 4, color: "#0000000f" },
+      { type: "DROP_SHADOW", x: 0, y: 4, blur: 6, color: "#0000001a" }
+    ],
+    "shadow/smooth": [
+      { type: "DROP_SHADOW", x: 0, y: 0, blur: 0, spread: 1, color: "#00000005" },
+      { type: "DROP_SHADOW", x: 0, y: 2, blur: 16, color: "#212b3614" }
+    ],
+    // Focus-state rings — flat colored halo (no offset/blur, 3px spread).
+    "ring/focus": [{ type: "DROP_SHADOW", x: 0, y: 0, blur: 0, spread: 3, color: "#DBEAFEff" }],
+    "ring/error": [{ type: "DROP_SHADOW", x: 0, y: 0, blur: 0, spread: 3, color: "#FEE2E2ff" }],
+    "ring/success": [{ type: "DROP_SHADOW", x: 0, y: 0, blur: 0, spread: 3, color: "#DCFCE7ff" }]
   };
 
   // design/foundations/index.ts
   var foundations_default = { primitives: primitives_default, semantic: semantic_default, dimensions: dimensions_default, typography: typography_default, effects: effects_default };
 
   // design/components/button.ts
+  var white = "neutral/pure-white";
+  var brand = "brand/brand";
+  var mute = "system/text-mute";
+  var muted = ["neutral/muted", "#E5E7EB"];
+  var v = (type, state, fill, text, opts = {}) => ({
+    props: { type, state },
+    node: __spreadProps(__spreadValues(__spreadValues(__spreadValues({
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/sm", "space/lg"],
+      gap: ["space/sm", 8],
+      radius: ["radius/md", 6]
+    }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), opts.effect ? { effect: opts.effect } : {}), {
+      children: [{ kind: "text", value: "Button", style: "body/md-bold", color: text }]
+    })
+  });
+  var brandBorder = ["brand/brand", "stroke/thin", "#3B82F6", 1];
+  var mutedBorder = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
   var button_default = {
     name: "Button",
     section: "Actions",
-    props: { type: ["Filled", "Outlined", "Tonal"] },
+    props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
     variants: [
-      {
-        props: { type: "Filled" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/sm", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["color/brand", "#3B82F6"],
-          effect: "shadow/sm",
-          children: [{ kind: "text", value: "Button", style: "body/md-bold", color: "color/pure-white" }]
-        }
-      },
-      {
-        props: { type: "Outlined" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/sm", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["color/pure-white", "#FFFFFF"],
-          stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
-          children: [{ kind: "text", value: "Button", style: "body/md-bold", color: "color/brand" }]
-        }
-      },
-      {
-        props: { type: "Tonal" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/sm", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["color/brand-surface-soft", "#DBEAFE"],
-          children: [{ kind: "text", value: "Button", style: "body/md-bold", color: "color/brand-strong" }]
-        }
-      }
+      v("Filled", "Default", ["brand/brand", "#3B82F6"], white),
+      v("Filled", "Hover", ["component/button-hover", "#2563EB"], white),
+      v("Filled", "Disabled", muted, mute),
+      v("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { stroke: brandBorder }),
+      v("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { stroke: brandBorder }),
+      v("Outlined", "Disabled", muted, mute, { stroke: mutedBorder }),
+      v("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand),
+      v("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand),
+      v("Tonal", "Disabled", muted, mute),
+      v("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { effect: "shadow/base" }),
+      v("Elevated", "Disabled", muted, mute),
+      v("Ghost", "Default", null, brand),
+      v("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand),
+      v("Ghost", "Disabled", null, mute)
     ]
   };
 
   // design/components/icon-button.ts
+  var white2 = "neutral/pure-white";
+  var brand2 = "brand/brand";
+  var mute2 = "system/text-mute";
+  var muted2 = ["neutral/muted", "#E5E7EB"];
+  var brandBorder2 = ["brand/brand", "stroke/thin", "#3B82F6", 1];
+  var v2 = (type, state, fill, icon, opts = {}) => ({
+    props: { type, state },
+    node: __spreadProps(__spreadValues(__spreadValues(__spreadValues({
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/sm", "space/sm"],
+      radius: ["radius/md", 6]
+    }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), opts.effect ? { effect: opts.effect } : {}), {
+      children: [{ kind: "icon", glyph: "edit", size: 16, color: icon }]
+    })
+  });
   var icon_button_default = {
     name: "IconButton",
     section: "Actions",
-    props: {},
+    props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
+    variants: [
+      v2("Filled", "Default", ["brand/brand", "#3B82F6"], white2),
+      v2("Filled", "Hover", ["component/button-hover", "#2563EB"], white2),
+      v2("Filled", "Disabled", muted2, mute2),
+      v2("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { stroke: brandBorder2 }),
+      v2("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2, { stroke: brandBorder2 }),
+      v2("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand2),
+      v2("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand2),
+      v2("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { effect: "shadow/base" }),
+      v2("Ghost", "Default", null, brand2),
+      v2("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2)
+    ]
+  };
+
+  // design/components/custom-button.ts
+  var shell = {
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    pad: ["space/sm", "space/lg"],
+    gap: ["space/sm", 8],
+    radius: ["radius/md", 6]
+  };
+  var custom_button_default = {
+    name: "CustomButton",
+    section: "Actions",
+    props: { state: ["Default", "Hover"] },
     variants: [
       {
-        props: {},
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/sm", "space/sm"],
-          radius: ["radius/md", 6],
-          fill: ["color/brand-surface-soft", "#DBEAFE"],
-          children: [{ kind: "icon", size: 16, color: "color/brand-strong" }]
-        }
+        props: { state: "Default" },
+        node: __spreadProps(__spreadValues({}, shell), { fill: ["system/surface-strong", "#F3F4F6"], children: [{ kind: "text", value: "Label", style: "body/md-bold", color: "system/text-body" }] })
+      },
+      {
+        props: { state: "Hover" },
+        node: __spreadProps(__spreadValues({}, shell), { fill: ["neutral/muted", "#E5E7EB"], children: [{ kind: "text", value: "Label", style: "body/md-bold", color: "system/text-head" }] })
+      }
+    ]
+  };
+
+  // design/components/split-button.ts
+  var v3 = (type, state) => ({
+    props: { type, state },
+    node: {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["MIN", "CENTER"],
+      gap: ["space/3xs", 2],
+      children: [
+        { kind: "instance", component: "Button", props: { type, state }, overrides: { text: "Action" } },
+        { kind: "instance", component: "IconButton", props: { type, state } }
+      ]
+    }
+  });
+  var split_button_default = {
+    name: "SplitButton",
+    section: "Actions",
+    props: { type: ["Filled", "Outlined", "Tonal"], state: ["Default", "Hover", "Disabled"] },
+    variants: [
+      v3("Filled", "Default"),
+      v3("Filled", "Hover"),
+      v3("Filled", "Disabled"),
+      v3("Outlined", "Default"),
+      v3("Tonal", "Default")
+    ]
+  };
+
+  // design/components/breadcrumb.ts
+  var sep = { kind: "icon", glyph: "chevron-right", size: 16, color: "system/text-mute" };
+  var seg = (text) => ({ kind: "instance", component: "CustomButton", props: { state: "Default" }, overrides: { text } });
+  var row = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/3xs", 2], children });
+  var breadcrumb_default = {
+    name: "Breadcrumb",
+    section: "Navigation",
+    props: { type: ["Basic", "Brand"] },
+    variants: [
+      {
+        props: { type: "Basic" },
+        node: row([seg("Home"), sep, seg("Library"), sep, seg("Current")])
+      },
+      {
+        props: { type: "Brand" },
+        node: row([
+          seg("Home"),
+          sep,
+          seg("Library"),
+          sep,
+          { kind: "instance", component: "Button", props: { type: "Tonal", state: "Default" }, overrides: { text: "Current" } }
+        ])
       }
     ]
   };
@@ -1245,7 +1872,7 @@
           align: ["MIN", "MIN"],
           gap: ["space/xs", 6],
           children: [
-            { kind: "text", value: "Label", style: "body/sm", color: "color/text-mute" },
+            { kind: "text", value: "Label", style: "body/sm", color: "system/text-mute" },
             {
               kind: "frame",
               dir: "row",
@@ -1253,9 +1880,9 @@
               align: ["MIN", "CENTER"],
               pad: ["space/sm", "space/md"],
               radius: ["radius/md", 6],
-              fill: ["color/pure-white", "#FFFFFF"],
-              stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1],
-              children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "color/text-mute" }]
+              fill: ["neutral/pure-white", "#FFFFFF"],
+              stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1],
+              children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "system/text-mute" }]
             }
           ]
         }
@@ -1269,7 +1896,7 @@
           align: ["MIN", "MIN"],
           gap: ["space/xs", 6],
           children: [
-            { kind: "text", value: "Label", style: "body/sm", color: "color/text-mute" },
+            { kind: "text", value: "Label", style: "body/sm", color: "system/text-mute" },
             {
               kind: "frame",
               dir: "row",
@@ -1277,11 +1904,11 @@
               align: ["MIN", "CENTER"],
               pad: ["space/sm", "space/md"],
               radius: ["radius/md", 6],
-              fill: ["color/pure-white", "#FFFFFF"],
-              stroke: ["color/error", "stroke/thin", "#EF4444", 1],
-              children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "color/text-body" }]
+              fill: ["neutral/pure-white", "#FFFFFF"],
+              stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
+              children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "system/text-body" }]
             },
-            { kind: "text", value: "This field is required", style: "body/sm", color: "color/error-strong" }
+            { kind: "text", value: "This field is required", style: "body/sm", color: "semantic/error-strong" }
           ]
         }
       }
@@ -1303,8 +1930,8 @@
           align: ["MIN", "CENTER"],
           gap: ["space/sm", 8],
           children: [
-            { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1] },
-            { kind: "text", value: "Checkbox", style: "body/md", color: "color/text-body" }
+            { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1] },
+            { kind: "text", value: "Checkbox", style: "body/md", color: "system/text-body" }
           ]
         }
       },
@@ -1317,8 +1944,8 @@
           align: ["MIN", "CENTER"],
           gap: ["space/sm", 8],
           children: [
-            { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["color/brand", "#3B82F6"], stroke: ["color/brand", "stroke/thin", "#3B82F6", 1] },
-            { kind: "text", value: "Checkbox", style: "body/md", color: "color/text-head" }
+            { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["brand/brand", "#3B82F6"], stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1] },
+            { kind: "text", value: "Checkbox", style: "body/md", color: "system/text-head" }
           ]
         }
       }
@@ -1347,10 +1974,10 @@
               align: ["MIN", "CENTER"],
               pad: ["space/3xs", "space/3xs"],
               radius: ["radius/full", 9999],
-              fill: ["color/surface-strong", "#E5E7EB"],
-              children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["color/pure-white", "#FFFFFF"] }]
+              fill: ["system/surface-strong", "#E5E7EB"],
+              children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["neutral/pure-white", "#FFFFFF"] }]
             },
-            { kind: "text", value: "Off", style: "body/md", color: "color/text-body" }
+            { kind: "text", value: "Off", style: "body/md", color: "system/text-body" }
           ]
         }
       },
@@ -1370,10 +1997,10 @@
               align: ["MAX", "CENTER"],
               pad: ["space/3xs", "space/3xs"],
               radius: ["radius/full", 9999],
-              fill: ["color/brand", "#3B82F6"],
-              children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["color/pure-white", "#FFFFFF"] }]
+              fill: ["brand/brand", "#3B82F6"],
+              children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["neutral/pure-white", "#FFFFFF"] }]
             },
-            { kind: "text", value: "On", style: "body/md", color: "color/text-head" }
+            { kind: "text", value: "On", style: "body/md", color: "system/text-head" }
           ]
         }
       }
@@ -1395,9 +2022,9 @@
           align: ["CENTER", "CENTER"],
           pad: ["space/3xs", "space/sm"],
           radius: ["radius/full", 9999],
-          fill: ["color/brand-surface-soft", "#DBEAFE"],
-          stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
-          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/brand-strong" }]
+          fill: ["brand/brand-surface-soft", "#DBEAFE"],
+          stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "brand/brand-strong" }]
         }
       },
       {
@@ -1409,9 +2036,9 @@
           align: ["CENTER", "CENTER"],
           pad: ["space/3xs", "space/sm"],
           radius: ["radius/full", 9999],
-          fill: ["color/success-surface-soft", "#DCFCE7"],
-          stroke: ["color/success", "stroke/thin", "#22C55E", 1],
-          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/success-strong" }]
+          fill: ["semantic/success-surface-soft", "#DCFCE7"],
+          stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
+          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "semantic/success-strong" }]
         }
       },
       {
@@ -1423,9 +2050,9 @@
           align: ["CENTER", "CENTER"],
           pad: ["space/3xs", "space/sm"],
           radius: ["radius/full", 9999],
-          fill: ["color/warning-surface-soft", "#FEF3C7"],
-          stroke: ["color/warning", "stroke/thin", "#F59E0B", 1],
-          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/warning-strong" }]
+          fill: ["semantic/warning-surface-soft", "#FEF3C7"],
+          stroke: ["semantic/warning", "stroke/thin", "#F59E0B", 1],
+          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "semantic/warning-strong" }]
         }
       }
     ]
@@ -1446,8 +2073,8 @@
           align: ["CENTER", "CENTER"],
           pad: ["space/md", "space/sm"],
           radius: ["radius/full", 9999],
-          fill: ["color/brand-surface-soft", "#DBEAFE"],
-          children: [{ kind: "text", value: "AB", style: "body/md-bold", color: "color/brand-strong" }]
+          fill: ["brand/brand-surface-soft", "#DBEAFE"],
+          children: [{ kind: "text", value: "AB", style: "body/md-bold", color: "brand/brand-strong" }]
         }
       }
     ]
@@ -1469,10 +2096,10 @@
           pad: ["space/lg", "space/lg"],
           gap: ["space/sm", 8],
           radius: ["radius/md", 6],
-          fill: ["color/info-surface-soft", "#E0F2FE"],
-          stroke: ["color/info", "stroke/thin", "#0EA5E9", 1],
+          fill: ["semantic/info-surface-soft", "#E0F2FE"],
+          stroke: ["semantic/info", "stroke/thin", "#0EA5E9", 1],
           children: [
-            { kind: "icon", size: 16, color: "color/info-strong" },
+            { kind: "icon", size: 16, color: "semantic/info-strong" },
             {
               kind: "frame",
               dir: "col",
@@ -1480,8 +2107,8 @@
               align: ["MIN", "MIN"],
               gap: ["space/3xs", 2],
               children: [
-                { kind: "text", value: "Heads up", style: "body/md-bold", color: "color/info-strong" },
-                { kind: "text", value: "A longer description that should wrap neatly within the alert width.", style: "body/sm", color: "color/text-body", width: "fill" }
+                { kind: "text", value: "Heads up", style: "body/md-bold", color: "semantic/info-strong" },
+                { kind: "text", value: "A longer description that should wrap neatly within the alert width.", style: "body/sm", color: "system/text-body", width: "fill" }
               ]
             }
           ]
@@ -1497,10 +2124,10 @@
           pad: ["space/lg", "space/lg"],
           gap: ["space/sm", 8],
           radius: ["radius/md", 6],
-          fill: ["color/success-surface-soft", "#DCFCE7"],
-          stroke: ["color/success", "stroke/thin", "#22C55E", 1],
+          fill: ["semantic/success-surface-soft", "#DCFCE7"],
+          stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
           children: [
-            { kind: "icon", size: 16, color: "color/success-strong" },
+            { kind: "icon", size: 16, color: "semantic/success-strong" },
             {
               kind: "frame",
               dir: "col",
@@ -1508,8 +2135,8 @@
               align: ["MIN", "MIN"],
               gap: ["space/3xs", 2],
               children: [
-                { kind: "text", value: "All done", style: "body/md-bold", color: "color/success-strong" },
-                { kind: "text", value: "Your changes were saved and are now live for everyone.", style: "body/sm", color: "color/text-body", width: "fill" }
+                { kind: "text", value: "All done", style: "body/md-bold", color: "semantic/success-strong" },
+                { kind: "text", value: "Your changes were saved and are now live for everyone.", style: "body/sm", color: "system/text-body", width: "fill" }
               ]
             }
           ]
@@ -1525,10 +2152,10 @@
           pad: ["space/lg", "space/lg"],
           gap: ["space/sm", 8],
           radius: ["radius/md", 6],
-          fill: ["color/error-surface-soft", "#FEE2E2"],
-          stroke: ["color/error", "stroke/thin", "#EF4444", 1],
+          fill: ["semantic/error-surface-soft", "#FEE2E2"],
+          stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
           children: [
-            { kind: "icon", size: 16, color: "color/error-strong" },
+            { kind: "icon", size: 16, color: "semantic/error-strong" },
             {
               kind: "frame",
               dir: "col",
@@ -1536,8 +2163,8 @@
               align: ["MIN", "MIN"],
               gap: ["space/3xs", 2],
               children: [
-                { kind: "text", value: "Something went wrong", style: "body/md-bold", color: "color/error-strong" },
-                { kind: "text", value: "We could not complete the request. Please try again in a moment.", style: "body/sm", color: "color/text-body", width: "fill" }
+                { kind: "text", value: "Something went wrong", style: "body/md-bold", color: "semantic/error-strong" },
+                { kind: "text", value: "We could not complete the request. Please try again in a moment.", style: "body/sm", color: "system/text-body", width: "fill" }
               ]
             }
           ]
@@ -1562,14 +2189,14 @@
           pad: ["space/xxl", "space/xxl"],
           gap: ["space/sm", 8],
           radius: ["radius/lg", 8],
-          fill: ["color/pure-white", "#FFFFFF"],
-          stroke: ["color/border-soft", "stroke/thin", "#E5E7EB", 1],
+          fill: ["neutral/pure-white", "#FFFFFF"],
+          stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
           effect: "shadow/md",
           children: [
-            { kind: "text", value: "Card title", style: "title/md", color: "color/text-head" },
-            { kind: "text", value: "Supporting text that describes the card in a sentence or two.", style: "body/md", color: "color/text-body", width: "fill" },
-            { kind: "divider", fill: ["color/border-soft", "#E5E7EB"], width: "fill" },
-            { kind: "text", value: "Footer meta", style: "body/sm", color: "color/text-mute" }
+            { kind: "text", value: "Card title", style: "title/md-bold", color: "system/text-head" },
+            { kind: "text", value: "Supporting text that describes the card in a sentence or two.", style: "body/md", color: "system/text-body", width: "fill" },
+            { kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" },
+            { kind: "text", value: "Footer meta", style: "body/sm", color: "system/text-mute" }
           ]
         }
       }
@@ -1592,12 +2219,12 @@
           pad: ["space/md", "space/lg"],
           gap: ["space/sm", 8],
           radius: ["radius/md", 6],
-          fill: ["color/info-surface-soft", "#E0F2FE"],
-          stroke: ["color/info", "stroke/thin", "#0EA5E9", 1],
+          fill: ["semantic/info-surface-soft", "#E0F2FE"],
+          stroke: ["semantic/info", "stroke/thin", "#0EA5E9", 1],
           effect: "shadow/md",
           children: [
-            { kind: "icon", size: 16, color: "color/info-strong" },
-            { kind: "text", value: "Informational message goes here.", style: "body/sm", color: "color/info-strong", width: "fill" }
+            { kind: "icon", size: 16, color: "semantic/info-strong" },
+            { kind: "text", value: "Informational message goes here.", style: "body/sm", color: "semantic/info-strong", width: "fill" }
           ]
         }
       },
@@ -1611,12 +2238,12 @@
           pad: ["space/md", "space/lg"],
           gap: ["space/sm", 8],
           radius: ["radius/md", 6],
-          fill: ["color/success-surface-soft", "#DCFCE7"],
-          stroke: ["color/success", "stroke/thin", "#22C55E", 1],
+          fill: ["semantic/success-surface-soft", "#DCFCE7"],
+          stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
           effect: "shadow/md",
           children: [
-            { kind: "icon", size: 16, color: "color/success-strong" },
-            { kind: "text", value: "Action completed successfully.", style: "body/sm", color: "color/success-strong", width: "fill" }
+            { kind: "icon", size: 16, color: "semantic/success-strong" },
+            { kind: "text", value: "Action completed successfully.", style: "body/sm", color: "semantic/success-strong", width: "fill" }
           ]
         }
       },
@@ -1630,12 +2257,12 @@
           pad: ["space/md", "space/lg"],
           gap: ["space/sm", 8],
           radius: ["radius/md", 6],
-          fill: ["color/error-surface-soft", "#FEE2E2"],
-          stroke: ["color/error", "stroke/thin", "#EF4444", 1],
+          fill: ["semantic/error-surface-soft", "#FEE2E2"],
+          stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
           effect: "shadow/md",
           children: [
-            { kind: "icon", size: 16, color: "color/error-strong" },
-            { kind: "text", value: "Something went wrong.", style: "body/sm", color: "color/error-strong", width: "fill" }
+            { kind: "icon", size: 16, color: "semantic/error-strong" },
+            { kind: "text", value: "Something went wrong.", style: "body/sm", color: "semantic/error-strong", width: "fill" }
           ]
         }
       }
@@ -1643,7 +2270,7 @@
   };
 
   // design/components/index.ts
-  var components_default = [button_default, icon_button_default, input_default, checkbox_default, switch_default, chip_default, avatar_default, alert_default, card_default, toast_default];
+  var components_default = [button_default, icon_button_default, custom_button_default, split_button_default, breadcrumb_default, input_default, checkbox_default, switch_default, chip_default, avatar_default, alert_default, card_default, toast_default];
 
   // design/pages/sample.ts
   var sample_default = {
@@ -1655,7 +2282,7 @@
       align: ["MIN", "MIN"],
       pad: ["space/xxl", "space/xxl"],
       gap: ["space/lg", 12],
-      fill: ["color/surface-soft", "#F9FAFB"],
+      fill: ["system/surface-soft", "#F9FAFB"],
       children: [
         {
           kind: "frame",
@@ -1663,7 +2290,7 @@
           width: "fill",
           align: ["SPACE_BETWEEN", "CENTER"],
           children: [
-            { kind: "text", value: "Settings", style: "title/md", color: "color/text-head" },
+            { kind: "text", value: "Settings", style: "title/md", color: "system/text-head" },
             { kind: "instance", component: "IconButton" }
           ]
         },
@@ -1682,8 +2309,8 @@
               align: ["MIN", "MIN"],
               gap: ["space/3xs", 2],
               children: [
-                { kind: "text", value: "Ada Byron", style: "body/md-bold", color: "color/text-head" },
-                { kind: "text", value: "Product Designer", style: "body/sm", color: "color/text-mute" }
+                { kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
+                { kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" }
               ]
             }
           ]
@@ -1736,9 +2363,9 @@
       doc: {
         tokens: {
           semantic: {
-            "color/brand": { Light: "green/500", Dark: "green/400" },
-            "color/brand-strong": { Light: "green/700", Dark: "green/500" },
-            "color/brand-surface-soft": { Light: "green/100", Dark: "green/950" }
+            "brand/brand": { Light: "green/500", Dark: "green/400" },
+            "brand/brand-strong": { Light: "green/700", Dark: "green/500" },
+            "brand/brand-surface-soft": { Light: "green/100", Dark: "green/950" }
           }
         }
       }
@@ -1765,8 +2392,8 @@
                   align: ["CENTER", "CENTER"],
                   pad: ["space/3xs", "space/sm"],
                   radius: ["radius/full", 9999],
-                  fill: ["color/error", "#EF4444"],
-                  children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "color/pure-white" }]
+                  fill: ["semantic/error", "#EF4444"],
+                  children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "neutral/pure-white" }]
                 }
               }
             ]
@@ -1796,11 +2423,11 @@
                   pad: ["space/lg", "space/lg"],
                   gap: ["space/3xs", 2],
                   radius: ["radius/lg", 8],
-                  fill: ["color/pure-white", "#FFFFFF"],
-                  stroke: ["color/border-soft", "stroke/thin", "#E5E7EB", 1],
+                  fill: ["neutral/pure-white", "#FFFFFF"],
+                  stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
                   children: [
-                    { kind: "text", value: "1,248", style: "title/md", color: "color/text-head" },
-                    { kind: "text", value: "Total users", style: "body/sm", color: "color/text-mute" }
+                    { kind: "text", value: "1,248", style: "title/md", color: "system/text-head" },
+                    { kind: "text", value: "Total users", style: "body/sm", color: "system/text-mute" }
                   ]
                 }
               }
@@ -1826,9 +2453,9 @@
               align: ["MIN", "MIN"],
               pad: ["space/xxl", "space/xxl"],
               gap: ["space/lg", 12],
-              fill: ["color/surface-soft", "#F9FAFB"],
+              fill: ["system/surface-soft", "#F9FAFB"],
               children: [
-                { kind: "text", value: "Dashboard", style: "title/md", color: "color/text-head" },
+                { kind: "text", value: "Dashboard", style: "title/md", color: "system/text-head" },
                 {
                   kind: "frame",
                   dir: "row",

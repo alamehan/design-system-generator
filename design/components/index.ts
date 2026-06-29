@@ -12,6 +12,9 @@
 
 import Button from "./button"
 import IconButton from "./icon-button"
+import CustomButton from "./custom-button"
+import SplitButton from "./split-button"
+import Breadcrumb from "./breadcrumb"
 import Input from "./input"
 import Checkbox from "./checkbox"
 import Switch from "./switch"
@@ -21,4 +24,6 @@ import Alert from "./alert"
 import Card from "./card"
 import Toast from "./toast"
 
-export default [Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast]
+// Order matters: SplitButton & Breadcrumb COMPOSE Button/IconButton/CustomButton via `instance`,
+// so their atoms MUST be built first (MASTERS fills in this order). C1-a = the five button/nav atoms.
+export default [Button, IconButton, CustomButton, SplitButton, Breadcrumb, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast]

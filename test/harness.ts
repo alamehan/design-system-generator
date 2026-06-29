@@ -19,6 +19,8 @@ import { checkComponentLayout } from "./assert-component-layout"
 import { checkRawPaints, checkFillRoles } from "./assert-paints"
 import { checkPages } from "./assert-pages"
 import { checkTextWrap } from "./assert-text"
+import { checkComposites } from "./assert-composites"
+import { checkIcons } from "./assert-icons"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -81,8 +83,8 @@ async function main() {
 			)
 
 		// 5. variables actually bound on the toy (color/brand should bind onto the button fill)
-		if (REG.colors.get("color/brand") && !REG.colors.get("color/brand")!.variable)
-			errors.push("color/brand did not bind to a variable")
+		const brandReg = REG.colors.get("brand/brand") || REG.colors.get("color/brand")
+		if (brandReg && !brandReg.variable) errors.push("brand color did not bind to a variable")
 
 		// 6. P1 — token collections, modes, aliases, per-mode values, scopes
 		for (const e of checkTokens(schema, figma)) errors.push(e)
@@ -97,6 +99,15 @@ async function main() {
 
 		// 9. P3 — all components built + masters laid out on the page without overlap
 		for (const e of checkComponentLayout(schema)) errors.push(e)
+
+		// 9b. C1-a — composite resolution: a component that nests `instance` nodes (SplitButton,
+		//     Breadcrumb) must actually RESOLVE them, never silently render a "missing:" frame
+		//     (which no paint/layout assertion catches). Guards components-composing-components.
+		for (const e of checkComposites(schema)) errors.push(e)
+
+		// 9c. Fase I — every `icon` glyph referenced must exist in the embedded Tabler set (validates
+		//     real icon names headlessly; catches a hallucinated/mistyped glyph before Figma).
+		for (const e of checkIcons(schema)) errors.push(e)
 
 		// 10. P3.1 — no raw/unbound paints anywhere (components + pages); bg uses surface tokens
 		for (const e of checkRawPaints(schema)) errors.push(e)

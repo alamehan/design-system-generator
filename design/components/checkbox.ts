@@ -10,8 +10,8 @@ export default {
 			node: {
 				kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
 				children: [
-					{ kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1] },
-					{ kind: "text", value: "Checkbox", style: "body/md", color: "color/text-body" },
+					{ kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1] },
+					{ kind: "text", value: "Checkbox", style: "body/md", color: "system/text-body" },
 				],
 			},
 		},
@@ -20,8 +20,8 @@ export default {
 			node: {
 				kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
 				children: [
-					{ kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["color/brand", "#3B82F6"], stroke: ["color/brand", "stroke/thin", "#3B82F6", 1] },
-					{ kind: "text", value: "Checkbox", style: "body/md", color: "color/text-head" },
+					{ kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["brand/brand", "#3B82F6"], stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1] },
+					{ kind: "text", value: "Checkbox", style: "body/md", color: "system/text-head" },
 				],
 			},
 		},

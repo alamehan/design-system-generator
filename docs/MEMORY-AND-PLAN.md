@@ -86,7 +86,8 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 | P3 | buildComponents generalize ke SEMUA komponen (+ sweep P3.1–P3.3) | ✅ Done (manual lolos 27 Jun) |
 | P4 | pages dari node `instance` (penempatan + override) — terverifikasi (`assert-pages`) | ✅ Done (manual lolos 27 Jun) |
 | P5 | buildPages multi-page + idempotent + fix override teks instance | ✅ Done (manual lolos 28 Jun) |
-| P6 | Real data E-Systems + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` | ✅ Implement & harness hijau — ⏳ tes manual |
+| P6 | Real data E-Systems + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` | ✅ Done (manual lolos 28 Jun) |
+| **Full-sys** | Implementasi SELURUH Elabram DS (74 komp) — lihat `docs/07-full-system-map.md`. Step 0 (peta) ✅ · **Fase F** (foundations: 93 warna / 56 semantic / 10 dim / 12 text / 7 effect) ✅ · **Fase C1-a** (Button 14v, IconButton 10v, CustomButton, SplitButton+Breadcrumb **komposit nested-instance**; assertion `assert-composites`) ✅ harness hijau | 🟡 F+C1-a hijau — ⏳ eyeball; **next C1-b** |
 | REORG | Modularisasi sistem desain → `design/` (per-komponen/page/foundation, master `index.ts`) + cleanup repo — perilaku identik (deep-equal), `npm run check` hijau | ✅ Done |
 | UI | UI 3-tab + ⚡Generate all + ⓘ info-modal; tiap tab: **Run base** + **Advanced accordion** (preset scoped, input, Check, **Run-with-custom**); gating + confirm modal (jelasin scope) + `checkDoc` (English, cek foundation). **2 fix anomali:** (a) custom run **ADITIF** (reuse-by-name, tambah hanya item-nya); (b) **tiap run = 1 layer** (`runComponents`/`runPages` tak rerun `buildTokens` → foundations custom tak ke-reset). Uji `test/staged.ts` (akumulasi + persistence). | ✅ Harness hijau — ⏳ tes manual |
 | P7 | Chaos generator + manifest | ⬜ Todo |
@@ -172,16 +173,20 @@ wajib beda antar density** (else "Compact is pointless"). Variable **scope** sud
 - **Minimum effort untuk user, maximum quality untuk hasil.**
 
 ## 📌 Next action
-**Tes manual P6 + UI baru di Figma** (detail: `docs/06-roadmap.md` §Cara tes manual P6 & §UI 3-tab). Build:
-`npm install` lalu `npm run build` → import `dsg/manifest.json`. UI baru = **3 tab** + header **⚡ Generate
-all** & **ⓘ** info. Default simpel: buka tab → **▸ Run [Layer]** (gating bertahap + confirm modal).
-**Advanced** accordion (tertutup default) per tab = preset scoped + input + Check + **Run-with-custom**.
-Full English. Base run (tanpa custom) memakai `design/`:
-- **DSG · Components:** 10 master berjajar — Button, IconButton, Input, Checkbox, Switch, Chip (pill), Avatar (bulat), Alert (banner, teks wrap), Card (teks wrap, shadow), Toast; tiap set ber-border ungu putus-putus.
-- **Styles rapi (P6.1):** Local styles → text style semua **di dalam folder** (title/body/label), ukuran benar (bukan 12/Auto); variables ter-folder.
-- **Tak ada overflow (P6.1):** teks panjang (Card/Alert body) **wrap**, tidak keluar kontainer.
-- **DSG · Sample:** layar "Settings" — header + Avatar + Chips + Card + 2 Input + Checkbox + Switch + Alert + 2 Button + Toast (semua INSTANCE, teks = override).
-- **Binding hidup:** Light↔Dark + Standard↔Compact → warna & jarak berubah. **Idempotent:** Run lagi → page & koleksi tak dobel.
-- Lolos → P6 Done → lanjut **P7** (chaos generator).
+**Full-system implementation** (post-P6) — lihat **`docs/07-full-system-map.md`**. Keputusan scope user
+(28 Jun): **Foundations + seluruh C1 (16 atomic) dulu** · **+Hover/Disabled** sebagai varian Figma ·
+**hand-author SpecNode** (tanpa translator → tak ada renderer kedua).
+- **Step 0** (peta full system, `docs/07`): ✅ Done.
+- **Fase F** (foundations penuh — primitives **93** warna, semantic **56** role, dimensions **10**,
+  typography **12**, effects **7** shadow+ring): ✅ harness hijau + deterministik (`code.js`
+  `D1A2212E7FBCA445E06E2BAB11514F57`, harness `AD722DBCF248F63FB897AD6BCB4C0A35`), **aditif** (10 komponen
+  lama tetap hijau, nol regresi; 56 alias semantic semua resolve) — ⏳ eyeball opsional (lihat `06-roadmap` §Cara tes manual Fase F).
+- **Fase C1-a** (5 komponen tombol/nav): ✅ harness hijau + deterministik (harness `F34F9E09…`, code.js
+  `06EBB193…`). Button 14 varian (5 type × 3 state), IconButton 10, CustomButton 2, **SplitButton & Breadcrumb
+  = KOMPOSIT** (nested `instance` di dalam body komponen — kapabilitas baru, terbukti + dijaga assertion baru
+  `test/assert-composites.ts` #9b, fault-injection lolos). `components=13 | variants=50 | bindings=417`.
+- **Next → eyeball F+C1-a di Figma** (`06-roadmap` §Cara tes manual C1-a) → lalu **Fase C1-b**: Chip,
+  StatusChip, Toast + **ekstensi gradient** (keputusan: solid representatif ter-bind dulu, gradient asli fase terpisah).
+  Rekonsiliasi nanti: Checkbox+Switch→FormControl (C1-c), Avatar→C5, Alert/Card keluar C1. Tiap batch = SOP penuh.
 
-> P3/P4/P5 (+ fix override teks instance + sweep idempotent-token) sudah ✅ lolos manual.
+> P3/P4/P5/P6 (+ fix override teks instance + sweep idempotent-token + UI 3-tab) sudah ✅ lolos manual.

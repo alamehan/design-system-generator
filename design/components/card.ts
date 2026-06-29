@@ -11,12 +11,12 @@ export default {
 			node: {
 				kind: "frame", dir: "col", width: 280, align: ["MIN", "MIN"],
 				pad: ["space/xxl", "space/xxl"], gap: ["space/sm", 8], radius: ["radius/lg", 8],
-				fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/border-soft", "stroke/thin", "#E5E7EB", 1], effect: "shadow/md",
+				fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1], effect: "shadow/md",
 				children: [
-					{ kind: "text", value: "Card title", style: "title/md", color: "color/text-head" },
-					{ kind: "text", value: "Supporting text that describes the card in a sentence or two.", style: "body/md", color: "color/text-body", width: "fill" },
-					{ kind: "divider", fill: ["color/border-soft", "#E5E7EB"], width: "fill" },
-					{ kind: "text", value: "Footer meta", style: "body/sm", color: "color/text-mute" },
+					{ kind: "text", value: "Card title", style: "title/md-bold", color: "system/text-head" },
+					{ kind: "text", value: "Supporting text that describes the card in a sentence or two.", style: "body/md", color: "system/text-body", width: "fill" },
+					{ kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" },
+					{ kind: "text", value: "Footer meta", style: "body/sm", color: "system/text-mute" },
 				],
 			},
 		},

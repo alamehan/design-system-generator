@@ -47,7 +47,10 @@ export function checkRawPaints(_schema: any): string[] {
 	return errors
 }
 
-const FOREGROUND_ROLE = /^color\/(text|border|on)/i
+// Foreground roles that must never be a frame background. Names mirror the reference groups now
+// (system/text-*, system/border-*); the legacy color/(text|border|on) form is kept for toy.json
+// and any conforming JSON that still uses flat naming.
+const FOREGROUND_ROLE = /^(system\/(text|border)|color\/(text|border|on))/i
 
 export function checkFillRoles(schema: any): string[] {
 	const errors: string[] = []

@@ -4,14 +4,14 @@
 > Figma. Jangan mulai fase berikutnya sebelum dua-duanya. Update tabel ini tiap ada progress.
 
 ## Status sekarang
-- **Tahap aktif:** **P6** (+ sweep P6.1) — real data **E-Systems** + **10 komponen real**, terverifikasi headless.
+- **Tahap aktif:** **Full-system implementation** (post-P6 — `docs/07-full-system-map.md`): Step 0 ✅ + **Fase F** (foundations penuh) ✅ + **Fase C1-a** (5 komponen tombol/nav, +komposit nested-instance) ✅ headless — menunggu eyeball. (P6 ✅ lolos.)
 - **Internal:** P0–P6 + REORG + UI hijau & stabil — **`design/`** (real, modular TS) **dan** `examples/toy.json` (JSON murni) PASS (universal), **plus `test:staged`** (merge/check/staged/preset/overlay/combined/foundation-hygiene/additive-accumulation/**foundations-persist**). Deterministik: `code.js` md5 `119A541EA145BBCDF29C78671DE6377E`; 2 run harness → summary identik. Summary `design/`: `tokens(colors=63, numbers=13, text=5, effects=2) | components=10 | variants=21 | bindings=233 | pages=1, instances=13`.
 - **P3, P4, P5 (+ fix override teks instance + sweep idempotent-token): ✅ LOLOS tes manual user.**
 - **REORG (post-P6):** sistem desain dipecah dari satu JSON monolitik (`examples/e-systems.json`) ke **`design/` modular** (per-komponen/page/foundation, disatukan `design/index.ts`); `main.ts` & harness kini baca `design/`. Terbukti **identik** dgn output lama (deep-equal) lalu `npm run check` hijau. Repo dirapikan: `reference/` ramping ke ekspor token mentah saja, README jadi pintu navigasi, panduan authoring di `design/README.md`. **Perilaku engine tak berubah.**
 - **UI (3-tab + Advanced accordion, full English):** UI dipisah jadi **3 tab** (Foundations/Components/Pages) + header **⚡ Generate all** (1 baris) & **ⓘ** info-modal (author @alamehan / link / deskripsi / cara pakai). Tiap tab leads dengan **▸ Run [Layer]** (base) lalu accordion **Advanced** (default tertutup): **preset scoped** + textarea + **Check/Clear** + info validasi + tombol **Run [Layer] with custom** (terpisah dari Run default). **Gating** (Components perlu base Foundations, Pages perlu base Components; custom run TIDAK unlock layer berikut; Generate all bypass) + **confirmation modal** tiap Run. **Check** (`checkDoc`, English): error struktural (blokir) vs warning — token tak dikenal, foundation tanpa scope-prefix / mode tak lengkap / nama tanpa `/`, instance ke komponen tak dikenal.
 - **UI fix #1 (anomali behavior):** (a) preset **Foundations** tak mengisi textarea — mapping tab→field salah (`foundations`→field `tokens`); fixed. (b) **custom run aditif sungguhan** — `buildComponents` jadi **aditif + reuse-by-name** (`getTaggedPage` tanpa clear; ganti master sebutan in-place; preserve sisanya); `runCustomComponents/Pages` build HANYA item custom-nya. Badge+Stat akumulasi, re-run idempotent. Fault-injection (MASTERS.clear → 3 fail).
 - **UI fix #2 (anomali behavior — run nge-reset layer lain):** dulu base `runComponents`/`runPages` **auto-ensure** dgn me-rerun `buildTokens(base)` → me-RESET foundations custom (mis. brand green → balik blue saat Run Components). Sekarang **tiap run = PERSIS 1 layer**: `runFoundations`=tokens, `runComponents`=components, `runPages`=pages — **tak** me-rerun pass lain. Prasyarat dijaga gating + state sesi (REG/MASTERS); cuma `runAll` (Generate all) yang full 3-pass. **Feedback UI**: tiap tab dijelasin scope-nya, confirm modal nyebut PERSIS apa yang berubah & apa yang aman. Verifikasi `test/staged.ts` test **P** (foundations persist setelah Run Components/Pages) + fault-injection (kembalikan `buildTokens` → 2 fail "brand must stay green, got #3B82F6"). Engine: `pipeline.run*` single-layer; `ui.html` feedback.
-- **Next action:** **tes manual P6 + UI baru oleh user** (lihat §Cara tes manual P6 & §UI). Lolos → milestone "simple thing that works" + base stabil untuk rilis → lanjut **P7** (chaos generator).
+- **Next action:** **eyeball Fase F + C1-a di Figma** (§Cara tes manual C1-a) → lalu **Fase C1-b** (Chip/StatusChip/Toast + ekstensi gradient). Lihat `docs/07-full-system-map.md` §5.
 
 ## Tracker fase
 | Fase | Deliverable | Harness | Tes manual user | Status |
@@ -25,12 +25,69 @@
 | **P3** | `buildComponents`: generalize ke semua komponen di JSON (+ sweep P3.1–P3.3) | ✅ | ✅ | ✅ Done |
 | **P4** | 1 page dgn node `instance` (penempatan + override) — **terverifikasi** (`assert-pages`) | ✅ | ✅ | ✅ Done |
 | **P5** | `buildPages`: semua page (multi-page) + idempotent (re-run reuse) | ✅ | ✅ | ✅ Done |
-| **P6** | **Real data E-Systems** + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` (dulu `examples/e-systems.json`) | ✅ | ⬜ | 🟡 Harness hijau — menunggu tes manual |
+| **P6** | **Real data E-Systems** + 10 komponen real (+ sweep P6.1: style folders + text-wrap) — kini di `design/` (dulu `examples/e-systems.json`) | ✅ | ✅ | ✅ Done (manual lolos 28 Jun) |
 | **P7** | Chaos generator: pelanggaran terhitung + manifest "expected findings" | ⬜ | ⬜ | ⬜ Todo |
 | **P8** | Auditor (DSA): audit selection vs JSON, lalu fix | ⬜ | ⬜ | ⬜ Todo |
 
 > ¹ Sudah jalan di slice tipis (toy), tapi **fidelity + eyeball Figma** untuk fase itu dikonfirmasi saat fasenya tiba.
 > Target "simple thing that works" tercapai di **P6**.
+
+## Full-system implementation (post-P6) — lihat `docs/07-full-system-map.md`
+Inisiatif membawa **SELURUH** Elabram DS ke plugin. **Scope diperluas 29 Jun** (user review C1-a → ditolak):
+(1) **Foundations FULL MIRROR** reference (bukan subset); (2) **icon ASLI** (Tabler via `createNodeFromSvg`,
+bukan kotak); (3) komponen **persis `screenshot/`** (count varian/props/nested spesifik); (4) tiap komponen
+dibungkus **showcase frame** (judul + 3 pill count + grid varian berlabel sumbu kuning). Tetap +Hover/Disabled,
+hand-author, **semua nilai bound ke variable/style (NEVER raw)**.
+
+| Fase | Deliverable | Harness | Eyeball | Status |
+|---|---|---|---|---|
+| Step 0 | `docs/07-full-system-map.md` (peta 74 + remap + gap) | n/a | n/a | ✅ Done |
+| ~~F~~ | ~~Foundations render-relevant subset~~ → **digantikan Fase G** | — | — | ⛔ Superseded |
+| **G** | **Foundations FULL MIRROR** (generate dari reference): **355** primitive (22 ramp + extend + company/illustration) + **144** semantic GROUPED (system/brand/semantic/component/neutral/gradient/illustration/social/other, Light/Dark) + 12 text + 7 effect. Migrasi semua consumer `color/*`→grouped. | ✅ | ⬜ | 🟡 Harness hijau — menunggu eyeball |
+| **I** | **Engine icon ASLI**: `icon` kind (field `glyph`) render glyph Tabler via `figma.createNodeFromSvg` (warna stroke bound per konteks via `bindStrokeColorOnly`); stub→placeholder (feature-detect); `src/icons.generated.ts` (30 glyph, di-commit, dari `scripts/gen-icons.mjs`) + `assert-icons` (validasi nama glyph headless) + fault-injection. | ✅ | ⬜ | 🟡 Harness hijau — eyeball nanti |
+| **S** | **Showcase renderer**: bungkus tiap master = banner judul + 3 pill (V/P/N count dari metadata) + container dashed + grid varian 2D berlabel sumbu kuning. ≈ screenshot. | ⬜ | ⬜ | ⬜ **Next** |
+| C1-rework | Rework **tiap** atomic sesuai screenshot (Button 15 +icon L/R, IconButton 15, SplitButton 9 inline, Chips 15, ChipsStatus 11, Toast 17, FormControl 16, FormInput, RangeSlider 2, ContextMenu 16, TabSwitch 7, …) + showcase masing-masing. C1-a lama (14/10/5) **dibuang/diganti**. | ⬜ | ⬜ | ⬜ |
+
+**Fase G — validasi:** `npm run check` hijau (`tokens(colors=487, numbers=19, text=12, effects=7)`); determinism harness `B782D0FA479B476844F51CEA61BD8037`, code.js `C49DBF3391C24E366A2FAAD8CF2F8968`; toy tetap hijau (universalitas utuh). Generator: `scripts/gen-foundations.mjs` (re-runnable); migrasi nama: `scripts/rename-tokens.mjs` (one-off). Engine hardcode → `component/set-border` (layout.ts + toy.json), `checkFillRoles` regex + harness #5 di-update.
+
+### Cara tes manual Fase G (cepat — opsional, atau tunggu showcase)
+Build → import → **▸ Run Foundations** (atau **⚡ Generate all**). **Lolos jika Local variables MIRROR aslinya:**
+- `1. Primitives` → **semua palet** (slate/gray/zinc/neutral/stone/red/orange/amber/yellow/lime/green/emerald/teal/cyan/sky/blue/indigo/violet/purple/fuchsia/pink/rose + extend + company + illustration + base) ter-folder.
+- `2. Theme` → folder **system/ brand/ semantic/ component/ neutral/ gradient/ illustration/ social/ other/** (mode Light/Dark).
+- `3. Dimensions` 10 `space/*`. **Local styles** 12 text + 7 effect.
+- Komponen lama tetap render (warnanya tetap benar walau nama token berubah).
+
+> Catatan: komponen masih versi LAMA (belum sesuai screenshot) — itu di-rework di Fase I/S/C1-rework. Eyeball Fase G fokus ke **Local Variables** saja.
+
+### Fase C1-a — 5 komponen tombol/navigasi (harness hijau)
+**Ditambah/upgrade:** **Button** (5 type × 3 state = **14 varian**), **IconButton** (10 varian),
+**CustomButton** (2), **SplitButton** (5, **KOMPOSIT**), **Breadcrumb** (2, **KOMPOSIT**). Komposit dibangun
+via **nested `instance`** — body komponen meng-`instance` Button/IconButton/CustomButton yang dibangun lebih
+dulu (urutan registry hormati dependensi). **Kapabilitas baru, terbukti bekerja.** Button/IconButton
+di-upgrade in-place: instance lama di page tetap resolve (`propsMatch` subset → `{type:Filled}` ⇒ Filled/Default).
+Disabled pakai `color/muted` (bukan token text-role) demi invariant **bg ≠ foreground**.
+
+**Assertion baru `test/assert-composites.ts` (cek #9b):** komponen yang nge-nest `instance` wajib RESOLVE
+(bukan frame `missing:`) + jumlah instance ter-render == ter-deklarasi (gagal-diam tak ketangkap paint/layout
+assertion). Fault-injection: arahkan instance SplitButton ke komponen palsu → **10 error** (`missing:BogusBtn`
++ `declared 2 rendered 1` ×5 varian) → restore → hijau.
+
+**Validasi:** `npm run check` hijau — `components=13 | variants=50 | bindings=417`. Determinism harness
+`F34F9E09E61590019D8FF7E75964C03A`, code.js `06EBB193E8DB928697485D66920AC271`. Komposit terverifikasi via
+skrip introspeksi sekali-pakai (SplitButton 2 instance/varian, Breadcrumb 3, override `Action`/`Home`/`Library`/`Current`
+masuk). Toy tetap hijau (universalitas utuh).
+
+### Cara tes manual C1-a (sekalian eyeball Fase F)
+Build (`npm run build`) → import → **⚡ Generate all** (atau Run Foundations → Run Components). Buka **DSG · Components**. **Lolos jika:**
+- **Button** = variant set (border ungu putus-putus) berisi **14 varian** (Filled/Outlined/Tonal/Elevated/Ghost × Default/Hover/Disabled): Filled biru, Hover biru lebih gelap, Disabled abu+teks abu; Outlined border biru; Tonal biru-muda; Elevated putih+shadow; Ghost transparan.
+- **IconButton** = 10 varian (kotak ikon placeholder), pola warna sama.
+- **CustomButton** = 2 varian (Default abu-surface, Hover abu lebih gelap), teks netral.
+- **SplitButton** = 5 varian; tiap varian = tombol **"Action"** + tombol ikon berdempet 2px — **dua INSTANCE nyata** (wajik ungu di layer panel).
+- **Breadcrumb** = 2 varian; deretan **Home › Library › Current** (segmen = INSTANCE CustomButton; Brand: segmen terakhir tombol **Tonal**).
+- **Binding hidup:** Light↔Dark + Standard↔Compact → semua ikut berubah. **Idempotent:** Run lagi → tak dobel.
+- 8 komponen lama (Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast) tetap normal; **DSG · Sample** tetap utuh (Button "Save changes"/"Cancel"; IconButton header kini varian Filled).
+
+> Catat kalau ada varian numpuk, komposit jadi kotak kosong/"missing", teks "Action/Home" tak muncul, varian salah, atau warna mentah.
 
 ## Cara tes manual P2 (user) — fokus: KOMPONEN + BINDING
 Dua lapis. Lapis A wajib (mata di Figma), Lapis B opsional (developer).

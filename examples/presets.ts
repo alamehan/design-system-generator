@@ -22,9 +22,9 @@ const presets: Preset[] = [
 		doc: {
 			tokens: {
 				semantic: {
-					"color/brand": { Light: "green/500", Dark: "green/400" },
-					"color/brand-strong": { Light: "green/700", Dark: "green/500" },
-					"color/brand-surface-soft": { Light: "green/100", Dark: "green/950" },
+					"brand/brand": { Light: "green/500", Dark: "green/400" },
+					"brand/brand-strong": { Light: "green/700", Dark: "green/500" },
+					"brand/brand-surface-soft": { Light: "green/100", Dark: "green/950" },
 				},
 			},
 		},
@@ -48,8 +48,8 @@ const presets: Preset[] = [
 							node: {
 								kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"],
 								pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999],
-								fill: ["color/error", "#EF4444"],
-								children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "color/pure-white" }],
+								fill: ["semantic/error", "#EF4444"],
+								children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "neutral/pure-white" }],
 							},
 						},
 					],
@@ -74,10 +74,10 @@ const presets: Preset[] = [
 							node: {
 								kind: "frame", dir: "col", width: 160, align: ["MIN", "MIN"],
 								pad: ["space/lg", "space/lg"], gap: ["space/3xs", 2], radius: ["radius/lg", 8],
-								fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/border-soft", "stroke/thin", "#E5E7EB", 1],
+								fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
 								children: [
-									{ kind: "text", value: "1,248", style: "title/md", color: "color/text-head" },
-									{ kind: "text", value: "Total users", style: "body/sm", color: "color/text-mute" },
+									{ kind: "text", value: "1,248", style: "title/md", color: "system/text-head" },
+									{ kind: "text", value: "Total users", style: "body/sm", color: "system/text-mute" },
 								],
 							},
 						},
@@ -100,9 +100,9 @@ const presets: Preset[] = [
 					node: {
 						kind: "frame", dir: "col", width: 420, align: ["MIN", "MIN"],
 						pad: ["space/xxl", "space/xxl"], gap: ["space/lg", 12],
-						fill: ["color/surface-soft", "#F9FAFB"],
+						fill: ["system/surface-soft", "#F9FAFB"],
 						children: [
-							{ kind: "text", value: "Dashboard", style: "title/md", color: "color/text-head" },
+							{ kind: "text", value: "Dashboard", style: "title/md", color: "system/text-head" },
 							{
 								kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8], children: [
 									{ kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Live" } },

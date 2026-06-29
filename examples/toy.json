@@ -59,7 +59,7 @@
       "color/error":               { "Light": "red/500",   "Dark": "red/400" },
       "color/error-strong":        { "Light": "red/700",   "Dark": "red/500" },
       "color/error-surface-soft":  { "Light": "red/100",   "Dark": "red/950" },
-      "color/component-set-border":{ "Light": "violet/500","Dark": "violet/300" }
+      "component/set-border":      { "Light": "violet/500","Dark": "violet/300" }
     },
     "dimensions": {
       "space/xxs": { "Standard": 4,  "Compact": 2 },

@@ -10,8 +10,8 @@ export default {
 			node: {
 				kind: "frame", dir: "row", width: 40, align: ["CENTER", "CENTER"],
 				pad: ["space/md", "space/sm"], radius: ["radius/full", 9999],
-				fill: ["color/brand-surface-soft", "#DBEAFE"],
-				children: [{ kind: "text", value: "AB", style: "body/md-bold", color: "color/brand-strong" }],
+				fill: ["brand/brand-surface-soft", "#DBEAFE"],
+				children: [{ kind: "text", value: "AB", style: "body/md-bold", color: "brand/brand-strong" }],
 			},
 		},
 	],

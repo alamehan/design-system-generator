@@ -10,12 +10,12 @@ export default {
 			node: {
 				kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/xs", 6],
 				children: [
-					{ kind: "text", value: "Label", style: "body/sm", color: "color/text-mute" },
+					{ kind: "text", value: "Label", style: "body/sm", color: "system/text-mute" },
 					{
 						kind: "frame", dir: "row", width: 240, align: ["MIN", "CENTER"],
 						pad: ["space/sm", "space/md"], radius: ["radius/md", 6],
-						fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/border-strong", "stroke/thin", "#D1D5DB", 1],
-						children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "color/text-mute" }],
+						fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1],
+						children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "system/text-mute" }],
 					},
 				],
 			},
@@ -25,14 +25,14 @@ export default {
 			node: {
 				kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/xs", 6],
 				children: [
-					{ kind: "text", value: "Label", style: "body/sm", color: "color/text-mute" },
+					{ kind: "text", value: "Label", style: "body/sm", color: "system/text-mute" },
 					{
 						kind: "frame", dir: "row", width: 240, align: ["MIN", "CENTER"],
 						pad: ["space/sm", "space/md"], radius: ["radius/md", 6],
-						fill: ["color/pure-white", "#FFFFFF"], stroke: ["color/error", "stroke/thin", "#EF4444", 1],
-						children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "color/text-body" }],
+						fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
+						children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "system/text-body" }],
 					},
-					{ kind: "text", value: "This field is required", style: "body/sm", color: "color/error-strong" },
+					{ kind: "text", value: "This field is required", style: "body/sm", color: "semantic/error-strong" },
 				],
 			},
 		},

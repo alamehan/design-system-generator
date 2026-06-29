@@ -10,8 +10,8 @@ export default {
 			node: {
 				kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"],
 				pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999],
-				fill: ["color/brand-surface-soft", "#DBEAFE"], stroke: ["color/brand", "stroke/thin", "#3B82F6", 1],
-				children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/brand-strong" }],
+				fill: ["brand/brand-surface-soft", "#DBEAFE"], stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+				children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "brand/brand-strong" }],
 			},
 		},
 		{
@@ -19,8 +19,8 @@ export default {
 			node: {
 				kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"],
 				pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999],
-				fill: ["color/success-surface-soft", "#DCFCE7"], stroke: ["color/success", "stroke/thin", "#22C55E", 1],
-				children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/success-strong" }],
+				fill: ["semantic/success-surface-soft", "#DCFCE7"], stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
+				children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "semantic/success-strong" }],
 			},
 		},
 		{
@@ -28,8 +28,8 @@ export default {
 			node: {
 				kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"],
 				pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999],
-				fill: ["color/warning-surface-soft", "#FEF3C7"], stroke: ["color/warning", "stroke/thin", "#F59E0B", 1],
-				children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "color/warning-strong" }],
+				fill: ["semantic/warning-surface-soft", "#FEF3C7"], stroke: ["semantic/warning", "stroke/thin", "#F59E0B", 1],
+				children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "semantic/warning-strong" }],
 			},
 		},
 	],
