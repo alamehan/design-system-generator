@@ -21,6 +21,7 @@ import { checkPages } from "./assert-pages"
 import { checkTextWrap } from "./assert-text"
 import { checkComposites } from "./assert-composites"
 import { checkIcons } from "./assert-icons"
+import { checkShowcase } from "./assert-showcase"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -109,6 +110,10 @@ async function main() {
 		//     real icon names headlessly; catches a hallucinated/mistyped glyph before Figma).
 		for (const e of checkIcons(schema)) errors.push(e)
 
+		// 9d. Fase S — every component has a "DSG · Showcase" card displaying the correct counts
+		//     (Variants / Properties / Nested Instances). Showcase paint-cleanliness is in checkRawPaints.
+		for (const e of checkShowcase(schema)) errors.push(e)
+
 		// 10. P3.1 — no raw/unbound paints anywhere (components + pages); bg uses surface tokens
 		for (const e of checkRawPaints(schema)) errors.push(e)
 		for (const e of checkFillRoles(schema)) errors.push(e)
@@ -127,9 +132,10 @@ async function main() {
 		for (const pg of schema.pages || [])
 			if (!taggedNames.includes("DSG · " + pg.name))
 				errors.push(`page ${pg.name}: no tagged Figma page "DSG · ${pg.name}" was created`)
-		const expectedTagged = 1 + (schema.pages || []).length
+		// 1 "DSG · Components" + 1 "DSG · Showcase" (Fase S) + one tagged page per schema page.
+		const expectedTagged = 2 + (schema.pages || []).length
 		if (taggedNames.length !== expectedTagged)
-			errors.push(`tagged pages = ${taggedNames.length}, expected ${expectedTagged} (1 Components + ${(schema.pages || []).length} page(s))`)
+			errors.push(`tagged pages = ${taggedNames.length}, expected ${expectedTagged} (Components + Showcase + ${(schema.pages || []).length} page(s))`)
 
 		// 13. P5 — idempotent pages: re-running buildPages REUSES pages by tag+name, never
 		//     duplicates them (the user clicks Run repeatedly). Re-run, expect the same page count.

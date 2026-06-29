@@ -37,6 +37,7 @@
   var TYPO = /* @__PURE__ */ new Map();
   var MASTERS = /* @__PURE__ */ new Map();
   var PAGES = /* @__PURE__ */ new Map();
+  var SHOWCASES = /* @__PURE__ */ new Map();
 
   // src/render/color.ts
   function hexToRgb(hex) {
@@ -930,6 +931,184 @@
     };
   }
 
+  // src/render/showcase.ts
+  function weightToStyle3(w) {
+    if (w >= 700) return "Bold";
+    if (w >= 600) return "Semi Bold";
+    if (w >= 500) return "Medium";
+    return "Regular";
+  }
+  async function txt(value, styleTok, colorTok, fallback) {
+    const spec = TYPO.get(styleTok) || { family: "sans", weight: 400, size: 14, line: 20 };
+    const fam = CFG[spec.family] || CFG.sans || "Inter";
+    const style = weightToStyle3(spec.weight);
+    try {
+      await figma.loadFontAsync({ family: fam, style });
+    } catch (e) {
+    }
+    const t = figma.createText();
+    try {
+      t.fontName = { family: fam, style };
+    } catch (e) {
+    }
+    try {
+      t.textAutoResize = "WIDTH_AND_HEIGHT";
+    } catch (e) {
+    }
+    try {
+      t.characters = String(value);
+    } catch (e) {
+    }
+    try {
+      t.fontSize = spec.size;
+    } catch (e) {
+    }
+    setFillToken(t, colorTok, fallback);
+    await applyTextStyle(t, styleTok);
+    return t;
+  }
+  async function axisLabel(text) {
+    const f = af("label", "HORIZONTAL");
+    pad(f, "space/3xs", "space/xs");
+    setFillToken(f, "yellow/200", "#FEF08A");
+    add(f, await txt(text, "body/sm-bold", "system/text-head", "#1F2937"));
+    return f;
+  }
+  async function pill(text) {
+    const f = af("pill", "HORIZONTAL");
+    align(f, "CENTER", "CENTER");
+    pad(f, "space/sm", "space/lg");
+    radius(f, "radius/md", 6);
+    setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1);
+    add(f, await txt(text, "body/md-bold", "brand/accent-strong", "#7E22CE"));
+    return f;
+  }
+  function cellFor(entry, want) {
+    const v4 = (entry.variants || []).find((x) => {
+      for (const k of Object.keys(want)) if (String(x.props[k]) !== String(want[k])) return false;
+      return true;
+    });
+    if (v4 && v4.component && typeof v4.component.createInstance === "function") {
+      try {
+        const inst = v4.component.createInstance();
+        try {
+          inst.name = "show:" + Object.values(want).join("/");
+        } catch (e) {
+        }
+        return inst;
+      } catch (e) {
+      }
+    }
+    const sp = af("empty", "HORIZONTAL");
+    try {
+      sp.resize(8, 8);
+    } catch (e) {
+    }
+    return sp;
+  }
+  async function buildGrid(comp, entry, axes) {
+    const props = comp.props || {};
+    if (axes.length >= 2) {
+      const colKey = axes[0];
+      const rowKey = axes[1];
+      const cols = props[colKey] || [];
+      const rows = props[rowKey] || [];
+      const g2 = af("grid", "VERTICAL");
+      gap(g2, "space/sm", 8);
+      const header = af("hdr", "HORIZONTAL");
+      gap(header, "space/sm", 8);
+      align(header, "MIN", "MAX");
+      const corner = af("corner", "HORIZONTAL");
+      try {
+        corner.resize(120, 8);
+      } catch (e) {
+      }
+      add(header, corner);
+      for (const c of cols) add(header, await axisLabel(`${colKey}: ${c}`));
+      add(g2, header);
+      for (const r of rows) {
+        const row2 = af("row", "HORIZONTAL");
+        gap(row2, "space/sm", 8);
+        align(row2, "MIN", "CENTER");
+        add(row2, await axisLabel(`${rowKey}: ${r}`));
+        for (const c of cols) add(row2, cellFor(entry, { [colKey]: c, [rowKey]: r }));
+        add(g2, row2);
+      }
+      return g2;
+    }
+    if (axes.length === 1) {
+      const key = axes[0];
+      const vals = props[key] || [];
+      const g2 = af("grid", "VERTICAL");
+      gap(g2, "space/sm", 8);
+      for (const val of vals) {
+        const row2 = af("row", "HORIZONTAL");
+        gap(row2, "space/sm", 8);
+        align(row2, "MIN", "CENTER");
+        add(row2, await axisLabel(`${key}: ${val}`));
+        add(row2, cellFor(entry, { [key]: val }));
+        add(g2, row2);
+      }
+      return g2;
+    }
+    const g = af("grid", "HORIZONTAL");
+    add(g, cellFor(entry, {}));
+    return g;
+  }
+  async function buildCard(comp, entry) {
+    const V = (entry.variants || []).length;
+    const axes = Object.keys(comp.props || {});
+    const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length;
+    const N = typeof comp.nested === "number" ? comp.nested : 0;
+    const card = af("Showcase: " + comp.name, "VERTICAL");
+    setFillToken(card, "neutral/pure-white", "#FFFFFF");
+    pad(card, "space/lg", "space/lg");
+    gap(card, "space/lg", 12);
+    radius(card, "radius/lg", 8);
+    const banner = af("banner", "HORIZONTAL");
+    align(banner, "CENTER", "CENTER");
+    pad(banner, "space/lg", "space/lg");
+    radius(banner, "radius/md", 6);
+    setFillToken(banner, "brand/accent-surface-soft", "#F3E8FF");
+    add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
+    add(card, banner, { fillW: true });
+    const pills = af("pills", "HORIZONTAL");
+    gap(pills, "space/sm", 8);
+    add(pills, await pill(`${V} Variants`));
+    add(pills, await pill(`${P} Properties`));
+    add(pills, await pill(`${N} Nested Instances`));
+    add(card, pills);
+    const container = af("variants", "VERTICAL");
+    pad(container, "space/lg", "space/lg");
+    radius(container, "radius/md", 6);
+    setStrokeToken(container, "brand/brand", "stroke/thin", "#3B82F6", 1);
+    try {
+      container.dashPattern = [6, 4];
+    } catch (e) {
+    }
+    add(container, await buildGrid(comp, entry, axes));
+    add(card, container);
+    return card;
+  }
+  async function buildShowcase(schema) {
+    SHOWCASES.clear();
+    const page = createTaggedPage("DSG \xB7 Showcase");
+    const cards = [];
+    for (const comp of schema.components || []) {
+      const entry = MASTERS.get(comp.name);
+      if (!entry) continue;
+      const card = await buildCard(comp, entry);
+      try {
+        page.appendChild(card);
+      } catch (e) {
+      }
+      cards.push(card);
+      SHOWCASES.set(comp.name, { node: card });
+    }
+    layoutMastersOnPage(cards);
+    return { built: cards.length };
+  }
+
   // src/schema.ts
   function validate(s) {
     const errors = [];
@@ -1081,6 +1260,7 @@
     await ensurePagesLoaded();
     const tokens = await buildTokens(schema);
     const components = await buildComponents(schema);
+    await buildShowcase(schema);
     const pages = await buildPages(schema);
     return { tokens, components, pages };
   }
@@ -1092,6 +1272,7 @@
   async function runComponents(schema) {
     await ensurePagesLoaded();
     const components = await buildComponents(schema);
+    await buildShowcase(schema);
     return { components };
   }
   async function runPages(schema) {
@@ -1702,7 +1883,9 @@
   var brand = "brand/brand";
   var mute = "system/text-mute";
   var muted = ["neutral/muted", "#E5E7EB"];
-  var v = (type, state, fill, text, opts = {}) => ({
+  var brandBorder = ["brand/brand", "stroke/thin", "#3B82F6", 1];
+  var mutedBorder = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
+  var v = (type, state, fill, ink, opts = {}) => ({
     props: { type, state },
     node: __spreadProps(__spreadValues(__spreadValues(__spreadValues({
       kind: "frame",
@@ -1713,15 +1896,20 @@
       gap: ["space/sm", 8],
       radius: ["radius/md", 6]
     }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), opts.effect ? { effect: opts.effect } : {}), {
-      children: [{ kind: "text", value: "Button", style: "body/md-bold", color: text }]
+      children: [
+        { kind: "icon", glyph: "plus", size: 18, color: ink },
+        { kind: "text", value: "Button", style: "body/md-bold", color: ink },
+        { kind: "icon", glyph: "plus", size: 18, color: ink }
+      ]
     })
   });
-  var brandBorder = ["brand/brand", "stroke/thin", "#3B82F6", 1];
-  var mutedBorder = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
   var button_default = {
     name: "Button",
     section: "Actions",
+    // `props` drives the Figma variant grid; `properties` + `nested` are showcase metadata only.
     props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
+    properties: ["Type", "State", "Label", "Has Icon Left", "Has Icon Right", "Icon Left", "Icon Right"],
+    nested: 2,
     variants: [
       v("Filled", "Default", ["brand/brand", "#3B82F6"], white),
       v("Filled", "Hover", ["component/button-hover", "#2563EB"], white),
@@ -1733,6 +1921,7 @@
       v("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand),
       v("Tonal", "Disabled", muted, mute),
       v("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { effect: "shadow/base" }),
+      v("Elevated", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { effect: "shadow/md" }),
       v("Elevated", "Disabled", muted, mute),
       v("Ghost", "Default", null, brand),
       v("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand),

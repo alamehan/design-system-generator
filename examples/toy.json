@@ -190,7 +190,7 @@
       }
     },
     {
-      "name": "Showcase",
+      "name": "Demo",
       "node": {
         "kind": "frame", "dir": "col", "width": 360,
         "pad": ["space/lg", "space/lg"], "gap": ["space/lg", 12],

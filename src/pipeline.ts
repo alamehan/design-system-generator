@@ -4,6 +4,7 @@
 import { buildComponents } from "./passes/components"
 import { buildPages } from "./passes/pages"
 import { buildTokens } from "./passes/tokens"
+import { buildShowcase } from "./render/showcase"
 import { mergeDoc, validate } from "./schema"
 
 export function loadSchema(json: any): any {
@@ -32,6 +33,7 @@ export async function runAll(schema: any): Promise<RunReport> {
 	await ensurePagesLoaded()
 	const tokens = await buildTokens(schema)
 	const components = await buildComponents(schema)
+	await buildShowcase(schema) // additive "DSG · Showcase" documentation page (after components)
 	const pages = await buildPages(schema)
 	return { tokens, components, pages }
 }
@@ -54,6 +56,7 @@ export async function runFoundations(schema: any): Promise<Partial<RunReport>> {
 export async function runComponents(schema: any): Promise<Partial<RunReport>> {
 	await ensurePagesLoaded()
 	const components = await buildComponents(schema) // binds to the CURRENT foundations (REG); tokens untouched
+	await buildShowcase(schema) // refresh the showcase page to match the rebuilt components
 	return { components }
 }
 

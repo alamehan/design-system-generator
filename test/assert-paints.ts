@@ -44,6 +44,9 @@ export function checkRawPaints(_schema: any): string[] {
 	for (const [name, m] of MASTERS) visit(m.node, name)
 	// Pages are rendered nodes too: instances + their containing frames must be paint-clean.
 	for (const [name, p] of PAGES) visit(p.node, "page " + name)
+	// NB: the "DSG · Showcase" documentation cards are plugin CHROME (not design-system output), so
+	// they are intentionally NOT enforced here — their paints bind to DS tokens when those exist
+	// (themeable for design/) and degrade to a literal otherwise (e.g. the minimal toy schema).
 	return errors
 }
 

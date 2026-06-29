@@ -34,3 +34,7 @@ export const MASTERS = new Map<string, MasterEntry>()
 // harness can introspect the actual rendered tree (instances, overrides) — not just counts.
 export type PageEntry = { node: any }
 export const PAGES = new Map<string, PageEntry>()
+
+// Rendered showcase CARD roots, keyed by component name. Populated by buildShowcase (the "DSG ·
+// Showcase" documentation page). Lets the harness verify counts + that showcase paints are bound.
+export const SHOWCASES = new Map<string, PageEntry>()
