@@ -49,6 +49,7 @@ export function collectTokenRefs(s: any): TokenRefs {
 		if (n.stroke && n.stroke[0]) colors.add(n.stroke[0])
 		if (n.stroke && n.stroke[1]) numbers.add(n.stroke[1])
 		if (n.color) colors.add(n.color)
+		if (n.iconColor) colors.add(n.iconColor)
 		if (n.pad) {
 			if (n.pad[0]) numbers.add(n.pad[0])
 			if (n.pad[1]) numbers.add(n.pad[1])

@@ -166,6 +166,15 @@ function makeSpacer(node: any): any {
 	return f
 }
 
+// Recolor an instance's icon paints to a bound token — the per-instance icon override that makes the
+// shared Icon component usable in different-colored contexts (white on Filled, brand on Outlined) WITHOUT
+// editing the master. Rebinds fills (stub placeholder) AND strokes (real Tabler glyph) wherever present.
+function recolorIcon(node: any, token: string): void {
+	try { if (Array.isArray(node.fills) && node.fills.length) setFillToken(node, token, "#0f172a") } catch {}
+	try { if (Array.isArray(node.strokes) && node.strokes.length) bindStrokeColorOnly(node, token, "#0f172a") } catch {}
+	for (const ch of node.children || []) recolorIcon(ch, token)
+}
+
 async function makeInstance(node: any): Promise<any> {
 	const m = MASTERS.get(node.component)
 	if (!m) {
@@ -198,6 +207,8 @@ async function makeInstance(node: any): Promise<any> {
 			try { t.characters = String(node.overrides.text) } catch {}
 		}
 	}
+	// Per-instance icon color override (e.g. an Icon instance turns white inside a Filled button).
+	if (node.iconColor) recolorIcon(inst, node.iconColor)
 	instanceLog.resolved++
 	return inst
 }

@@ -14,6 +14,14 @@ function allText(node: any, out: string[] = []): string[] {
 	return out
 }
 
+// instance nodes declared in one variant's SpecNode tree — must match showcase.ts countInstances.
+function countInstances(node: any): number {
+	if (!node || typeof node !== "object") return 0
+	let n = node.kind === "instance" ? 1 : 0
+	for (const ch of node.children || []) n += countInstances(ch)
+	return n
+}
+
 export function checkShowcase(schema: any): string[] {
 	const errors: string[] = []
 	for (const comp of schema.components || []) {
@@ -23,7 +31,8 @@ export function checkShowcase(schema: any): string[] {
 		const V = entry ? (entry.variants || []).length : 0
 		const axes = Object.keys(comp.props || {})
 		const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length
-		const N = typeof comp.nested === "number" ? comp.nested : 0
+		const firstNode = comp.variants && comp.variants[0] && comp.variants[0].node
+		const N = typeof comp.nested === "number" ? comp.nested : countInstances(firstNode)
 		const texts = allText(sc.node)
 		const has = (s: string) => texts.some((t) => t.indexOf(s) >= 0)
 		if (!has(comp.name)) errors.push(`${comp.name}: showcase missing the title`)

@@ -17,7 +17,7 @@ const v = (type: string, state: string, fill: any, icon: string, opts: any = {})
 		...(fill ? { fill } : {}),
 		...(opts.stroke ? { stroke: opts.stroke } : {}),
 		...(opts.effect ? { effect: opts.effect } : {}),
-		children: [{ kind: "icon", glyph: "edit", size: 16, color: icon }],
+		children: [{ kind: "instance", component: "Icon", props: { glyph: "edit" }, iconColor: icon }],
 	},
 })
 

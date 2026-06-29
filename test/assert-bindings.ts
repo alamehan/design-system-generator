@@ -56,6 +56,11 @@ export function checkBindings(schema: any): Result {
 			if (colorBound(node, "fills")) bound++
 			else errors.push(`${where}: text color ${spec.color} not bound to a variable`)
 		}
+		// icon color — placeholder square uses a bound FILL (stub); a real Tabler glyph uses bound STROKES.
+		if (spec.kind === "icon" && spec.color && hasColorVar(spec.color)) {
+			if (colorBound(node, "fills") || colorBound(node, "strokes")) bound++
+			else errors.push(`${where}: icon color ${spec.color} not bound to a variable`)
+		}
 		// padding
 		if (spec.pad) {
 			const checks: Array<[string, string]> = [

@@ -23,9 +23,9 @@ const v = (type: string, state: string, fill: any, ink: string, opts: any = {}) 
 		...(opts.stroke ? { stroke: opts.stroke } : {}),
 		...(opts.effect ? { effect: opts.effect } : {}),
 		children: [
-			{ kind: "icon", glyph: "plus", size: 18, color: ink },
+			{ kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink },
 			{ kind: "text", value: "Button", style: "body/md-bold", color: ink },
-			{ kind: "icon", glyph: "plus", size: 18, color: ink },
+			{ kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink },
 		],
 	},
 })
@@ -36,7 +36,6 @@ export default {
 	// `props` drives the Figma variant grid; `properties` + `nested` are showcase metadata only.
 	props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
 	properties: ["Type", "State", "Label", "Has Icon Left", "Has Icon Right", "Icon Left", "Icon Right"],
-	nested: 2,
 	variants: [
 		v("Filled", "Default", ["brand/brand", "#3B82F6"], white),
 		v("Filled", "Hover", ["component/button-hover", "#2563EB"], white),

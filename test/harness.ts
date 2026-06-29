@@ -132,10 +132,9 @@ async function main() {
 		for (const pg of schema.pages || [])
 			if (!taggedNames.includes("DSG · " + pg.name))
 				errors.push(`page ${pg.name}: no tagged Figma page "DSG · ${pg.name}" was created`)
-		// 1 "DSG · Components" + 1 "DSG · Showcase" (Fase S) + one tagged page per schema page.
-		const expectedTagged = 2 + (schema.pages || []).length
+		const expectedTagged = 1 + (schema.pages || []).length
 		if (taggedNames.length !== expectedTagged)
-			errors.push(`tagged pages = ${taggedNames.length}, expected ${expectedTagged} (Components + Showcase + ${(schema.pages || []).length} page(s))`)
+			errors.push(`tagged pages = ${taggedNames.length}, expected ${expectedTagged} (1 Components + ${(schema.pages || []).length} page(s))`)
 
 		// 13. P5 — idempotent pages: re-running buildPages REUSES pages by tag+name, never
 		//     duplicates them (the user clicks Run repeatedly). Re-run, expect the same page count.

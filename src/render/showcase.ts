@@ -1,26 +1,15 @@
-// Pass — showcase. After components are built, render a DOCUMENTATION card per component onto its
-// own tagged "DSG · Showcase" page, resembling the E-Systems design-system sheets: a title banner,
-// three count pills (Variants / Properties / Nested Instances), and the variant grid — instances of
-// each variant arranged by the component's prop axes with yellow axis labels.
+// Showcase CARD — wraps a component's REAL master set (not a duplicate) in a documentation frame:
+// a title banner, three count pills (Variants / Properties / Nested Instances), and the component
+// set itself below. Built by buildComponents on the "DSG · Components" page — NOT a separate page,
+// so there is no redundancy. A Figma COMPONENT_SET can't hold arbitrary text, so the title/counts
+// live in the wrapping frame around the set (the cleanest faithful option).
 //
-// PURELY ADDITIVE: the "DSG · Components" master library and every existing assertion are untouched
-// (low regression risk). Every paint here is variable/style-BOUND (no raw values), per the one rule.
-// Runs under the headless stub too, so the harness can introspect counts + paint-cleanliness.
+// The card is plugin CHROME: its paints bind to DS tokens when those exist (themeable for design/)
+// and degrade to a literal otherwise (e.g. the minimal toy schema) — so it is NOT enforced by the
+// "no raw paint" assertion, which is for design-system OUTPUT (components + pages).
 
-import { CFG, MASTERS, SHOWCASES, TYPO } from "../registry"
-import {
-	add,
-	af,
-	align,
-	createTaggedPage,
-	gap,
-	layoutMastersOnPage,
-	pad,
-	radius,
-	setFillToken,
-	setStrokeToken,
-	applyTextStyle,
-} from "./layout"
+import { CFG, MasterEntry, TYPO } from "../registry"
+import { add, af, align, applyTextStyle, gap, pad, radius, setFillToken, setStrokeToken } from "./layout"
 
 function weightToStyle(w: number): string {
 	if (w >= 700) return "Bold"
@@ -29,7 +18,6 @@ function weightToStyle(w: number): string {
 	return "Regular"
 }
 
-// A color/text-bound text node (mirrors makeStyledText): font loaded before characters (Golden Rule #4).
 async function txt(value: string, styleTok: string, colorTok: string, fallback: string): Promise<any> {
 	const spec = TYPO.get(styleTok) || { family: "sans", weight: 400, size: 14, line: 20 }
 	const fam = (CFG as any)[spec.family] || CFG.sans || "Inter"
@@ -45,16 +33,6 @@ async function txt(value: string, styleTok: string, colorTok: string, fallback: 
 	return t
 }
 
-// yellow-highlighted axis label, e.g. "Type: Filled"
-async function axisLabel(text: string): Promise<any> {
-	const f = af("label", "HORIZONTAL")
-	pad(f, "space/3xs", "space/xs")
-	setFillToken(f, "yellow/200", "#FEF08A")
-	add(f, await txt(text, "body/sm-bold", "system/text-head", "#1F2937"))
-	return f
-}
-
-// one count pill, e.g. "15 Variants"
 async function pill(text: string): Promise<any> {
 	const f = af("pill", "HORIZONTAL")
 	align(f, "CENTER", "CENTER")
@@ -65,77 +43,22 @@ async function pill(text: string): Promise<any> {
 	return f
 }
 
-// an instance of the variant whose props match `want`, or a transparent placeholder if none exists
-// (keeps grid alignment when the matrix is sparse, e.g. Button has no Elevated/Hover).
-function cellFor(entry: any, want: Record<string, string>): any {
-	const v = (entry.variants || []).find((x: any) => {
-		for (const k of Object.keys(want)) if (String(x.props[k]) !== String(want[k])) return false
-		return true
-	})
-	if (v && v.component && typeof v.component.createInstance === "function") {
-		try {
-			const inst = v.component.createInstance()
-			try { inst.name = "show:" + Object.values(want).join("/") } catch {}
-			return inst
-		} catch {}
-	}
-	const sp = af("empty", "HORIZONTAL")
-	try { sp.resize(8, 8) } catch {}
-	return sp
+// count instance nodes declared in one variant's SpecNode tree (real nested-instance count).
+function countInstances(node: any): number {
+	if (!node || typeof node !== "object") return 0
+	let n = node.kind === "instance" ? 1 : 0
+	for (const ch of node.children || []) n += countInstances(ch)
+	return n
 }
 
-async function buildGrid(comp: any, entry: any, axes: string[]): Promise<any> {
-	const props = comp.props || {}
-	if (axes.length >= 2) {
-		const colKey = axes[0]
-		const rowKey = axes[1]
-		const cols: string[] = props[colKey] || []
-		const rows: string[] = props[rowKey] || []
-		const g = af("grid", "VERTICAL")
-		gap(g, "space/sm", 8)
-		const header = af("hdr", "HORIZONTAL")
-		gap(header, "space/sm", 8)
-		align(header, "MIN", "MAX")
-		const corner = af("corner", "HORIZONTAL")
-		try { corner.resize(120, 8) } catch {}
-		add(header, corner)
-		for (const c of cols) add(header, await axisLabel(`${colKey}: ${c}`))
-		add(g, header)
-		for (const r of rows) {
-			const row = af("row", "HORIZONTAL")
-			gap(row, "space/sm", 8)
-			align(row, "MIN", "CENTER")
-			add(row, await axisLabel(`${rowKey}: ${r}`))
-			for (const c of cols) add(row, cellFor(entry, { [colKey]: c, [rowKey]: r }))
-			add(g, row)
-		}
-		return g
-	}
-	if (axes.length === 1) {
-		const key = axes[0]
-		const vals: string[] = props[key] || []
-		const g = af("grid", "VERTICAL")
-		gap(g, "space/sm", 8)
-		for (const val of vals) {
-			const row = af("row", "HORIZONTAL")
-			gap(row, "space/sm", 8)
-			align(row, "MIN", "CENTER")
-			add(row, await axisLabel(`${key}: ${val}`))
-			add(row, cellFor(entry, { [key]: val }))
-			add(g, row)
-		}
-		return g
-	}
-	const g = af("grid", "HORIZONTAL")
-	add(g, cellFor(entry, {}))
-	return g
-}
-
-async function buildCard(comp: any, entry: any): Promise<any> {
+// Build the card around the component's real set (entry.node). Returns the card frame; the caller
+// (buildComponents) appends it to the page and tracks it for idempotent reuse.
+export async function buildShowcaseCard(comp: any, entry: MasterEntry): Promise<any> {
 	const V = (entry.variants || []).length
 	const axes = Object.keys(comp.props || {})
 	const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length
-	const N = typeof comp.nested === "number" ? comp.nested : 0
+	const firstNode = comp.variants && comp.variants[0] && comp.variants[0].node
+	const N = typeof comp.nested === "number" ? comp.nested : countInstances(firstNode)
 
 	const card = af("Showcase: " + comp.name, "VERTICAL")
 	setFillToken(card, "neutral/pure-white", "#FFFFFF")
@@ -160,30 +83,7 @@ async function buildCard(comp: any, entry: any): Promise<any> {
 	add(pills, await pill(`${N} Nested Instances`))
 	add(card, pills)
 
-	// variant grid in a dashed container
-	const container = af("variants", "VERTICAL")
-	pad(container, "space/lg", "space/lg")
-	radius(container, "radius/md", 6)
-	setStrokeToken(container, "brand/brand", "stroke/thin", "#3B82F6", 1)
-	try { container.dashPattern = [6, 4] } catch {}
-	add(container, await buildGrid(comp, entry, axes))
-	add(card, container)
-
+	// the REAL component set (moved in — no duplication)
+	if (entry.node) add(card, entry.node)
 	return card
-}
-
-export async function buildShowcase(schema: any): Promise<{ built: number }> {
-	SHOWCASES.clear()
-	const page = createTaggedPage("DSG · Showcase")
-	const cards: any[] = []
-	for (const comp of schema.components || []) {
-		const entry = MASTERS.get(comp.name)
-		if (!entry) continue
-		const card = await buildCard(comp, entry)
-		try { page.appendChild(card) } catch {}
-		cards.push(card)
-		SHOWCASES.set(comp.name, { node: card })
-	}
-	layoutMastersOnPage(cards)
-	return { built: cards.length }
 }

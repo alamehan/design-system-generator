@@ -334,6 +334,85 @@
     return pg;
   }
 
+  // src/render/showcase.ts
+  function weightToStyle(w) {
+    if (w >= 700) return "Bold";
+    if (w >= 600) return "Semi Bold";
+    if (w >= 500) return "Medium";
+    return "Regular";
+  }
+  async function txt(value, styleTok, colorTok, fallback) {
+    const spec = TYPO.get(styleTok) || { family: "sans", weight: 400, size: 14, line: 20 };
+    const fam = CFG[spec.family] || CFG.sans || "Inter";
+    const style = weightToStyle(spec.weight);
+    try {
+      await figma.loadFontAsync({ family: fam, style });
+    } catch (e) {
+    }
+    const t = figma.createText();
+    try {
+      t.fontName = { family: fam, style };
+    } catch (e) {
+    }
+    try {
+      t.textAutoResize = "WIDTH_AND_HEIGHT";
+    } catch (e) {
+    }
+    try {
+      t.characters = String(value);
+    } catch (e) {
+    }
+    try {
+      t.fontSize = spec.size;
+    } catch (e) {
+    }
+    setFillToken(t, colorTok, fallback);
+    await applyTextStyle(t, styleTok);
+    return t;
+  }
+  async function pill(text) {
+    const f = af("pill", "HORIZONTAL");
+    align(f, "CENTER", "CENTER");
+    pad(f, "space/sm", "space/lg");
+    radius(f, "radius/md", 6);
+    setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1);
+    add(f, await txt(text, "body/md-bold", "brand/accent-strong", "#7E22CE"));
+    return f;
+  }
+  function countInstances(node) {
+    if (!node || typeof node !== "object") return 0;
+    let n = node.kind === "instance" ? 1 : 0;
+    for (const ch of node.children || []) n += countInstances(ch);
+    return n;
+  }
+  async function buildShowcaseCard(comp, entry) {
+    const V = (entry.variants || []).length;
+    const axes = Object.keys(comp.props || {});
+    const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length;
+    const firstNode = comp.variants && comp.variants[0] && comp.variants[0].node;
+    const N = typeof comp.nested === "number" ? comp.nested : countInstances(firstNode);
+    const card = af("Showcase: " + comp.name, "VERTICAL");
+    setFillToken(card, "neutral/pure-white", "#FFFFFF");
+    pad(card, "space/lg", "space/lg");
+    gap(card, "space/lg", 12);
+    radius(card, "radius/lg", 8);
+    const banner = af("banner", "HORIZONTAL");
+    align(banner, "CENTER", "CENTER");
+    pad(banner, "space/lg", "space/lg");
+    radius(banner, "radius/md", 6);
+    setFillToken(banner, "brand/accent-surface-soft", "#F3E8FF");
+    add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
+    add(card, banner, { fillW: true });
+    const pills = af("pills", "HORIZONTAL");
+    gap(pills, "space/sm", 8);
+    add(pills, await pill(`${V} Variants`));
+    add(pills, await pill(`${P} Properties`));
+    add(pills, await pill(`${N} Nested Instances`));
+    add(card, pills);
+    if (entry.node) add(card, entry.node);
+    return card;
+  }
+
   // src/icons.generated.ts
   var ICONS = {
     "plus": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>',
@@ -374,7 +453,7 @@
     instanceLog.resolved = 0;
     instanceLog.unresolved = [];
   }
-  function weightToStyle(w) {
+  function weightToStyle2(w) {
     if (w >= 700) return "Bold";
     if (w >= 600) return "Semi Bold";
     if (w >= 500) return "Medium";
@@ -424,7 +503,7 @@
   async function makeStyledText(node) {
     const spec = TYPO.get(node.style) || { family: "sans", weight: 400, size: 14, line: 20 };
     const fam = CFG[spec.family] || CFG.sans || "Inter";
-    const style = weightToStyle(spec.weight);
+    const style = weightToStyle2(spec.weight);
     try {
       await figma.loadFontAsync({ family: fam, style });
     } catch (e) {
@@ -536,6 +615,17 @@
     }
     return f;
   }
+  function recolorIcon(node, token) {
+    try {
+      if (Array.isArray(node.fills) && node.fills.length) setFillToken(node, token, "#0f172a");
+    } catch (e) {
+    }
+    try {
+      if (Array.isArray(node.strokes) && node.strokes.length) bindStrokeColorOnly(node, token, "#0f172a");
+    } catch (e) {
+    }
+    for (const ch of node.children || []) recolorIcon(ch, token);
+  }
   async function makeInstance(node) {
     const m = MASTERS.get(node.component);
     if (!m) {
@@ -544,7 +634,7 @@
     }
     let entry = m.variants[0];
     if (node.props) {
-      const found = m.variants.find((v4) => propsMatch(v4.props, node.props));
+      const found = m.variants.find((v5) => propsMatch(v5.props, node.props));
       if (found) entry = found;
     }
     let inst;
@@ -571,6 +661,7 @@
         }
       }
     }
+    if (node.iconColor) recolorIcon(inst, node.iconColor);
     instanceLog.resolved++;
     return inst;
   }
@@ -600,22 +691,35 @@
   }
 
   // src/passes/components.ts
+  var CARD_TAG = "dsgComp";
   function propsToName(props, base) {
     if (!props || !Object.keys(props).length) return base;
     return Object.keys(props).map((k) => `${k}=${props[k]}`).join(", ");
   }
-  function isMaster(n) {
-    return n && (n.type === "COMPONENT" || n.type === "COMPONENT_SET");
-  }
-  function removeOldMasters(page, name, keep) {
+  function removeOldCards(page, name, keep) {
     for (const ch of [...page.children || []]) {
-      if (ch !== keep && ch.name === name && isMaster(ch)) {
+      if (ch === keep) continue;
+      let tag = "";
+      try {
+        tag = ch.getPluginData ? ch.getPluginData(CARD_TAG) : "";
+      } catch (e) {
+      }
+      if (tag === name) {
         try {
           ch.remove();
         } catch (e) {
         }
       }
     }
+  }
+  function taggedCards(page) {
+    return (page.children || []).filter((ch) => {
+      try {
+        return ch.getPluginData && ch.getPluginData(CARD_TAG);
+      } catch (e) {
+        return false;
+      }
+    });
   }
   async function buildComponents(schema) {
     const page = getTaggedPage("DSG \xB7 Components");
@@ -646,11 +750,21 @@
         } catch (e) {
         }
       }
-      removeOldMasters(page, comp.name, masterNode);
       MASTERS.set(comp.name, { node: masterNode, variants: built });
+      const card = await buildShowcaseCard(comp, MASTERS.get(comp.name));
+      try {
+        card.setPluginData(CARD_TAG, comp.name);
+      } catch (e) {
+      }
+      removeOldCards(page, comp.name, card);
+      try {
+        page.appendChild(card);
+      } catch (e) {
+      }
+      SHOWCASES.set(comp.name, { node: card });
       names.push(comp.name);
     }
-    layoutMastersOnPage((page.children || []).filter(isMaster));
+    layoutMastersOnPage(taggedCards(page));
     return { built: names.length, names };
   }
 
@@ -685,28 +799,28 @@
     if (name.indexOf("space/") === 0) return ["GAP", "WIDTH_HEIGHT"];
     return ["GAP", "WIDTH_HEIGHT", "CORNER_RADIUS"];
   }
-  function weightToStyle2(w) {
+  function weightToStyle3(w) {
     if (w >= 700) return "Bold";
     if (w >= 600) return "Semi Bold";
     if (w >= 500) return "Medium";
     return "Regular";
   }
   async function localCollections() {
-    const v4 = typeof figma !== "undefined" && figma.variables;
-    if (!v4) return [];
+    const v5 = typeof figma !== "undefined" && figma.variables;
+    if (!v5) return [];
     try {
-      if (typeof v4.getLocalVariableCollectionsAsync === "function") return await v4.getLocalVariableCollectionsAsync();
-      if (typeof v4.getLocalVariableCollections === "function") return v4.getLocalVariableCollections();
+      if (typeof v5.getLocalVariableCollectionsAsync === "function") return await v5.getLocalVariableCollectionsAsync();
+      if (typeof v5.getLocalVariableCollections === "function") return v5.getLocalVariableCollections();
     } catch (e) {
     }
     return [];
   }
   async function localVariables() {
-    const v4 = typeof figma !== "undefined" && figma.variables;
-    if (!v4) return [];
+    const v5 = typeof figma !== "undefined" && figma.variables;
+    if (!v5) return [];
     try {
-      if (typeof v4.getLocalVariablesAsync === "function") return await v4.getLocalVariablesAsync();
-      if (typeof v4.getLocalVariables === "function") return v4.getLocalVariables();
+      if (typeof v5.getLocalVariablesAsync === "function") return await v5.getLocalVariablesAsync();
+      if (typeof v5.getLocalVariables === "function") return v5.getLocalVariables();
     } catch (e) {
     }
     return [];
@@ -787,7 +901,7 @@
     const exText = await localTextStyles();
     const exEffect = await localEffectStyles();
     const reuseColl = (name) => exColls.find((c) => c && c.name === name);
-    const reuseVar = (name, coll) => exVars.find((v4) => v4 && v4.name === name && v4.variableCollectionId === coll.id);
+    const reuseVar = (name, coll) => exVars.find((v5) => v5 && v5.name === name && v5.variableCollectionId === coll.id);
     const reuseText = (name) => exText.find((s) => s && s.name === name);
     const reuseEffect = (name) => exEffect.find((s) => s && s.name === name);
     let primColl = null;
@@ -798,32 +912,32 @@
     }
     for (const [name, hex] of Object.entries(prims.color || {})) {
       if (primColl) {
-        const v4 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
+        const v5 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
         try {
-          v4.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v5.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         try {
-          v4.setValueForMode(baseMode, hexToRgb(String(hex)));
+          v5.setValueForMode(baseMode, hexToRgb(String(hex)));
         } catch (e) {
         }
-        primVar.set(name, v4);
-        REG.colors.set(name, { hex: String(hex), variable: v4 });
+        primVar.set(name, v5);
+        REG.colors.set(name, { hex: String(hex), variable: v5 });
       } else REG.colors.set(name, { hex: String(hex), variable: null });
     }
     for (const [name, val] of Object.entries(prims.number || {})) {
       if (primColl) {
-        const v4 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
+        const v5 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
         try {
-          v4.scopes = numberScopes(name);
+          v5.scopes = numberScopes(name);
         } catch (e) {
         }
         try {
-          v4.setValueForMode(baseMode, Number(val));
+          v5.setValueForMode(baseMode, Number(val));
         } catch (e) {
         }
-        primVar.set(name, v4);
-        REG.numbers.set(name, { value: Number(val), variable: v4 });
+        primVar.set(name, v5);
+        REG.numbers.set(name, { value: Number(val), variable: v5 });
       } else REG.numbers.set(name, { value: Number(val), variable: null });
     }
     const themeModes = schema.meta.themeModes;
@@ -837,21 +951,21 @@
       const firstRef = byMode[themeModes[0]];
       const fallbackHex = (prims.color || {})[firstRef] || "#000000";
       if (themeColl) {
-        const v4 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
+        const v5 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
         try {
-          v4.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v5.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         themeModes.forEach((mode, i) => {
           const ref = byMode[mode];
           const tgt = primVar.get(ref);
           try {
-            if (tgt) v4.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
-            else v4.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
+            if (tgt) v5.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
+            else v5.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
           } catch (e) {
           }
         });
-        REG.colors.set(name, { hex: String(fallbackHex), variable: v4 });
+        REG.colors.set(name, { hex: String(fallbackHex), variable: v5 });
       } else REG.colors.set(name, { hex: String(fallbackHex), variable: null });
     }
     const densityModes = schema.meta.densityModes;
@@ -864,18 +978,18 @@
     for (const [name, byMode] of Object.entries(tokens.dimensions || {})) {
       const firstVal = Number(byMode[densityModes[0]]) || 0;
       if (dimColl) {
-        const v4 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
+        const v5 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
         try {
-          v4.scopes = numberScopes(name);
+          v5.scopes = numberScopes(name);
         } catch (e) {
         }
         densityModes.forEach((mode, i) => {
           try {
-            v4.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
+            v5.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
           } catch (e) {
           }
         });
-        REG.numbers.set(name, { value: firstVal, variable: v4 });
+        REG.numbers.set(name, { value: firstVal, variable: v5 });
       } else REG.numbers.set(name, { value: firstVal, variable: null });
     }
     for (const [name, spec] of Object.entries(tokens.typography || {})) {
@@ -890,7 +1004,7 @@
           const st = reuseText(name) || figma.createTextStyle();
           st.name = name;
           const fam = CFG[spec.family] || CFG.sans;
-          const style = weightToStyle2(spec.weight || 400);
+          const style = weightToStyle3(spec.weight || 400);
           try {
             await figma.loadFontAsync({ family: fam, style });
           } catch (e) {
@@ -931,184 +1045,6 @@
     };
   }
 
-  // src/render/showcase.ts
-  function weightToStyle3(w) {
-    if (w >= 700) return "Bold";
-    if (w >= 600) return "Semi Bold";
-    if (w >= 500) return "Medium";
-    return "Regular";
-  }
-  async function txt(value, styleTok, colorTok, fallback) {
-    const spec = TYPO.get(styleTok) || { family: "sans", weight: 400, size: 14, line: 20 };
-    const fam = CFG[spec.family] || CFG.sans || "Inter";
-    const style = weightToStyle3(spec.weight);
-    try {
-      await figma.loadFontAsync({ family: fam, style });
-    } catch (e) {
-    }
-    const t = figma.createText();
-    try {
-      t.fontName = { family: fam, style };
-    } catch (e) {
-    }
-    try {
-      t.textAutoResize = "WIDTH_AND_HEIGHT";
-    } catch (e) {
-    }
-    try {
-      t.characters = String(value);
-    } catch (e) {
-    }
-    try {
-      t.fontSize = spec.size;
-    } catch (e) {
-    }
-    setFillToken(t, colorTok, fallback);
-    await applyTextStyle(t, styleTok);
-    return t;
-  }
-  async function axisLabel(text) {
-    const f = af("label", "HORIZONTAL");
-    pad(f, "space/3xs", "space/xs");
-    setFillToken(f, "yellow/200", "#FEF08A");
-    add(f, await txt(text, "body/sm-bold", "system/text-head", "#1F2937"));
-    return f;
-  }
-  async function pill(text) {
-    const f = af("pill", "HORIZONTAL");
-    align(f, "CENTER", "CENTER");
-    pad(f, "space/sm", "space/lg");
-    radius(f, "radius/md", 6);
-    setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1);
-    add(f, await txt(text, "body/md-bold", "brand/accent-strong", "#7E22CE"));
-    return f;
-  }
-  function cellFor(entry, want) {
-    const v4 = (entry.variants || []).find((x) => {
-      for (const k of Object.keys(want)) if (String(x.props[k]) !== String(want[k])) return false;
-      return true;
-    });
-    if (v4 && v4.component && typeof v4.component.createInstance === "function") {
-      try {
-        const inst = v4.component.createInstance();
-        try {
-          inst.name = "show:" + Object.values(want).join("/");
-        } catch (e) {
-        }
-        return inst;
-      } catch (e) {
-      }
-    }
-    const sp = af("empty", "HORIZONTAL");
-    try {
-      sp.resize(8, 8);
-    } catch (e) {
-    }
-    return sp;
-  }
-  async function buildGrid(comp, entry, axes) {
-    const props = comp.props || {};
-    if (axes.length >= 2) {
-      const colKey = axes[0];
-      const rowKey = axes[1];
-      const cols = props[colKey] || [];
-      const rows = props[rowKey] || [];
-      const g2 = af("grid", "VERTICAL");
-      gap(g2, "space/sm", 8);
-      const header = af("hdr", "HORIZONTAL");
-      gap(header, "space/sm", 8);
-      align(header, "MIN", "MAX");
-      const corner = af("corner", "HORIZONTAL");
-      try {
-        corner.resize(120, 8);
-      } catch (e) {
-      }
-      add(header, corner);
-      for (const c of cols) add(header, await axisLabel(`${colKey}: ${c}`));
-      add(g2, header);
-      for (const r of rows) {
-        const row2 = af("row", "HORIZONTAL");
-        gap(row2, "space/sm", 8);
-        align(row2, "MIN", "CENTER");
-        add(row2, await axisLabel(`${rowKey}: ${r}`));
-        for (const c of cols) add(row2, cellFor(entry, { [colKey]: c, [rowKey]: r }));
-        add(g2, row2);
-      }
-      return g2;
-    }
-    if (axes.length === 1) {
-      const key = axes[0];
-      const vals = props[key] || [];
-      const g2 = af("grid", "VERTICAL");
-      gap(g2, "space/sm", 8);
-      for (const val of vals) {
-        const row2 = af("row", "HORIZONTAL");
-        gap(row2, "space/sm", 8);
-        align(row2, "MIN", "CENTER");
-        add(row2, await axisLabel(`${key}: ${val}`));
-        add(row2, cellFor(entry, { [key]: val }));
-        add(g2, row2);
-      }
-      return g2;
-    }
-    const g = af("grid", "HORIZONTAL");
-    add(g, cellFor(entry, {}));
-    return g;
-  }
-  async function buildCard(comp, entry) {
-    const V = (entry.variants || []).length;
-    const axes = Object.keys(comp.props || {});
-    const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length;
-    const N = typeof comp.nested === "number" ? comp.nested : 0;
-    const card = af("Showcase: " + comp.name, "VERTICAL");
-    setFillToken(card, "neutral/pure-white", "#FFFFFF");
-    pad(card, "space/lg", "space/lg");
-    gap(card, "space/lg", 12);
-    radius(card, "radius/lg", 8);
-    const banner = af("banner", "HORIZONTAL");
-    align(banner, "CENTER", "CENTER");
-    pad(banner, "space/lg", "space/lg");
-    radius(banner, "radius/md", 6);
-    setFillToken(banner, "brand/accent-surface-soft", "#F3E8FF");
-    add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
-    add(card, banner, { fillW: true });
-    const pills = af("pills", "HORIZONTAL");
-    gap(pills, "space/sm", 8);
-    add(pills, await pill(`${V} Variants`));
-    add(pills, await pill(`${P} Properties`));
-    add(pills, await pill(`${N} Nested Instances`));
-    add(card, pills);
-    const container = af("variants", "VERTICAL");
-    pad(container, "space/lg", "space/lg");
-    radius(container, "radius/md", 6);
-    setStrokeToken(container, "brand/brand", "stroke/thin", "#3B82F6", 1);
-    try {
-      container.dashPattern = [6, 4];
-    } catch (e) {
-    }
-    add(container, await buildGrid(comp, entry, axes));
-    add(card, container);
-    return card;
-  }
-  async function buildShowcase(schema) {
-    SHOWCASES.clear();
-    const page = createTaggedPage("DSG \xB7 Showcase");
-    const cards = [];
-    for (const comp of schema.components || []) {
-      const entry = MASTERS.get(comp.name);
-      if (!entry) continue;
-      const card = await buildCard(comp, entry);
-      try {
-        page.appendChild(card);
-      } catch (e) {
-      }
-      cards.push(card);
-      SHOWCASES.set(comp.name, { node: card });
-    }
-    layoutMastersOnPage(cards);
-    return { built: cards.length };
-  }
-
   // src/schema.ts
   function validate(s) {
     const errors = [];
@@ -1128,8 +1064,8 @@
       if (!c.name) errors.push("a component is missing a name");
       if (!Array.isArray(c.variants) || !c.variants.length)
         errors.push("component " + (c.name || "?") + " has no variants");
-      for (const v4 of c.variants || [])
-        if (!v4.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
+      for (const v5 of c.variants || [])
+        if (!v5.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
     }
     for (const p of s.pages || []) if (!p.node) errors.push("page " + (p.name || "?") + " is missing node");
     return { ok: errors.length === 0, errors };
@@ -1145,6 +1081,7 @@
       if (n.stroke && n.stroke[0]) colors.add(n.stroke[0]);
       if (n.stroke && n.stroke[1]) numbers.add(n.stroke[1]);
       if (n.color) colors.add(n.color);
+      if (n.iconColor) colors.add(n.iconColor);
       if (n.pad) {
         if (n.pad[0]) numbers.add(n.pad[0]);
         if (n.pad[1]) numbers.add(n.pad[1]);
@@ -1155,7 +1092,7 @@
       if (n.effect) effects.add(n.effect);
       for (const ch of n.children || []) walk(ch);
     };
-    for (const c of s.components || []) for (const v4 of c.variants || []) walk(v4.node);
+    for (const c of s.components || []) for (const v5 of c.variants || []) walk(v5.node);
     for (const p of s.pages || []) walk(p.node);
     return {
       colors: [...colors],
@@ -1260,7 +1197,6 @@
     await ensurePagesLoaded();
     const tokens = await buildTokens(schema);
     const components = await buildComponents(schema);
-    await buildShowcase(schema);
     const pages = await buildPages(schema);
     return { tokens, components, pages };
   }
@@ -1272,7 +1208,6 @@
   async function runComponents(schema) {
     await ensurePagesLoaded();
     const components = await buildComponents(schema);
-    await buildShowcase(schema);
     return { components };
   }
   async function runPages(schema) {
@@ -1878,6 +1813,57 @@
   // design/foundations/index.ts
   var foundations_default = { primitives: primitives_default, semantic: semantic_default, dimensions: dimensions_default, typography: typography_default, effects: effects_default };
 
+  // design/components/icon.ts
+  var GLYPHS = [
+    "plus",
+    "minus",
+    "x",
+    "check",
+    "chevron-down",
+    "chevron-up",
+    "chevron-left",
+    "chevron-right",
+    "folder",
+    "search",
+    "settings",
+    "user",
+    "bell",
+    "edit",
+    "trash",
+    "dots",
+    "dots-vertical",
+    "info-circle",
+    "circle-check",
+    "circle-x",
+    "circle-plus",
+    "alert-triangle",
+    "layout-grid",
+    "bolt",
+    "loader-2",
+    "arrow-right",
+    "eye",
+    "calendar",
+    "lock",
+    "mail"
+  ];
+  var v = (glyph) => ({
+    props: { glyph },
+    node: {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      children: [{ kind: "icon", glyph, size: 20, color: "system/text-head" }]
+    }
+  });
+  var icon_default = {
+    name: "Icon",
+    section: "Foundations",
+    props: { glyph: GLYPHS },
+    properties: ["Glyph", "Color"],
+    variants: GLYPHS.map(v)
+  };
+
   // design/components/button.ts
   var white = "neutral/pure-white";
   var brand = "brand/brand";
@@ -1885,7 +1871,7 @@
   var muted = ["neutral/muted", "#E5E7EB"];
   var brandBorder = ["brand/brand", "stroke/thin", "#3B82F6", 1];
   var mutedBorder = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
-  var v = (type, state, fill, ink, opts = {}) => ({
+  var v2 = (type, state, fill, ink, opts = {}) => ({
     props: { type, state },
     node: __spreadProps(__spreadValues(__spreadValues(__spreadValues({
       kind: "frame",
@@ -1897,9 +1883,9 @@
       radius: ["radius/md", 6]
     }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), opts.effect ? { effect: opts.effect } : {}), {
       children: [
-        { kind: "icon", glyph: "plus", size: 18, color: ink },
+        { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink },
         { kind: "text", value: "Button", style: "body/md-bold", color: ink },
-        { kind: "icon", glyph: "plus", size: 18, color: ink }
+        { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink }
       ]
     })
   });
@@ -1909,23 +1895,22 @@
     // `props` drives the Figma variant grid; `properties` + `nested` are showcase metadata only.
     props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
     properties: ["Type", "State", "Label", "Has Icon Left", "Has Icon Right", "Icon Left", "Icon Right"],
-    nested: 2,
     variants: [
-      v("Filled", "Default", ["brand/brand", "#3B82F6"], white),
-      v("Filled", "Hover", ["component/button-hover", "#2563EB"], white),
-      v("Filled", "Disabled", muted, mute),
-      v("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { stroke: brandBorder }),
-      v("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { stroke: brandBorder }),
-      v("Outlined", "Disabled", muted, mute, { stroke: mutedBorder }),
-      v("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand),
-      v("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand),
-      v("Tonal", "Disabled", muted, mute),
-      v("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { effect: "shadow/base" }),
-      v("Elevated", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { effect: "shadow/md" }),
-      v("Elevated", "Disabled", muted, mute),
-      v("Ghost", "Default", null, brand),
-      v("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand),
-      v("Ghost", "Disabled", null, mute)
+      v2("Filled", "Default", ["brand/brand", "#3B82F6"], white),
+      v2("Filled", "Hover", ["component/button-hover", "#2563EB"], white),
+      v2("Filled", "Disabled", muted, mute),
+      v2("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { stroke: brandBorder }),
+      v2("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { stroke: brandBorder }),
+      v2("Outlined", "Disabled", muted, mute, { stroke: mutedBorder }),
+      v2("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand),
+      v2("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand),
+      v2("Tonal", "Disabled", muted, mute),
+      v2("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { effect: "shadow/base" }),
+      v2("Elevated", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { effect: "shadow/md" }),
+      v2("Elevated", "Disabled", muted, mute),
+      v2("Ghost", "Default", null, brand),
+      v2("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand),
+      v2("Ghost", "Disabled", null, mute)
     ]
   };
 
@@ -1935,7 +1920,7 @@
   var mute2 = "system/text-mute";
   var muted2 = ["neutral/muted", "#E5E7EB"];
   var brandBorder2 = ["brand/brand", "stroke/thin", "#3B82F6", 1];
-  var v2 = (type, state, fill, icon, opts = {}) => ({
+  var v3 = (type, state, fill, icon, opts = {}) => ({
     props: { type, state },
     node: __spreadProps(__spreadValues(__spreadValues(__spreadValues({
       kind: "frame",
@@ -1945,7 +1930,7 @@
       pad: ["space/sm", "space/sm"],
       radius: ["radius/md", 6]
     }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), opts.effect ? { effect: opts.effect } : {}), {
-      children: [{ kind: "icon", glyph: "edit", size: 16, color: icon }]
+      children: [{ kind: "instance", component: "Icon", props: { glyph: "edit" }, iconColor: icon }]
     })
   });
   var icon_button_default = {
@@ -1953,16 +1938,16 @@
     section: "Actions",
     props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
     variants: [
-      v2("Filled", "Default", ["brand/brand", "#3B82F6"], white2),
-      v2("Filled", "Hover", ["component/button-hover", "#2563EB"], white2),
-      v2("Filled", "Disabled", muted2, mute2),
-      v2("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { stroke: brandBorder2 }),
-      v2("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2, { stroke: brandBorder2 }),
-      v2("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand2),
-      v2("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand2),
-      v2("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { effect: "shadow/base" }),
-      v2("Ghost", "Default", null, brand2),
-      v2("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2)
+      v3("Filled", "Default", ["brand/brand", "#3B82F6"], white2),
+      v3("Filled", "Hover", ["component/button-hover", "#2563EB"], white2),
+      v3("Filled", "Disabled", muted2, mute2),
+      v3("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { stroke: brandBorder2 }),
+      v3("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2, { stroke: brandBorder2 }),
+      v3("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand2),
+      v3("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand2),
+      v3("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { effect: "shadow/base" }),
+      v3("Ghost", "Default", null, brand2),
+      v3("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2)
     ]
   };
 
@@ -1993,7 +1978,7 @@
   };
 
   // design/components/split-button.ts
-  var v3 = (type, state) => ({
+  var v4 = (type, state) => ({
     props: { type, state },
     node: {
       kind: "frame",
@@ -2012,16 +1997,16 @@
     section: "Actions",
     props: { type: ["Filled", "Outlined", "Tonal"], state: ["Default", "Hover", "Disabled"] },
     variants: [
-      v3("Filled", "Default"),
-      v3("Filled", "Hover"),
-      v3("Filled", "Disabled"),
-      v3("Outlined", "Default"),
-      v3("Tonal", "Default")
+      v4("Filled", "Default"),
+      v4("Filled", "Hover"),
+      v4("Filled", "Disabled"),
+      v4("Outlined", "Default"),
+      v4("Tonal", "Default")
     ]
   };
 
   // design/components/breadcrumb.ts
-  var sep = { kind: "icon", glyph: "chevron-right", size: 16, color: "system/text-mute" };
+  var sep = { kind: "instance", component: "Icon", props: { glyph: "chevron-right" }, iconColor: "system/text-mute" };
   var seg = (text) => ({ kind: "instance", component: "CustomButton", props: { state: "Default" }, overrides: { text } });
   var row = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/3xs", 2], children });
   var breadcrumb_default = {
@@ -2459,7 +2444,7 @@
   };
 
   // design/components/index.ts
-  var components_default = [button_default, icon_button_default, custom_button_default, split_button_default, breadcrumb_default, input_default, checkbox_default, switch_default, chip_default, avatar_default, alert_default, card_default, toast_default];
+  var components_default = [icon_default, button_default, icon_button_default, custom_button_default, split_button_default, breadcrumb_default, input_default, checkbox_default, switch_default, chip_default, avatar_default, alert_default, card_default, toast_default];
 
   // design/pages/sample.ts
   var sample_default = {

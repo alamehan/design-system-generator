@@ -1,10 +1,15 @@
-// Pass 2 — components. Each component variant is authored directly as a SpecNode and
-// rendered into a Figma ComponentNode. Multiple variants are combined into a variant
-// set. Masters are registered in MASTERS so pages can place instances.
+// Pass 2 — components. Each component variant is authored directly as a SpecNode and rendered into a
+// Figma ComponentNode. Multiple variants are combined into a variant set, then the whole set is
+// WRAPPED in a "showcase card" (title banner + Variants/Properties/Nested-Instances pills) so the
+// page reads like the E-Systems design-system sheets — without duplicating the component. Masters are
+// registered in MASTERS so pages can place instances; cards in SHOWCASES so the harness can verify.
 
-import { MASTERS } from "../registry"
+import { MASTERS, SHOWCASES } from "../registry"
 import { getTaggedPage, layoutMastersOnPage, styleVariantSet } from "../render/layout"
+import { buildShowcaseCard } from "../render/showcase"
 import { buildSpecInto } from "../render/specnode"
+
+const CARD_TAG = "dsgComp"
 
 function propsToName(props: Record<string, string> | undefined, base: string): string {
 	if (!props || !Object.keys(props).length) return base
@@ -13,25 +18,27 @@ function propsToName(props: Record<string, string> | undefined, base: string): s
 		.join(", ")
 }
 
-function isMaster(n: any): boolean {
-	return n && (n.type === "COMPONENT" || n.type === "COMPONENT_SET")
-}
-
-// Drop any PRE-EXISTING top-level master of this name (keeping the one we just built), so a
-// re-run UPDATES a component in place instead of duplicating it (reuse-by-name).
-function removeOldMasters(page: any, name: string, keep: any): void {
+// Drop any PRE-EXISTING showcase card for this component (keeping the one we just built), so a re-run
+// UPDATES it in place instead of duplicating — and LEAVES every other component's card untouched
+// (additive: base + customs coexist). Cards are tagged with the component name in plugin data.
+function removeOldCards(page: any, name: string, keep: any): void {
 	for (const ch of [...(page.children || [])]) {
-		if (ch !== keep && ch.name === name && isMaster(ch)) {
-			try { ch.remove() } catch {}
-		}
+		if (ch === keep) continue
+		let tag = ""
+		try { tag = ch.getPluginData ? ch.getPluginData(CARD_TAG) : "" } catch {}
+		if (tag === name) { try { ch.remove() } catch {} }
 	}
 }
 
-// ADDITIVE + reuse-by-name (like tokens/pages). Builds ONLY the components in `schema.components`,
-// replacing a same-name master in place, and LEAVES every other master on the page untouched —
-// base components a custom run didn't mention, and customs a base run didn't mention. This is what
-// lets "Run X with custom" add just that component without wiping the rest, and lets customs
-// accumulate across runs. It does NOT clear the page or MASTERS (callers reset MASTERS for tests).
+function taggedCards(page: any): any[] {
+	return (page.children || []).filter((ch: any) => {
+		try { return ch.getPluginData && ch.getPluginData(CARD_TAG) } catch { return false }
+	})
+}
+
+// ADDITIVE + reuse-by-name. Builds ONLY the components in `schema.components`, replacing a same-name
+// card in place and LEAVING every other card on the page untouched. Does NOT clear the page or MASTERS
+// (callers reset MASTERS for tests). This is what lets "Run X with custom" add just that component.
 export async function buildComponents(schema: any): Promise<{ built: number; names: string[] }> {
 	const page = getTaggedPage("DSG · Components")
 	const names: string[] = []
@@ -42,9 +49,8 @@ export async function buildComponents(schema: any): Promise<{ built: number; nam
 			const c = figma.createComponent()
 			c.name = propsToName(variant.props, comp.name)
 			await buildSpecInto(c, variant.node)
-			// CRITICAL: figma.createComponent() places the node on figma.currentPage (the user's
-			// open page), NOT our tagged page. combineAsVariants(comps, page) requires every grouped
-			// node to live on the SAME page as the parent, so move it onto the DSG page now.
+			// figma.createComponent() places the node on figma.currentPage; combineAsVariants requires
+			// every grouped node to live on the SAME page as the parent, so move it onto the DSG page.
 			try { page.appendChild(c) } catch {}
 			built.push({ props: variant.props || {}, component: c })
 		}
@@ -54,21 +60,25 @@ export async function buildComponents(schema: any): Promise<{ built: number; nam
 		if (built.length > 1 && typeof figma.combineAsVariants === "function") {
 			masterNode = figma.combineAsVariants(built.map((b) => b.component), page)
 			masterNode.name = comp.name
-			// combineAsVariants leaves the variants stacked at (0,0); give the set its own
-			// auto-layout + spacing so they don't overlap, plus the dashed component-set border.
 			styleVariantSet(masterNode)
 		} else {
 			masterNode = built[0].component
 			masterNode.name = comp.name
 			try { page.appendChild(masterNode) } catch {}
 		}
-		removeOldMasters(page, comp.name, masterNode)
 		MASTERS.set(comp.name, { node: masterNode, variants: built })
+
+		// Wrap the real set in its showcase card (the set is MOVED into the card — no duplication).
+		const card = await buildShowcaseCard(comp, MASTERS.get(comp.name)!)
+		try { card.setPluginData(CARD_TAG, comp.name) } catch {}
+		removeOldCards(page, comp.name, card)
+		try { page.appendChild(card) } catch {}
+		SHOWCASES.set(comp.name, { node: card })
 		names.push(comp.name)
 	}
 
-	// Re-layout ALL masters on the page (base + any customs) so nothing overlaps at (0,0).
-	layoutMastersOnPage((page.children || []).filter(isMaster))
+	// Lay out ALL showcase cards (base + customs) in a column so nothing overlaps at (0,0).
+	layoutMastersOnPage(taggedCards(page))
 
 	return { built: names.length, names }
 }
