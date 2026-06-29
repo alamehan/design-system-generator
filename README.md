@@ -30,19 +30,23 @@ dsg/
 │  ├─ meta.ts                · nama, fonts, theme/density modes
 │  ├─ foundations/           · tokens: primitives · semantic · dimensions · typography · effects
 │  ├─ components/            · 1 file = 1 komponen (+ index = registry)
-│  └─ pages/                 · 1 file = 1 page (+ index)
+│  ├─ pages/                 · 1 file = 1 page (+ index)
+│  └─ templates/            ◀━ TEMPLATE siap-copy + HANDOVER (MULAI DI SINI buat nambah komponen/page)
 │
 ├─ src/                      · MESIN (interpreter universal — lihat §Peta kode)
 ├─ test/                     · harness.ts + assert-*.ts (verifikasi headless)
+├─ scripts/                  · gen-foundations.mjs (token dari reference) · gen-icons.mjs (glyph Tabler)
 ├─ examples/                 · toy.json (sistem desain kedua, JSON murni — smoke universalitas)
-├─ docs/                     · 00-overview … 06-roadmap (spec) + MEMORY-AND-PLAN.md (memory/tracker proyek)
+├─ screenshot/               · PNG tiap komponen E-Systems asli (acuan visual saat rework)
+├─ docs/                     · 00-overview … 07-full-system-map (spec) + MEMORY-AND-PLAN.md (tracker proyek)
 └─ reference/                · e-systems-tokens.json (ekspor token mentah — provenance, read-only)
 ```
 
 ### 🎨 Di mana sistem desainnya? → **`design/`**
-Mau **menambah komponen / page / token**? Buka **[`design/README.md`](design/README.md)** — panduan
-authoring "proven-works": tambah **1 file** + 1 baris di index, jalankan `npm run check`, selesai.
-Tidak menyentuh file lain, tidak ada drama.
+Mau **menambah komponen / page / token**? **Mulai dari [`design/templates/`](design/templates/README.md)** —
+ada 4 template siap-copy + **HANDOVER** (status terkini, pola icon-instance, showcase otomatis, sisa kerja).
+Panduan authoring detail: [`design/README.md`](design/README.md). Pola: copy template → isi → daftar di
+index → `npm run check`. Tidak menyentuh file lain, tidak ada drama.
 
 ## 🧩 Peta kode (`src/`) — mesin universal
 ```
@@ -50,7 +54,8 @@ src/
 ├─ main.ts            · entry plugin: showUI + handle Check/Run-stage + merge overlay input
 ├─ pipeline.ts        · orkestrator: runAll + staged runFoundations/runComponents/runPages
 ├─ schema.ts          · tipe + validator + collectTokenRefs
-├─ registry.ts        · REG (token→variable) · CFG/TYPO (font) · MASTERS (komponen) · PAGES (root page)
+├─ registry.ts        · REG (token→variable) · CFG/TYPO (font) · MASTERS (komponen) · PAGES · SHOWCASES (card)
+├─ icons.generated.ts · SVG Tabler asli yang di-embed (dari scripts/gen-icons.mjs)
 ├─ figma-stub.ts      · fake Figma API in-memory (HANYA untuk harness, tidak di-bundle)
 ├─ globals.d.ts       · ambient: figma, __html__
 ├─ render/
@@ -129,22 +134,19 @@ Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header
 | [`docs/04-figma-api.md`](docs/04-figma-api.md) | Gotcha Figma API (wajib baca sebelum sentuh layout) |
 | [`docs/05-verification.md`](docs/05-verification.md) | Headless harness: cara kerja + cara jalanin |
 | [`docs/06-roadmap.md`](docs/06-roadmap.md) | Rencana berfase + tracker status |
+| [`docs/07-full-system-map.md`](docs/07-full-system-map.md) | Peta implementasi FULL Elabram DS (74 komp) + remap token + gap |
 
 ---
 
 ## 🪜 Status
-**P6 — "simple thing that works": mesin terbukti end-to-end.** Sistem desain nyata (E-Systems) =
-**10 komponen** (Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast — 21
-varian, 233 binding), **2 Figma page** (auto `DSG · Components` + 1 sample). Harness hijau untuk
-**`design/` dan `toy.json`** (universal). P0–P5 lolos tes manual; P6 menunggu konfirmasi visual user.
+**Implementasi full Elabram DS (post-P6).** `npm run check` hijau + deterministik (`design/` & `toy.json`):
+- **Foundations = full mirror** `reference` (355 warna primitif + 144 semantic grouped Light/Dark, di-generate `scripts/gen-foundations.mjs`); 12 text style; effects.
+- **Icon ASLI** — glyph Tabler via `figma.createNodeFromSvg`; komponen **`Icon`** (30 glyph) **swappable** per-instance + recolor per-konteks (`instance.iconColor`).
+- **Showcase otomatis** — tiap komponen dibungkus card di page `DSG · Components` (judul + deskripsi + when-to-use + count Variants/Properties/Nested + **grid varian berlabel sumbu**); card mengalir **kiri→kanan**.
+- **Komponen sesuai screenshot:** Icon, Button (15), IconButton (15), CustomButton, SplitButton (9), Breadcrumb — plus representatif lama: Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast. (`components=14, variants=90, bindings=686`)
+- **Handover siap:** `design/templates/` (4 template + README HANDOVER). **Sisa:** rework Chip/StatusChip/Toast/FormControl/Input/RangeSlider/Dropdown/Tabs sesuai `screenshot/`.
 
-> **Restructure:** sistem desain dipecah dari satu JSON monolitik menjadi `design/` modular
-> (per-komponen / per-page / per-foundation, disatukan `design/index.ts`) — terbukti **identik** dengan
-> output lama lalu `npm run check` hijau. `reference/` dirampingkan ke ekspor token mentah saja.
->
-> **UI bertahap + input (terbaru):** trigger dipisah jadi stage (Foundations / Components / Pages / All,
-> auto-prereq + idempotent) + **input overlay JSON** (merge additif di atas foundations) dengan tombol
-> **Check** (validasi → error/warning) & **Run**, plus **preset** sample. Diverifikasi `test/staged.ts`
-> (merge, check, staged isolation, validitas tiap preset, overlay end-to-end) + 2 fault-injection.
+> P0–P6 + REORG + UI 3-tab (overlay JSON additif, Check/Run staged, preset) sudah lolos. UI: 3 tab per-layer
+> + ⚡ Generate all + ⓘ; tiap Run = 1 layer; Run-with-custom aditif. Diverifikasi `test/staged.ts` + fault-injection.
 
-Status & sejarah lengkap: **[`docs/06-roadmap.md`](docs/06-roadmap.md)** + **[`docs/MEMORY-AND-PLAN.md`](docs/MEMORY-AND-PLAN.md)**.
+Status & sejarah lengkap: **[`docs/06-roadmap.md`](docs/06-roadmap.md)** + **[`docs/MEMORY-AND-PLAN.md`](docs/MEMORY-AND-PLAN.md)** + **[`design/templates/README.md`](design/templates/README.md)** (handover).

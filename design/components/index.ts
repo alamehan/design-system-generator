@@ -20,6 +20,7 @@ import Input from "./input"
 import Checkbox from "./checkbox"
 import Switch from "./switch"
 import Chip from "./chip"
+import StatusChip from "./status-chip"
 import Avatar from "./avatar"
 import Alert from "./alert"
 import Card from "./card"
@@ -28,4 +29,4 @@ import Toast from "./toast"
 // Order matters: components COMPOSE earlier ones via `instance` (Button/IconButton/Breadcrumb place
 // an Icon instance; SplitButton/Breadcrumb compose Button/IconButton/CustomButton). The instanced
 // master MUST be built first (MASTERS fills in this order) — so Icon leads the list.
-export default [Icon, Button, IconButton, CustomButton, SplitButton, Breadcrumb, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast]
+export default [Icon, Button, IconButton, CustomButton, SplitButton, Breadcrumb, Input, Checkbox, Switch, Chip, StatusChip, Avatar, Alert, Card, Toast]

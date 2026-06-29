@@ -120,9 +120,10 @@ async function buildVariantBlock(comp: any, entry: MasterEntry): Promise<any> {
 		try { block.resize(PAD * 2 + rowW + cols.length * cwL, PAD * 2 + COL + rows.length * ch) } catch {}
 	} else if (axes.length === 1) {
 		const key = axes[0], vals: string[] = props[key] || []
-		if (vals.length > 8) {
-			// many values (e.g. Icon's 30 glyphs) → compact wrap grid, no per-value labels: the variant
+		if (vals.length > 12) {
+			// MANY values (e.g. Icon's 30 glyphs) → compact wrap grid, no per-value labels: the variant
 			// itself shows what it is, and a 30-row labelled column would be the very "memanjang" we're fixing.
+			// (≤ 12 keeps per-row labels — e.g. StatusChip's 11 status types stay clearly labelled.)
 			const K = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(vals.length))))
 			for (const v of entry.variants || []) {
 				const idx = vals.indexOf(String(v.props[key]))

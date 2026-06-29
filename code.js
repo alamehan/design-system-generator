@@ -367,8 +367,8 @@
   }
   function cellSize(entry) {
     let w = 40, h = 24;
-    for (const v6 of entry.variants || []) {
-      const c = v6.component;
+    for (const v7 of entry.variants || []) {
+      const c = v7.component;
       if (c) {
         if (typeof c.width === "number") w = Math.max(w, c.width);
         if (typeof c.height === "number") h = Math.max(h, c.height);
@@ -432,11 +432,11 @@
       for (const r of rows) rowLbl = Math.max(rowLbl, estW(`${rowKey}: ${r}`));
       const cwL = Math.max(cw, colLbl + 10);
       const rowW = Math.max(110, rowLbl + 12);
-      for (const v6 of entry.variants || []) {
-        const ci = cols.indexOf(String(v6.props[colKey])), ri = rows.indexOf(String(v6.props[rowKey]));
+      for (const v7 of entry.variants || []) {
+        const ci = cols.indexOf(String(v7.props[colKey])), ri = rows.indexOf(String(v7.props[rowKey]));
         if (ci >= 0 && ri >= 0) try {
-          v6.component.x = ci * cwL;
-          v6.component.y = ri * ch;
+          v7.component.x = ci * cwL;
+          v7.component.y = ri * ch;
         } catch (e) {
         }
       }
@@ -453,13 +453,13 @@
       }
     } else if (axes.length === 1) {
       const key = axes[0], vals = props[key] || [];
-      if (vals.length > 8) {
+      if (vals.length > 12) {
         const K = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(vals.length))));
-        for (const v6 of entry.variants || []) {
-          const idx = vals.indexOf(String(v6.props[key]));
+        for (const v7 of entry.variants || []) {
+          const idx = vals.indexOf(String(v7.props[key]));
           if (idx >= 0) try {
-            v6.component.x = idx % K * cw;
-            v6.component.y = Math.floor(idx / K) * ch;
+            v7.component.x = idx % K * cw;
+            v7.component.y = Math.floor(idx / K) * ch;
           } catch (e) {
           }
         }
@@ -477,11 +477,11 @@
         let rowLbl = 0;
         for (const x of vals) rowLbl = Math.max(rowLbl, estW(`${key}: ${x}`));
         const rowW = Math.max(110, rowLbl + 12);
-        for (const v6 of entry.variants || []) {
-          const ri = vals.indexOf(String(v6.props[key]));
+        for (const v7 of entry.variants || []) {
+          const ri = vals.indexOf(String(v7.props[key]));
           if (ri >= 0) try {
-            v6.component.x = 0;
-            v6.component.y = ri * ch;
+            v7.component.x = 0;
+            v7.component.y = ri * ch;
           } catch (e) {
           }
         }
@@ -758,7 +758,7 @@
     }
     let entry = m.variants[0];
     if (node.props) {
-      const found = m.variants.find((v6) => propsMatch(v6.props, node.props));
+      const found = m.variants.find((v7) => propsMatch(v7.props, node.props));
       if (found) entry = found;
     }
     let inst;
@@ -930,21 +930,21 @@
     return "Regular";
   }
   async function localCollections() {
-    const v6 = typeof figma !== "undefined" && figma.variables;
-    if (!v6) return [];
+    const v7 = typeof figma !== "undefined" && figma.variables;
+    if (!v7) return [];
     try {
-      if (typeof v6.getLocalVariableCollectionsAsync === "function") return await v6.getLocalVariableCollectionsAsync();
-      if (typeof v6.getLocalVariableCollections === "function") return v6.getLocalVariableCollections();
+      if (typeof v7.getLocalVariableCollectionsAsync === "function") return await v7.getLocalVariableCollectionsAsync();
+      if (typeof v7.getLocalVariableCollections === "function") return v7.getLocalVariableCollections();
     } catch (e) {
     }
     return [];
   }
   async function localVariables() {
-    const v6 = typeof figma !== "undefined" && figma.variables;
-    if (!v6) return [];
+    const v7 = typeof figma !== "undefined" && figma.variables;
+    if (!v7) return [];
     try {
-      if (typeof v6.getLocalVariablesAsync === "function") return await v6.getLocalVariablesAsync();
-      if (typeof v6.getLocalVariables === "function") return v6.getLocalVariables();
+      if (typeof v7.getLocalVariablesAsync === "function") return await v7.getLocalVariablesAsync();
+      if (typeof v7.getLocalVariables === "function") return v7.getLocalVariables();
     } catch (e) {
     }
     return [];
@@ -1025,7 +1025,7 @@
     const exText = await localTextStyles();
     const exEffect = await localEffectStyles();
     const reuseColl = (name) => exColls.find((c) => c && c.name === name);
-    const reuseVar = (name, coll) => exVars.find((v6) => v6 && v6.name === name && v6.variableCollectionId === coll.id);
+    const reuseVar = (name, coll) => exVars.find((v7) => v7 && v7.name === name && v7.variableCollectionId === coll.id);
     const reuseText = (name) => exText.find((s) => s && s.name === name);
     const reuseEffect = (name) => exEffect.find((s) => s && s.name === name);
     let primColl = null;
@@ -1036,32 +1036,32 @@
     }
     for (const [name, hex] of Object.entries(prims.color || {})) {
       if (primColl) {
-        const v6 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
+        const v7 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
         try {
-          v6.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v7.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         try {
-          v6.setValueForMode(baseMode, hexToRgb(String(hex)));
+          v7.setValueForMode(baseMode, hexToRgb(String(hex)));
         } catch (e) {
         }
-        primVar.set(name, v6);
-        REG.colors.set(name, { hex: String(hex), variable: v6 });
+        primVar.set(name, v7);
+        REG.colors.set(name, { hex: String(hex), variable: v7 });
       } else REG.colors.set(name, { hex: String(hex), variable: null });
     }
     for (const [name, val] of Object.entries(prims.number || {})) {
       if (primColl) {
-        const v6 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
+        const v7 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
         try {
-          v6.scopes = numberScopes(name);
+          v7.scopes = numberScopes(name);
         } catch (e) {
         }
         try {
-          v6.setValueForMode(baseMode, Number(val));
+          v7.setValueForMode(baseMode, Number(val));
         } catch (e) {
         }
-        primVar.set(name, v6);
-        REG.numbers.set(name, { value: Number(val), variable: v6 });
+        primVar.set(name, v7);
+        REG.numbers.set(name, { value: Number(val), variable: v7 });
       } else REG.numbers.set(name, { value: Number(val), variable: null });
     }
     const themeModes = schema.meta.themeModes;
@@ -1075,21 +1075,21 @@
       const firstRef = byMode[themeModes[0]];
       const fallbackHex = (prims.color || {})[firstRef] || "#000000";
       if (themeColl) {
-        const v6 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
+        const v7 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
         try {
-          v6.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v7.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         themeModes.forEach((mode, i) => {
           const ref = byMode[mode];
           const tgt = primVar.get(ref);
           try {
-            if (tgt) v6.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
-            else v6.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
+            if (tgt) v7.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
+            else v7.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
           } catch (e) {
           }
         });
-        REG.colors.set(name, { hex: String(fallbackHex), variable: v6 });
+        REG.colors.set(name, { hex: String(fallbackHex), variable: v7 });
       } else REG.colors.set(name, { hex: String(fallbackHex), variable: null });
     }
     const densityModes = schema.meta.densityModes;
@@ -1102,18 +1102,18 @@
     for (const [name, byMode] of Object.entries(tokens.dimensions || {})) {
       const firstVal = Number(byMode[densityModes[0]]) || 0;
       if (dimColl) {
-        const v6 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
+        const v7 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
         try {
-          v6.scopes = numberScopes(name);
+          v7.scopes = numberScopes(name);
         } catch (e) {
         }
         densityModes.forEach((mode, i) => {
           try {
-            v6.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
+            v7.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
           } catch (e) {
           }
         });
-        REG.numbers.set(name, { value: firstVal, variable: v6 });
+        REG.numbers.set(name, { value: firstVal, variable: v7 });
       } else REG.numbers.set(name, { value: firstVal, variable: null });
     }
     for (const [name, spec] of Object.entries(tokens.typography || {})) {
@@ -1188,8 +1188,8 @@
       if (!c.name) errors.push("a component is missing a name");
       if (!Array.isArray(c.variants) || !c.variants.length)
         errors.push("component " + (c.name || "?") + " has no variants");
-      for (const v6 of c.variants || [])
-        if (!v6.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
+      for (const v7 of c.variants || [])
+        if (!v7.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
     }
     for (const p of s.pages || []) if (!p.node) errors.push("page " + (p.name || "?") + " is missing node");
     return { ok: errors.length === 0, errors };
@@ -1216,7 +1216,7 @@
       if (n.effect) effects.add(n.effect);
       for (const ch of n.children || []) walk(ch);
     };
-    for (const c of s.components || []) for (const v6 of c.variants || []) walk(v6.node);
+    for (const c of s.components || []) for (const v7 of c.variants || []) walk(v7.node);
     for (const p of s.pages || []) walk(p.node);
     return {
       colors: [...colors],
@@ -2431,6 +2431,43 @@
     ]
   };
 
+  // design/components/status-chip.ts
+  var v6 = (type, bg, border, ink) => ({
+    props: { type },
+    node: {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/xxs", "space/lg"],
+      radius: ["radius/full", 9999],
+      fill: bg,
+      stroke: [border[0], "stroke/thin", border[1], 1],
+      children: [{ kind: "text", value: "Status", style: "body/md-bold", color: ink }]
+    }
+  });
+  var status_chip_default = {
+    name: "StatusChip",
+    section: "Feedback",
+    description: "A read-only status indicator with a semantic color preset per status.",
+    usage: "Show record state (active, error, pending\u2026) in tables, lists and headers. Not interactive.",
+    props: { type: ["Default", "Brand", "Success", "Warning", "Error", "Info", "Sem-Teal", "Sem-Lime", "Sem-Indigo", "Sem-Yellow", "Black"] },
+    properties: ["Type", "Label"],
+    variants: [
+      v6("Default", ["system/surface-strong", "#F3F4F6"], ["system/border-strong", "#D1D5DB"], "system/text-head"),
+      v6("Brand", ["brand/brand-surface-soft", "#DBEAFE"], ["brand/brand", "#3B82F6"], "brand/brand-strong"),
+      v6("Success", ["semantic/success-surface-soft", "#DCFCE7"], ["semantic/success", "#22C55E"], "semantic/success-strong"),
+      v6("Warning", ["semantic/warning-surface-soft", "#FEF3C7"], ["semantic/warning", "#F59E0B"], "semantic/warning-strong"),
+      v6("Error", ["semantic/error-surface-soft", "#FEE2E2"], ["semantic/error", "#EF4444"], "semantic/error-strong"),
+      v6("Info", ["semantic/info-surface-soft", "#E0F2FE"], ["semantic/info", "#0EA5E9"], "semantic/info-strong"),
+      v6("Sem-Teal", ["semantic/sem-teal-surface-soft", "#CCFBF1"], ["semantic/sem-teal", "#14B8A6"], "semantic/sem-teal-strong"),
+      v6("Sem-Lime", ["semantic/sem-lime-surface-soft", "#ECFCCB"], ["semantic/sem-lime", "#84CC16"], "semantic/sem-lime-strong"),
+      v6("Sem-Indigo", ["semantic/sem-indigo-surface-soft", "#E0E7FF"], ["semantic/sem-indigo", "#6366F1"], "semantic/sem-indigo-strong"),
+      v6("Sem-Yellow", ["semantic/sem-yellow-surface-soft", "#FEF9C3"], ["semantic/sem-yellow", "#FACC15"], "semantic/sem-yellow-strong"),
+      v6("Black", ["neutral/pure-black", "#000000"], ["neutral/pure-black", "#000000"], "neutral/pure-white")
+    ]
+  };
+
   // design/components/avatar.ts
   var avatar_default = {
     name: "Avatar",
@@ -2643,7 +2680,7 @@
   };
 
   // design/components/index.ts
-  var components_default = [icon_default, button_default, icon_button_default, custom_button_default, split_button_default, breadcrumb_default, input_default, checkbox_default, switch_default, chip_default, avatar_default, alert_default, card_default, toast_default];
+  var components_default = [icon_default, button_default, icon_button_default, custom_button_default, split_button_default, breadcrumb_default, input_default, checkbox_default, switch_default, chip_default, status_chip_default, avatar_default, alert_default, card_default, toast_default];
 
   // design/pages/sample.ts
   var sample_default = {
