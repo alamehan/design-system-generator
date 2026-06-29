@@ -26,6 +26,8 @@ const v = (glyph: string) => ({
 export default {
 	name: "Icon",
 	section: "Foundations",
+	description: "A single Tabler glyph rendered as a real vector. Swap any instance to another glyph.",
+	usage: "Anywhere an icon is needed — inside buttons, inputs, chips, menus and breadcrumbs.",
 	props: { glyph: GLYPHS },
 	properties: ["Glyph", "Color"],
 	variants: GLYPHS.map(v),

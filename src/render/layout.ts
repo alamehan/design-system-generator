@@ -70,14 +70,25 @@ export function pinWidth(node: any, w: number): void {
 // Figma lay the variants out with spacing (no overlap), and a dashed stroke gives it the
 // conventional dashed component-set border. Must run AFTER combineAsVariants.
 export function styleVariantSet(set: any): void {
-	try { set.layoutMode = "VERTICAL" } catch {}
-	try { set.primaryAxisSizingMode = "AUTO" } catch {}
-	try { set.counterAxisSizingMode = "AUTO" } catch {}
+	// WRAP the variants into a roughly-square GRID (≈ √n columns) instead of one long vertical/
+	// horizontal line — so a 30-variant set (e.g. Icon) reads as a compact grid, not an endless column.
+	// The set width is fixed (required for layoutWrap) to the widest variant × column count.
+	const children = set.children || []
+	const n = children.length
+	let maxW = 0
+	for (const c of children) if (typeof c.width === "number" && c.width > maxW) maxW = c.width
+	const cols = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(n))))
+	const setW = Math.max(80, (maxW + 8) * cols + 24)
+	try { set.layoutMode = "HORIZONTAL" } catch {}
+	try { set.layoutWrap = "WRAP" } catch {}
+	try { set.resize(setW, Math.max(24, set.height || 24)) } catch {}
+	try { set.primaryAxisSizingMode = "FIXED" } catch {} // width fixed → children wrap into rows
+	try { set.counterAxisSizingMode = "AUTO" } catch {} // height hugs the rows
 	try { set.primaryAxisAlignItems = "MIN" } catch {}
 	try { set.counterAxisAlignItems = "MIN" } catch {}
 	// Bind the set's OWN auto-layout to design-system number variables — no raw values.
-	// gap -> space/sm, padding -> space/lg (all sides), corner radius -> radius/md.
-	gap(set, "space/sm", 8)
+	gap(set, "space/sm", 8) // spacing within a row
+	bindNum(set, "counterAxisSpacing", "space/sm", 8) // spacing between wrapped rows
 	pad(set, "space/lg", "space/lg")
 	radius(set, "radius/md", 6)
 	// Conventional dashed component-set border — fully TOKEN-BOUND (color + weight), never raw.
@@ -89,19 +100,17 @@ export function styleVariantSet(set: any): void {
 	try { set.fills = [] } catch {}
 }
 
-// layoutMastersOnPage: position each top-level master (component or set) on the
-// components page so they DON'T overlap. WHY: a PAGE is not an auto-layout container,
-// so every master appended to it keeps its default (0,0) position and they stack on top
-// of each other — the same class of bug as stacked variants, but at the page level.
-// We lay them out in a single column, spacing by each master's measured height.
-export function layoutMastersOnPage(masters: any[]): void {
-	const GAP = 80
-	let y = 0
-	for (const m of masters) {
-		try { m.x = 0 } catch {}
-		try { m.y = y } catch {}
-		const h = typeof m.height === "number" && m.height > 0 ? m.height : 200
-		y += h + GAP
+// layoutMastersOnPage: position the showcase cards LEFT-TO-RIGHT across the page (component A, then
+// component B to its RIGHT — not below), top-aligned. WHY: a PAGE is not an auto-layout container, so
+// each card keeps its default (0,0) position and they'd stack. We advance x by each card's width.
+export function layoutMastersOnPage(cards: any[]): void {
+	const GAP = 64
+	let x = 0
+	for (const c of cards) {
+		try { c.x = x } catch {}
+		try { c.y = 0 } catch {}
+		const w = typeof c.width === "number" && c.width > 0 ? c.width : 320
+		x += w + GAP
 	}
 }
 

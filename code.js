@@ -101,9 +101,9 @@
     }
     return child;
   }
-  function align(f, primary, counter) {
+  function align(f, primary2, counter) {
     try {
-      f.primaryAxisAlignItems = primary;
+      f.primaryAxisAlignItems = primary2;
     } catch (e) {
     }
     try {
@@ -128,12 +128,26 @@
     }
   }
   function styleVariantSet(set) {
+    const children = set.children || [];
+    const n = children.length;
+    let maxW = 0;
+    for (const c of children) if (typeof c.width === "number" && c.width > maxW) maxW = c.width;
+    const cols = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(n))));
+    const setW = Math.max(80, (maxW + 8) * cols + 24);
     try {
-      set.layoutMode = "VERTICAL";
+      set.layoutMode = "HORIZONTAL";
     } catch (e) {
     }
     try {
-      set.primaryAxisSizingMode = "AUTO";
+      set.layoutWrap = "WRAP";
+    } catch (e) {
+    }
+    try {
+      set.resize(setW, Math.max(24, set.height || 24));
+    } catch (e) {
+    }
+    try {
+      set.primaryAxisSizingMode = "FIXED";
     } catch (e) {
     }
     try {
@@ -149,6 +163,7 @@
     } catch (e) {
     }
     gap(set, "space/sm", 8);
+    bindNum(set, "counterAxisSpacing", "space/sm", 8);
     pad(set, "space/lg", "space/lg");
     radius(set, "radius/md", 6);
     setStrokeToken(set, "component/set-border", "stroke/regular", "#8B5CF6", 2);
@@ -165,20 +180,20 @@
     } catch (e) {
     }
   }
-  function layoutMastersOnPage(masters) {
-    const GAP = 80;
-    let y = 0;
-    for (const m of masters) {
+  function layoutMastersOnPage(cards) {
+    const GAP = 64;
+    let x = 0;
+    for (const c of cards) {
       try {
-        m.x = 0;
+        c.x = x;
       } catch (e) {
       }
       try {
-        m.y = y;
+        c.y = 0;
       } catch (e) {
       }
-      const h = typeof m.height === "number" && m.height > 0 ? m.height : 200;
-      y += h + GAP;
+      const w = typeof c.width === "number" && c.width > 0 ? c.width : 320;
+      x += w + GAP;
     }
   }
   function setFillToken(node, token, fallback) {
@@ -403,6 +418,10 @@
     setFillToken(banner, "brand/accent-surface-soft", "#F3E8FF");
     add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
     add(card, banner, { fillW: true });
+    if (comp.description)
+      add(card, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true });
+    if (comp.usage)
+      add(card, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
     const pills = af("pills", "HORIZONTAL");
     gap(pills, "space/sm", 8);
     add(pills, await pill(`${V} Variants`));
@@ -634,7 +653,7 @@
     }
     let entry = m.variants[0];
     if (node.props) {
-      const found = m.variants.find((v5) => propsMatch(v5.props, node.props));
+      const found = m.variants.find((v6) => propsMatch(v6.props, node.props));
       if (found) entry = found;
     }
     let inst;
@@ -806,21 +825,21 @@
     return "Regular";
   }
   async function localCollections() {
-    const v5 = typeof figma !== "undefined" && figma.variables;
-    if (!v5) return [];
+    const v6 = typeof figma !== "undefined" && figma.variables;
+    if (!v6) return [];
     try {
-      if (typeof v5.getLocalVariableCollectionsAsync === "function") return await v5.getLocalVariableCollectionsAsync();
-      if (typeof v5.getLocalVariableCollections === "function") return v5.getLocalVariableCollections();
+      if (typeof v6.getLocalVariableCollectionsAsync === "function") return await v6.getLocalVariableCollectionsAsync();
+      if (typeof v6.getLocalVariableCollections === "function") return v6.getLocalVariableCollections();
     } catch (e) {
     }
     return [];
   }
   async function localVariables() {
-    const v5 = typeof figma !== "undefined" && figma.variables;
-    if (!v5) return [];
+    const v6 = typeof figma !== "undefined" && figma.variables;
+    if (!v6) return [];
     try {
-      if (typeof v5.getLocalVariablesAsync === "function") return await v5.getLocalVariablesAsync();
-      if (typeof v5.getLocalVariables === "function") return v5.getLocalVariables();
+      if (typeof v6.getLocalVariablesAsync === "function") return await v6.getLocalVariablesAsync();
+      if (typeof v6.getLocalVariables === "function") return v6.getLocalVariables();
     } catch (e) {
     }
     return [];
@@ -901,7 +920,7 @@
     const exText = await localTextStyles();
     const exEffect = await localEffectStyles();
     const reuseColl = (name) => exColls.find((c) => c && c.name === name);
-    const reuseVar = (name, coll) => exVars.find((v5) => v5 && v5.name === name && v5.variableCollectionId === coll.id);
+    const reuseVar = (name, coll) => exVars.find((v6) => v6 && v6.name === name && v6.variableCollectionId === coll.id);
     const reuseText = (name) => exText.find((s) => s && s.name === name);
     const reuseEffect = (name) => exEffect.find((s) => s && s.name === name);
     let primColl = null;
@@ -912,32 +931,32 @@
     }
     for (const [name, hex] of Object.entries(prims.color || {})) {
       if (primColl) {
-        const v5 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
+        const v6 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
         try {
-          v5.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v6.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         try {
-          v5.setValueForMode(baseMode, hexToRgb(String(hex)));
+          v6.setValueForMode(baseMode, hexToRgb(String(hex)));
         } catch (e) {
         }
-        primVar.set(name, v5);
-        REG.colors.set(name, { hex: String(hex), variable: v5 });
+        primVar.set(name, v6);
+        REG.colors.set(name, { hex: String(hex), variable: v6 });
       } else REG.colors.set(name, { hex: String(hex), variable: null });
     }
     for (const [name, val] of Object.entries(prims.number || {})) {
       if (primColl) {
-        const v5 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
+        const v6 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
         try {
-          v5.scopes = numberScopes(name);
+          v6.scopes = numberScopes(name);
         } catch (e) {
         }
         try {
-          v5.setValueForMode(baseMode, Number(val));
+          v6.setValueForMode(baseMode, Number(val));
         } catch (e) {
         }
-        primVar.set(name, v5);
-        REG.numbers.set(name, { value: Number(val), variable: v5 });
+        primVar.set(name, v6);
+        REG.numbers.set(name, { value: Number(val), variable: v6 });
       } else REG.numbers.set(name, { value: Number(val), variable: null });
     }
     const themeModes = schema.meta.themeModes;
@@ -951,21 +970,21 @@
       const firstRef = byMode[themeModes[0]];
       const fallbackHex = (prims.color || {})[firstRef] || "#000000";
       if (themeColl) {
-        const v5 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
+        const v6 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
         try {
-          v5.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v6.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         themeModes.forEach((mode, i) => {
           const ref = byMode[mode];
           const tgt = primVar.get(ref);
           try {
-            if (tgt) v5.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
-            else v5.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
+            if (tgt) v6.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
+            else v6.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
           } catch (e) {
           }
         });
-        REG.colors.set(name, { hex: String(fallbackHex), variable: v5 });
+        REG.colors.set(name, { hex: String(fallbackHex), variable: v6 });
       } else REG.colors.set(name, { hex: String(fallbackHex), variable: null });
     }
     const densityModes = schema.meta.densityModes;
@@ -978,18 +997,18 @@
     for (const [name, byMode] of Object.entries(tokens.dimensions || {})) {
       const firstVal = Number(byMode[densityModes[0]]) || 0;
       if (dimColl) {
-        const v5 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
+        const v6 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
         try {
-          v5.scopes = numberScopes(name);
+          v6.scopes = numberScopes(name);
         } catch (e) {
         }
         densityModes.forEach((mode, i) => {
           try {
-            v5.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
+            v6.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
           } catch (e) {
           }
         });
-        REG.numbers.set(name, { value: firstVal, variable: v5 });
+        REG.numbers.set(name, { value: firstVal, variable: v6 });
       } else REG.numbers.set(name, { value: firstVal, variable: null });
     }
     for (const [name, spec] of Object.entries(tokens.typography || {})) {
@@ -1064,8 +1083,8 @@
       if (!c.name) errors.push("a component is missing a name");
       if (!Array.isArray(c.variants) || !c.variants.length)
         errors.push("component " + (c.name || "?") + " has no variants");
-      for (const v5 of c.variants || [])
-        if (!v5.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
+      for (const v6 of c.variants || [])
+        if (!v6.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
     }
     for (const p of s.pages || []) if (!p.node) errors.push("page " + (p.name || "?") + " is missing node");
     return { ok: errors.length === 0, errors };
@@ -1092,7 +1111,7 @@
       if (n.effect) effects.add(n.effect);
       for (const ch of n.children || []) walk(ch);
     };
-    for (const c of s.components || []) for (const v5 of c.variants || []) walk(v5.node);
+    for (const c of s.components || []) for (const v6 of c.variants || []) walk(v6.node);
     for (const p of s.pages || []) walk(p.node);
     return {
       colors: [...colors],
@@ -1859,6 +1878,8 @@
   var icon_default = {
     name: "Icon",
     section: "Foundations",
+    description: "A single Tabler glyph rendered as a real vector. Swap any instance to another glyph.",
+    usage: "Anywhere an icon is needed \u2014 inside buttons, inputs, chips, menus and breadcrumbs.",
     props: { glyph: GLYPHS },
     properties: ["Glyph", "Color"],
     variants: GLYPHS.map(v)
@@ -1892,6 +1913,8 @@
   var button_default = {
     name: "Button",
     section: "Actions",
+    description: "Primary interactive element for triggering an action, with optional leading and trailing icons.",
+    usage: "Filled for the primary action; Outlined or Tonal for secondary; Ghost for tertiary.",
     // `props` drives the Figma variant grid; `properties` + `nested` are showcase metadata only.
     props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
     properties: ["Type", "State", "Label", "Has Icon Left", "Has Icon Right", "Icon Left", "Icon Right"],
@@ -1920,7 +1943,8 @@
   var mute2 = "system/text-mute";
   var muted2 = ["neutral/muted", "#E5E7EB"];
   var brandBorder2 = ["brand/brand", "stroke/thin", "#3B82F6", 1];
-  var v3 = (type, state, fill, icon, opts = {}) => ({
+  var mutedBorder2 = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
+  var v3 = (type, state, fill, ink, opts = {}) => ({
     props: { type, state },
     node: __spreadProps(__spreadValues(__spreadValues(__spreadValues({
       kind: "frame",
@@ -1930,102 +1954,172 @@
       pad: ["space/sm", "space/sm"],
       radius: ["radius/md", 6]
     }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), opts.effect ? { effect: opts.effect } : {}), {
-      children: [{ kind: "instance", component: "Icon", props: { glyph: "edit" }, iconColor: icon }]
+      children: [{ kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink }]
     })
   });
   var icon_button_default = {
     name: "IconButton",
     section: "Actions",
+    description: "A square button containing only an icon \u2014 same styles and states as Button.",
+    usage: "Compact actions in toolbars, cards and table rows. Always pair with a tooltip or aria-label.",
     props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
+    properties: ["Type", "State", "Icon"],
     variants: [
       v3("Filled", "Default", ["brand/brand", "#3B82F6"], white2),
       v3("Filled", "Hover", ["component/button-hover", "#2563EB"], white2),
       v3("Filled", "Disabled", muted2, mute2),
       v3("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { stroke: brandBorder2 }),
       v3("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2, { stroke: brandBorder2 }),
+      v3("Outlined", "Disabled", muted2, mute2, { stroke: mutedBorder2 }),
       v3("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand2),
       v3("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand2),
+      v3("Tonal", "Disabled", muted2, mute2),
       v3("Elevated", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { effect: "shadow/base" }),
+      v3("Elevated", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2, { effect: "shadow/md" }),
+      v3("Elevated", "Disabled", muted2, mute2),
       v3("Ghost", "Default", null, brand2),
-      v3("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2)
+      v3("Ghost", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2),
+      v3("Ghost", "Disabled", null, mute2)
     ]
   };
 
   // design/components/custom-button.ts
-  var shell = {
+  var v4 = (state, fill, ink) => ({
+    props: { state },
+    node: {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/sm", "space/lg"],
+      gap: ["space/sm", 8],
+      radius: ["radius/md", 6],
+      fill,
+      children: [
+        { kind: "instance", component: "Icon", props: { glyph: "folder" }, iconColor: ink },
+        { kind: "text", value: "Button", style: "body/md-bold", color: ink },
+        { kind: "instance", component: "Icon", props: { glyph: "chevron-down" }, iconColor: ink }
+      ]
+    }
+  });
+  var custom_button_default = {
+    name: "CustomButton",
+    section: "Actions",
+    description: "A neutral, low-emphasis button with no brand color; turns muted gray on hover.",
+    usage: "Breadcrumb segments and subtle, secondary navigation.",
+    props: { state: ["Default", "Hover"] },
+    properties: ["State", "Label", "Has Icon Left", "Has Icon Right", "Icon Left", "Icon Right"],
+    variants: [
+      v4("Default", ["system/surface-strong", "#F3F4F6"], "system/text-body"),
+      v4("Hover", ["neutral/muted", "#E5E7EB"], "system/text-head")
+    ]
+  };
+
+  // design/components/split-button.ts
+  var white3 = "neutral/pure-white";
+  var brand3 = "brand/brand";
+  var mute3 = "system/text-mute";
+  var muted3 = ["neutral/muted", "#E5E7EB"];
+  var brandBorder3 = ["brand/brand", "stroke/thin", "#3B82F6", 1];
+  var mutedBorder3 = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
+  var primary = (ink) => ({
     kind: "frame",
     dir: "row",
     width: "hug",
     align: ["CENTER", "CENTER"],
     pad: ["space/sm", "space/lg"],
     gap: ["space/sm", 8],
-    radius: ["radius/md", 6]
-  };
-  var custom_button_default = {
-    name: "CustomButton",
-    section: "Actions",
-    props: { state: ["Default", "Hover"] },
-    variants: [
-      {
-        props: { state: "Default" },
-        node: __spreadProps(__spreadValues({}, shell), { fill: ["system/surface-strong", "#F3F4F6"], children: [{ kind: "text", value: "Label", style: "body/md-bold", color: "system/text-body" }] })
-      },
-      {
-        props: { state: "Hover" },
-        node: __spreadProps(__spreadValues({}, shell), { fill: ["neutral/muted", "#E5E7EB"], children: [{ kind: "text", value: "Label", style: "body/md-bold", color: "system/text-head" }] })
-      }
+    children: [
+      { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink },
+      { kind: "text", value: "Button", style: "body/md-bold", color: ink }
     ]
-  };
-
-  // design/components/split-button.ts
-  var v4 = (type, state) => ({
+  });
+  var dropdown = (ink) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    pad: ["space/sm", "space/sm"],
+    children: [{ kind: "instance", component: "Icon", props: { glyph: "chevron-down" }, iconColor: ink }]
+  });
+  var v5 = (type, state, fill, ink, opts = {}) => ({
     props: { type, state },
-    node: {
+    node: __spreadProps(__spreadValues(__spreadValues({
       kind: "frame",
       dir: "row",
       width: "hug",
-      align: ["MIN", "CENTER"],
-      gap: ["space/3xs", 2],
-      children: [
-        { kind: "instance", component: "Button", props: { type, state }, overrides: { text: "Action" } },
-        { kind: "instance", component: "IconButton", props: { type, state } }
-      ]
-    }
+      align: ["CENTER", "CENTER"],
+      radius: ["radius/md", 6]
+    }, fill ? { fill } : {}), opts.stroke ? { stroke: opts.stroke } : {}), {
+      children: [primary(ink), { kind: "box", w: 1, h: 20, fill: [ink, "#FFFFFF"] }, dropdown(ink)]
+    })
   });
   var split_button_default = {
     name: "SplitButton",
     section: "Actions",
+    description: "A primary action joined to a dropdown trigger that reveals related variants.",
+    usage: "When one action is clearly primary but offers a few alternatives.",
     props: { type: ["Filled", "Outlined", "Tonal"], state: ["Default", "Hover", "Disabled"] },
+    properties: ["Type", "State"],
     variants: [
-      v4("Filled", "Default"),
-      v4("Filled", "Hover"),
-      v4("Filled", "Disabled"),
-      v4("Outlined", "Default"),
-      v4("Tonal", "Default")
+      v5("Filled", "Default", ["brand/brand", "#3B82F6"], white3),
+      v5("Filled", "Hover", ["component/button-hover", "#2563EB"], white3),
+      v5("Filled", "Disabled", muted3, mute3),
+      v5("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand3, { stroke: brandBorder3 }),
+      v5("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand3, { stroke: brandBorder3 }),
+      v5("Outlined", "Disabled", muted3, mute3, { stroke: mutedBorder3 }),
+      v5("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand3),
+      v5("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand3),
+      v5("Tonal", "Disabled", muted3, mute3)
     ]
   };
 
   // design/components/breadcrumb.ts
-  var sep = { kind: "instance", component: "Icon", props: { glyph: "chevron-right" }, iconColor: "system/text-mute" };
-  var seg = (text) => ({ kind: "instance", component: "CustomButton", props: { state: "Default" }, overrides: { text } });
-  var row = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/3xs", 2], children });
+  var seg = (glyph, text, ink) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/xs", 6],
+    pad: ["space/3xs", "space/xs"],
+    radius: ["radius/md", 6],
+    children: [
+      { kind: "instance", component: "Icon", props: { glyph }, iconColor: ink },
+      { kind: "text", value: text, style: "body/md-bold", color: ink }
+    ]
+  });
+  var sep = () => ({ kind: "instance", component: "Icon", props: { glyph: "chevron-right" }, iconColor: "system/text-mute" });
+  var row = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children });
   var breadcrumb_default = {
     name: "Breadcrumb",
     section: "Navigation",
+    description: "A horizontal trail of links from the root to the current page.",
+    usage: "Show the user's location within a deep navigation hierarchy.",
     props: { type: ["Basic", "Brand"] },
+    properties: ["Type", "Items"],
     variants: [
       {
         props: { type: "Basic" },
-        node: row([seg("Home"), sep, seg("Library"), sep, seg("Current")])
+        node: row([
+          seg("layout-grid", "Home", "system/text-body"),
+          sep(),
+          seg("folder", "Main Folder", "system/text-body"),
+          sep(),
+          seg("folder", "Sub Folder", "system/text-body"),
+          sep(),
+          seg("folder", "Current", "system/text-head")
+        ])
       },
       {
         props: { type: "Brand" },
         node: row([
-          seg("Home"),
-          sep,
-          seg("Library"),
-          sep,
-          { kind: "instance", component: "Button", props: { type: "Tonal", state: "Default" }, overrides: { text: "Current" } }
+          seg("layout-grid", "Home", "brand/brand"),
+          sep(),
+          seg("folder", "Main Folder", "brand/brand"),
+          sep(),
+          seg("folder", "Sub Folder", "brand/brand"),
+          sep(),
+          seg("folder", "Current", "brand/brand-strong")
         ])
       }
     ]

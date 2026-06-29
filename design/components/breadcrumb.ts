@@ -1,25 +1,41 @@
-// COMPONENT · Breadcrumb (Navigation) — COMPOSITE: a horizontal trail of CustomButton segments
-// separated by chevron icons. Basic = all neutral segments; Brand = the current (last) segment uses
-// a Tonal Button to highlight it. Composes built masters via `instance` (CustomButton, Button must be
-// registered earlier in components/index.ts). Separator is an `icon` placeholder.
-const sep = { kind: "instance", component: "Icon", props: { glyph: "chevron-right" }, iconColor: "system/text-mute" }
-const seg = (text: string) => ({ kind: "instance", component: "CustomButton", props: { state: "Default" }, overrides: { text } })
-const row = (children: any[]) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/3xs", 2], children })
+// COMPONENT · Breadcrumb (Navigation) — matches the "Breadcrumbs" sheet: a trail of [icon + label]
+// segments separated by chevron-right icons. Basic = neutral; Brand = brand-colored (current item
+// stronger). Every glyph is a swappable Icon instance. Two variants.
+const seg = (glyph: string, text: string, ink: string) => ({
+	kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6],
+	pad: ["space/3xs", "space/xs"], radius: ["radius/md", 6],
+	children: [
+		{ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink },
+		{ kind: "text", value: text, style: "body/md-bold", color: ink },
+	],
+})
+const sep = () => ({ kind: "instance", component: "Icon", props: { glyph: "chevron-right" }, iconColor: "system/text-mute" })
+const row = (children: any[]) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children })
 
 export default {
 	name: "Breadcrumb",
 	section: "Navigation",
+	description: "A horizontal trail of links from the root to the current page.",
+	usage: "Show the user's location within a deep navigation hierarchy.",
 	props: { type: ["Basic", "Brand"] },
+	properties: ["Type", "Items"],
 	variants: [
 		{
 			props: { type: "Basic" },
-			node: row([seg("Home"), sep, seg("Library"), sep, seg("Current")]),
+			node: row([
+				seg("layout-grid", "Home", "system/text-body"), sep(),
+				seg("folder", "Main Folder", "system/text-body"), sep(),
+				seg("folder", "Sub Folder", "system/text-body"), sep(),
+				seg("folder", "Current", "system/text-head"),
+			]),
 		},
 		{
 			props: { type: "Brand" },
 			node: row([
-				seg("Home"), sep, seg("Library"), sep,
-				{ kind: "instance", component: "Button", props: { type: "Tonal", state: "Default" }, overrides: { text: "Current" } },
+				seg("layout-grid", "Home", "brand/brand"), sep(),
+				seg("folder", "Main Folder", "brand/brand"), sep(),
+				seg("folder", "Sub Folder", "brand/brand"), sep(),
+				seg("folder", "Current", "brand/brand-strong"),
 			]),
 		},
 	],

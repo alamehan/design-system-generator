@@ -75,6 +75,12 @@ export async function buildShowcaseCard(comp: any, entry: MasterEntry): Promise<
 	add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"))
 	add(card, banner, { fillW: true })
 
+	// concise description + when-to-use — so a viewer understands the component at a glance
+	if (comp.description)
+		add(card, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true })
+	if (comp.usage)
+		add(card, await txt("When to use — " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true })
+
 	// 3 count pills
 	const pills = af("pills", "HORIZONTAL")
 	gap(pills, "space/sm", 8)

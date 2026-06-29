@@ -33,6 +33,8 @@ const v = (type: string, state: string, fill: any, ink: string, opts: any = {}) 
 export default {
 	name: "Button",
 	section: "Actions",
+	description: "Primary interactive element for triggering an action, with optional leading and trailing icons.",
+	usage: "Filled for the primary action; Outlined or Tonal for secondary; Ghost for tertiary.",
 	// `props` drives the Figma variant grid; `properties` + `nested` are showcase metadata only.
 	props: { type: ["Filled", "Outlined", "Tonal", "Elevated", "Ghost"], state: ["Default", "Hover", "Disabled"] },
 	properties: ["Type", "State", "Label", "Has Icon Left", "Has Icon Right", "Icon Left", "Icon Right"],
