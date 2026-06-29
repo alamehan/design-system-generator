@@ -80,7 +80,10 @@ async function buildVariantBlock(comp: any, entry: MasterEntry): Promise<any> {
 	const axes = Object.keys(props)
 	const set = entry.node
 	const { cw, ch } = cellSize(entry)
-	const ROW = 190, COL = 38, PAD = 18
+	const COL = 38, PAD = 18
+	// Rough text px width (headless-safe) so a grid cell / row-label column is always WIDE ENOUGH for
+	// its label — otherwise neighbouring labels overlap (e.g. "type: Outlined" wider than an icon cell).
+	const estW = (s: string) => Math.ceil(String(s).length * 6.6) + 20
 	// Only a multi-variant SET is a manual-position grid holder (clear its chrome fill); a single
 	// COMPONENT keeps its OWN design fill (clearing it would break Card/Avatar's bound background).
 	if (set.type === "COMPONENT_SET") {
@@ -101,15 +104,20 @@ async function buildVariantBlock(comp: any, entry: MasterEntry): Promise<any> {
 	if (axes.length >= 2) {
 		const colKey = axes[0], rowKey = axes[1]
 		const cols: string[] = props[colKey] || [], rows: string[] = props[rowKey] || []
+		// size each column / the row-label gutter to fit the WIDEST label, so labels never overlap.
+		let colLbl = 0; for (const c of cols) colLbl = Math.max(colLbl, estW(`${colKey}: ${c}`))
+		let rowLbl = 0; for (const r of rows) rowLbl = Math.max(rowLbl, estW(`${rowKey}: ${r}`))
+		const cwL = Math.max(cw, colLbl + 10)
+		const rowW = Math.max(110, rowLbl + 12)
 		for (const v of entry.variants || []) {
 			const ci = cols.indexOf(String(v.props[colKey])), ri = rows.indexOf(String(v.props[rowKey]))
-			if (ci >= 0 && ri >= 0) try { v.component.x = ci * cw; v.component.y = ri * ch } catch {}
+			if (ci >= 0 && ri >= 0) try { v.component.x = ci * cwL; v.component.y = ri * ch } catch {}
 		}
-		place(set, PAD + ROW, PAD + COL)
-		try { set.resize(Math.max(1, cols.length * cw), Math.max(1, rows.length * ch)) } catch {}
-		for (let i = 0; i < cols.length; i++) await label(`${colKey}: ${cols[i]}`, PAD + ROW + i * cw, PAD)
+		place(set, PAD + rowW, PAD + COL)
+		try { set.resize(Math.max(1, cols.length * cwL), Math.max(1, rows.length * ch)) } catch {}
+		for (let i = 0; i < cols.length; i++) await label(`${colKey}: ${cols[i]}`, PAD + rowW + i * cwL, PAD)
 		for (let j = 0; j < rows.length; j++) await label(`${rowKey}: ${rows[j]}`, PAD, PAD + COL + j * ch)
-		try { block.resize(PAD * 2 + ROW + cols.length * cw, PAD * 2 + COL + rows.length * ch) } catch {}
+		try { block.resize(PAD * 2 + rowW + cols.length * cwL, PAD * 2 + COL + rows.length * ch) } catch {}
 	} else if (axes.length === 1) {
 		const key = axes[0], vals: string[] = props[key] || []
 		if (vals.length > 8) {
@@ -126,14 +134,16 @@ async function buildVariantBlock(comp: any, entry: MasterEntry): Promise<any> {
 			try { block.resize(PAD * 2 + K * cw, PAD * 2 + rows * ch) } catch {}
 		} else {
 			// few values → a labelled vertical list (one "Key: value" label per row)
+			let rowLbl = 0; for (const x of vals) rowLbl = Math.max(rowLbl, estW(`${key}: ${x}`))
+			const rowW = Math.max(110, rowLbl + 12)
 			for (const v of entry.variants || []) {
 				const ri = vals.indexOf(String(v.props[key]))
 				if (ri >= 0) try { v.component.x = 0; v.component.y = ri * ch } catch {}
 			}
-			place(set, PAD + ROW, PAD)
+			place(set, PAD + rowW, PAD)
 			try { set.resize(Math.max(1, cw), Math.max(1, vals.length * ch)) } catch {}
 			for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + j * ch)
-			try { block.resize(PAD * 2 + ROW + cw, PAD * 2 + vals.length * ch) } catch {}
+			try { block.resize(PAD * 2 + rowW + cw, PAD * 2 + vals.length * ch) } catch {}
 		}
 	} else {
 		place(set, PAD, PAD)

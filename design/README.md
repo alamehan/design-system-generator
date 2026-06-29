@@ -8,6 +8,10 @@ warna/komponen/page tertentu. Tukar folder ini dengan JSON apa pun yang sesuai s
 > **Aturan emas repo:** Sistem desain = data. Plugin = interpreter tipis & deterministik. **Tidak ada
 > sistem desain di dalam kode.** Nambah kemampuan = "lebih banyak data di sini", bukan subsystem baru.
 
+> 🧩 **Mau nambah komponen/page?** Mulai dari **`design/templates/`** — ada template siap-copy
+> (`component-variants` / `component-single` / `component-composite` / `page`) + **panduan + HANDOVER**
+> lengkap di `design/templates/README.md` (status terkini, pola icon-instance, showcase otomatis, sisa kerja).
+
 ---
 
 ## Peta folder

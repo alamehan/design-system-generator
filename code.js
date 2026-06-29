@@ -381,7 +381,8 @@
     const axes = Object.keys(props);
     const set = entry.node;
     const { cw, ch } = cellSize(entry);
-    const ROW = 190, COL = 38, PAD = 18;
+    const COL = 38, PAD = 18;
+    const estW = (s) => Math.ceil(String(s).length * 6.6) + 20;
     if (set.type === "COMPONENT_SET") {
       try {
         set.fills = [];
@@ -425,23 +426,29 @@
     if (axes.length >= 2) {
       const colKey = axes[0], rowKey = axes[1];
       const cols = props[colKey] || [], rows = props[rowKey] || [];
+      let colLbl = 0;
+      for (const c of cols) colLbl = Math.max(colLbl, estW(`${colKey}: ${c}`));
+      let rowLbl = 0;
+      for (const r of rows) rowLbl = Math.max(rowLbl, estW(`${rowKey}: ${r}`));
+      const cwL = Math.max(cw, colLbl + 10);
+      const rowW = Math.max(110, rowLbl + 12);
       for (const v6 of entry.variants || []) {
         const ci = cols.indexOf(String(v6.props[colKey])), ri = rows.indexOf(String(v6.props[rowKey]));
         if (ci >= 0 && ri >= 0) try {
-          v6.component.x = ci * cw;
+          v6.component.x = ci * cwL;
           v6.component.y = ri * ch;
         } catch (e) {
         }
       }
-      place(set, PAD + ROW, PAD + COL);
+      place(set, PAD + rowW, PAD + COL);
       try {
-        set.resize(Math.max(1, cols.length * cw), Math.max(1, rows.length * ch));
+        set.resize(Math.max(1, cols.length * cwL), Math.max(1, rows.length * ch));
       } catch (e) {
       }
-      for (let i = 0; i < cols.length; i++) await label(`${colKey}: ${cols[i]}`, PAD + ROW + i * cw, PAD);
+      for (let i = 0; i < cols.length; i++) await label(`${colKey}: ${cols[i]}`, PAD + rowW + i * cwL, PAD);
       for (let j = 0; j < rows.length; j++) await label(`${rowKey}: ${rows[j]}`, PAD, PAD + COL + j * ch);
       try {
-        block.resize(PAD * 2 + ROW + cols.length * cw, PAD * 2 + COL + rows.length * ch);
+        block.resize(PAD * 2 + rowW + cols.length * cwL, PAD * 2 + COL + rows.length * ch);
       } catch (e) {
       }
     } else if (axes.length === 1) {
@@ -467,6 +474,9 @@
         } catch (e) {
         }
       } else {
+        let rowLbl = 0;
+        for (const x of vals) rowLbl = Math.max(rowLbl, estW(`${key}: ${x}`));
+        const rowW = Math.max(110, rowLbl + 12);
         for (const v6 of entry.variants || []) {
           const ri = vals.indexOf(String(v6.props[key]));
           if (ri >= 0) try {
@@ -475,14 +485,14 @@
           } catch (e) {
           }
         }
-        place(set, PAD + ROW, PAD);
+        place(set, PAD + rowW, PAD);
         try {
           set.resize(Math.max(1, cw), Math.max(1, vals.length * ch));
         } catch (e) {
         }
         for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + j * ch);
         try {
-          block.resize(PAD * 2 + ROW + cw, PAD * 2 + vals.length * ch);
+          block.resize(PAD * 2 + rowW + cw, PAD * 2 + vals.length * ch);
         } catch (e) {
         }
       }
