@@ -1,16 +1,14 @@
-// P2.2 variant-set layout assertions. Proves a component set is a PROPER set, not a pile
-// of overlapping variants. This is the antidote to the "menumpuk" (stacking) bug: the
-// combineAsVariants API leaves variants at (0,0) with no auto-layout, so they overlap in
-// real Figma. We require the set to own an auto-layout with spacing AND a dashed border whose
-// color + weight are bound to design-system variables (never a raw #9747FF paint).
+// Variant-grid layout assertion. The antidote to the "menumpuk" (stacking) bug: combineAsVariants
+// leaves every variant at (0,0), so they overlap. The showcase now arranges variants into an explicit
+// 2D GRID (prop-axis 0 → columns, axis 1 → rows) by positioning each variant component, and draws the
+// dashed documentation frame + yellow axis labels AROUND the set (a COMPONENT_SET can't hold text).
+//
+// So the guard here is: in a multi-variant set, no two variant components share the same (x,y) — i.e.
+// the grid actually positioned them, they aren't stacked. (The dashed frame is showcase chrome now.)
 //
 // Returns string[] of failures (empty = green).
 
 import { MASTERS } from "../src/registry"
-
-function fieldBound(node: any, field: string): boolean {
-	return !!(node && node.boundVariables && node.boundVariables[field] && node.boundVariables[field].id)
-}
 
 export function checkVariantSetLayout(schema: any): string[] {
 	const errors: string[] = []
@@ -18,40 +16,22 @@ export function checkVariantSetLayout(schema: any): string[] {
 	for (const comp of schema.components || []) {
 		const entry = MASTERS.get(comp.name)
 		if (!entry) continue
-		const variants = comp.variants || []
+		const variants = entry.variants || []
 		if (variants.length <= 1) continue // single-variant components are bare COMPONENTs
+		if (entry.node.type !== "COMPONENT_SET") continue // structure checked in assert-bindings
 
-		const set = entry.node
-		if (set.type !== "COMPONENT_SET") continue // structure checked in assert-bindings
-
-		// 1) auto-layout so variants are arranged, not stacked at (0,0)
-		if (!set.layoutMode || set.layoutMode === "NONE")
-			errors.push(`${comp.name}: variant set has no auto-layout (variants would stack/overlap)`)
-		// 2) positive spacing so adjacent variants are visibly separated
-		if (!(typeof set.itemSpacing === "number" && set.itemSpacing > 0))
-			errors.push(`${comp.name}: variant set itemSpacing must be > 0 to separate variants`)
-		// 3) padding so the dashed border doesn't hug the variants
-		if (!(set.paddingTop > 0 && set.paddingLeft > 0))
-			errors.push(`${comp.name}: variant set needs padding around variants`)
-		// 4) conventional dashed component-set border — MUST exist and be fully TOKEN-BOUND
-		//    (both color and weight). This is the visible purple dashed frame around the set.
-		const stroke = Array.isArray(set.strokes) ? set.strokes[0] : null
-		if (!stroke) errors.push(`${comp.name}: variant set is missing its dashed border stroke`)
-		const dashed = Array.isArray(set.dashPattern) && set.dashPattern.length > 0
-		if (!dashed) errors.push(`${comp.name}: variant set border must be dashed (dashPattern empty)`)
-		const strokeColorBound = !!(stroke && stroke.boundVariables && stroke.boundVariables.color && stroke.boundVariables.color.id)
-		if (!strokeColorBound)
-			errors.push(`${comp.name}: variant set stroke COLOR must be bound to a variable, not raw`)
-		if (!fieldBound(set, "strokeWeight"))
-			errors.push(`${comp.name}: variant set stroke WEIGHT must be bound to a variable, not raw`)
-
-		// 5) the set's OWN auto-layout (gap/padding/radius) must be BOUND to variables, not raw
-		if (!fieldBound(set, "itemSpacing"))
-			errors.push(`${comp.name}: variant set itemSpacing must be bound to a variable, not a raw value`)
-		if (!(fieldBound(set, "paddingTop") && fieldBound(set, "paddingLeft")))
-			errors.push(`${comp.name}: variant set padding must be bound to variables, not raw values`)
-		if (!fieldBound(set, "topLeftRadius"))
-			errors.push(`${comp.name}: variant set cornerRadius must be bound to a variable, not a raw value`)
+		const seen = new Map<string, string>()
+		for (const v of variants) {
+			const c = v.component
+			const x = c && typeof c.x === "number" ? c.x : 0
+			const y = c && typeof c.y === "number" ? c.y : 0
+			const key = `${x},${y}`
+			const label = JSON.stringify(v.props || {})
+			const prev = seen.get(key)
+			if (prev)
+				errors.push(`${comp.name}: variants ${prev} & ${label} overlap at (${key}) — grid layout failed (stacking)`)
+			else seen.set(key, label)
+		}
 	}
 
 	return errors

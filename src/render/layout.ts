@@ -69,34 +69,13 @@ export function pinWidth(node: any, w: number): void {
 // so the variants STACK on top of each other. Giving the set its own auto-layout makes
 // Figma lay the variants out with spacing (no overlap), and a dashed stroke gives it the
 // conventional dashed component-set border. Must run AFTER combineAsVariants.
+// styleVariantSet: the variant LAYOUT (a labelled 2D grid) + the dashed documentation frame now live
+// in the showcase block (src/render/showcase.ts → buildVariantBlock), because a COMPONENT_SET can't
+// hold the axis-label text. Here we only make the set a manual-position container (so showcase can
+// place its variants into grid cells) and clear its default fill. The anti-stacking guard moved to
+// assert-variant-layout (it now checks the grid positions are distinct).
 export function styleVariantSet(set: any): void {
-	// WRAP the variants into a roughly-square GRID (≈ √n columns) instead of one long vertical/
-	// horizontal line — so a 30-variant set (e.g. Icon) reads as a compact grid, not an endless column.
-	// The set width is fixed (required for layoutWrap) to the widest variant × column count.
-	const children = set.children || []
-	const n = children.length
-	let maxW = 0
-	for (const c of children) if (typeof c.width === "number" && c.width > maxW) maxW = c.width
-	const cols = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(n))))
-	const setW = Math.max(80, (maxW + 8) * cols + 24)
-	try { set.layoutMode = "HORIZONTAL" } catch {}
-	try { set.layoutWrap = "WRAP" } catch {}
-	try { set.resize(setW, Math.max(24, set.height || 24)) } catch {}
-	try { set.primaryAxisSizingMode = "FIXED" } catch {} // width fixed → children wrap into rows
-	try { set.counterAxisSizingMode = "AUTO" } catch {} // height hugs the rows
-	try { set.primaryAxisAlignItems = "MIN" } catch {}
-	try { set.counterAxisAlignItems = "MIN" } catch {}
-	// Bind the set's OWN auto-layout to design-system number variables — no raw values.
-	gap(set, "space/sm", 8) // spacing within a row
-	bindNum(set, "counterAxisSpacing", "space/sm", 8) // spacing between wrapped rows
-	pad(set, "space/lg", "space/lg")
-	radius(set, "radius/md", 6)
-	// Conventional dashed component-set border — fully TOKEN-BOUND (color + weight), never raw.
-	// Color resolves to `component/set-border` (violet, from the real e-systems palette) and
-	// weight to `stroke/regular`, so the dashed indicator is on-brand and 100% variable-bound.
-	setStrokeToken(set, "component/set-border", "stroke/regular", "#8B5CF6", 2)
-	try { set.strokeAlign = "OUTSIDE" } catch {}
-	try { set.dashPattern = [8, 4] } catch {}
+	try { set.layoutMode = "NONE" } catch {}
 	try { set.fills = [] } catch {}
 }
 

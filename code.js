@@ -128,51 +128,8 @@
     }
   }
   function styleVariantSet(set) {
-    const children = set.children || [];
-    const n = children.length;
-    let maxW = 0;
-    for (const c of children) if (typeof c.width === "number" && c.width > maxW) maxW = c.width;
-    const cols = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(n))));
-    const setW = Math.max(80, (maxW + 8) * cols + 24);
     try {
-      set.layoutMode = "HORIZONTAL";
-    } catch (e) {
-    }
-    try {
-      set.layoutWrap = "WRAP";
-    } catch (e) {
-    }
-    try {
-      set.resize(setW, Math.max(24, set.height || 24));
-    } catch (e) {
-    }
-    try {
-      set.primaryAxisSizingMode = "FIXED";
-    } catch (e) {
-    }
-    try {
-      set.counterAxisSizingMode = "AUTO";
-    } catch (e) {
-    }
-    try {
-      set.primaryAxisAlignItems = "MIN";
-    } catch (e) {
-    }
-    try {
-      set.counterAxisAlignItems = "MIN";
-    } catch (e) {
-    }
-    gap(set, "space/sm", 8);
-    bindNum(set, "counterAxisSpacing", "space/sm", 8);
-    pad(set, "space/lg", "space/lg");
-    radius(set, "radius/md", 6);
-    setStrokeToken(set, "component/set-border", "stroke/regular", "#8B5CF6", 2);
-    try {
-      set.strokeAlign = "OUTSIDE";
-    } catch (e) {
-    }
-    try {
-      set.dashPattern = [8, 4];
+      set.layoutMode = "NONE";
     } catch (e) {
     }
     try {
@@ -394,11 +351,149 @@
     add(f, await txt(text, "body/md-bold", "brand/accent-strong", "#7E22CE"));
     return f;
   }
+  async function axisLabel(text) {
+    const f = af("axis-label", "HORIZONTAL");
+    pad(f, "space/3xs", "space/xs");
+    radius(f, "radius/md", 4);
+    setFillToken(f, "yellow/200", "#FEF08A");
+    add(f, await txt(text, "body/sm-bold", "system/text-head", "#1F2937"));
+    return f;
+  }
   function countInstances(node) {
     if (!node || typeof node !== "object") return 0;
     let n = node.kind === "instance" ? 1 : 0;
     for (const ch of node.children || []) n += countInstances(ch);
     return n;
+  }
+  function cellSize(entry) {
+    let w = 40, h = 24;
+    for (const v6 of entry.variants || []) {
+      const c = v6.component;
+      if (c) {
+        if (typeof c.width === "number") w = Math.max(w, c.width);
+        if (typeof c.height === "number") h = Math.max(h, c.height);
+      }
+    }
+    return { cw: w + 28, ch: h + 20 };
+  }
+  async function buildVariantBlock(comp, entry) {
+    const props = comp.props || {};
+    const axes = Object.keys(props);
+    const set = entry.node;
+    const { cw, ch } = cellSize(entry);
+    const ROW = 190, COL = 38, PAD = 18;
+    if (set.type === "COMPONENT_SET") {
+      try {
+        set.fills = [];
+      } catch (e) {
+      }
+      try {
+        set.layoutMode = "NONE";
+      } catch (e) {
+      }
+    }
+    const block = af("variants", "HORIZONTAL");
+    try {
+      block.layoutMode = "NONE";
+    } catch (e) {
+    }
+    try {
+      block.clipsContent = false;
+    } catch (e) {
+    }
+    setStrokeToken(block, "brand/brand", "stroke/thin", "#3B82F6", 1);
+    try {
+      block.strokeAlign = "INSIDE";
+    } catch (e) {
+    }
+    try {
+      block.dashPattern = [6, 4];
+    } catch (e) {
+    }
+    const place = (node, x, y) => {
+      try {
+        block.appendChild(node);
+        node.x = x;
+        node.y = y;
+      } catch (e) {
+      }
+    };
+    const label = async (text, x, y) => {
+      const l = await axisLabel(text);
+      place(l, x, y);
+    };
+    if (axes.length >= 2) {
+      const colKey = axes[0], rowKey = axes[1];
+      const cols = props[colKey] || [], rows = props[rowKey] || [];
+      for (const v6 of entry.variants || []) {
+        const ci = cols.indexOf(String(v6.props[colKey])), ri = rows.indexOf(String(v6.props[rowKey]));
+        if (ci >= 0 && ri >= 0) try {
+          v6.component.x = ci * cw;
+          v6.component.y = ri * ch;
+        } catch (e) {
+        }
+      }
+      place(set, PAD + ROW, PAD + COL);
+      try {
+        set.resize(Math.max(1, cols.length * cw), Math.max(1, rows.length * ch));
+      } catch (e) {
+      }
+      for (let i = 0; i < cols.length; i++) await label(`${colKey}: ${cols[i]}`, PAD + ROW + i * cw, PAD);
+      for (let j = 0; j < rows.length; j++) await label(`${rowKey}: ${rows[j]}`, PAD, PAD + COL + j * ch);
+      try {
+        block.resize(PAD * 2 + ROW + cols.length * cw, PAD * 2 + COL + rows.length * ch);
+      } catch (e) {
+      }
+    } else if (axes.length === 1) {
+      const key = axes[0], vals = props[key] || [];
+      if (vals.length > 8) {
+        const K = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(vals.length))));
+        for (const v6 of entry.variants || []) {
+          const idx = vals.indexOf(String(v6.props[key]));
+          if (idx >= 0) try {
+            v6.component.x = idx % K * cw;
+            v6.component.y = Math.floor(idx / K) * ch;
+          } catch (e) {
+          }
+        }
+        const rows = Math.ceil(vals.length / K);
+        place(set, PAD, PAD);
+        try {
+          set.resize(Math.max(1, K * cw), Math.max(1, rows * ch));
+        } catch (e) {
+        }
+        try {
+          block.resize(PAD * 2 + K * cw, PAD * 2 + rows * ch);
+        } catch (e) {
+        }
+      } else {
+        for (const v6 of entry.variants || []) {
+          const ri = vals.indexOf(String(v6.props[key]));
+          if (ri >= 0) try {
+            v6.component.x = 0;
+            v6.component.y = ri * ch;
+          } catch (e) {
+          }
+        }
+        place(set, PAD + ROW, PAD);
+        try {
+          set.resize(Math.max(1, cw), Math.max(1, vals.length * ch));
+        } catch (e) {
+        }
+        for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + j * ch);
+        try {
+          block.resize(PAD * 2 + ROW + cw, PAD * 2 + vals.length * ch);
+        } catch (e) {
+        }
+      }
+    } else {
+      place(set, PAD, PAD);
+      try {
+        block.resize(PAD * 2 + cw, PAD * 2 + ch);
+      } catch (e) {
+      }
+    }
+    return block;
   }
   async function buildShowcaseCard(comp, entry) {
     const V = (entry.variants || []).length;
@@ -409,7 +504,7 @@
     const card = af("Showcase: " + comp.name, "VERTICAL");
     setFillToken(card, "neutral/pure-white", "#FFFFFF");
     pad(card, "space/lg", "space/lg");
-    gap(card, "space/lg", 12);
+    gap(card, "space/md", 10);
     radius(card, "radius/lg", 8);
     const banner = af("banner", "HORIZONTAL");
     align(banner, "CENTER", "CENTER");
@@ -428,7 +523,7 @@
     add(pills, await pill(`${P} Properties`));
     add(pills, await pill(`${N} Nested Instances`));
     add(card, pills);
-    if (entry.node) add(card, entry.node);
+    add(card, await buildVariantBlock(comp, entry));
     return card;
   }
 
