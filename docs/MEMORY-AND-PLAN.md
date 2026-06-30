@@ -1,7 +1,10 @@
 # DSG — Memory & Plan (Design System → Figma)
 
+> ⚠️ **ARSIP SEJARAH (narasi & learnings).** Untuk **status terkini & rencana next**, baca
+> **`docs/08-coverage-map.md`** (tracker hidup). File ini disimpan sebagai catatan perjalanan.
+
 > **Memory & plan proyek — hidup DI DALAM repo.** Kalau sesi/konteks AI ke-reset, mulai dari
-> `../README.md` (pintu utama) → file ini + `06-roadmap.md` (tracker). **Repo `dsg/` ini sendiri =
+> `../README.md` (pintu utama) → **`08-coverage-map.md`** (tracker hidup) + file ini. **Repo `dsg/` ini sendiri =
 > satu-satunya sumber kebenaran. Tidak ada zip, tidak ada Notion.**
 
 ## 🎯 Mission

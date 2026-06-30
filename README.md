@@ -38,7 +38,7 @@ dsg/
 ├─ scripts/                  · gen-foundations.mjs (token dari reference) · gen-icons.mjs (glyph Tabler)
 ├─ examples/                 · toy.json (sistem desain kedua, JSON murni — smoke universalitas)
 ├─ screenshot/               · PNG tiap komponen E-Systems asli (acuan visual saat rework)
-├─ docs/                     · 00-overview … 07-full-system-map (spec) + MEMORY-AND-PLAN.md (tracker proyek)
+├─ docs/                     · 00–05 (spec) · 08-coverage-map.md ⭐ (tracker HIDUP) · 06/07/MEMORY-AND-PLAN (arsip)
 └─ reference/                · e-systems-tokens.json (ekspor token mentah — provenance, read-only)
 ```
 

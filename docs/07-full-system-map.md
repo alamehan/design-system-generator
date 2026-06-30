@@ -1,5 +1,8 @@
 # 07 — Peta Implementasi Full Design System (Elabram DS)
 
+> ⚠️ **ARSIP / RENCANA AWAL.** Untuk **status terkini & inventaris**, baca **`docs/08-coverage-map.md`**
+> (tracker hidup). File ini = peta rencana awal, disimpan sebagai catatan arah.
+
 > **Tujuan dokumen:** satu sumber kebenaran untuk membawa **seluruh** Elabram Design System
 > (`reference/e-systems-tokens.json`) ke dalam plugin — bukan lagi sample 10 komponen. Berisi:
 > inventaris penuh, gap format, tabel **remap token**, cakupan tiap fase, dan gap engine + cara
