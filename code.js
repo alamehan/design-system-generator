@@ -26,11 +26,15 @@
     textStyles: /* @__PURE__ */ new Map(),
     // token name -> Figma style id
     effectStyles: /* @__PURE__ */ new Map(),
+    // Gradient paint styles: name -> { id (Figma paint-style id, or null under the stub / no API),
+    // paint (the pre-resolved, variable-bound GRADIENT_LINEAR paint used to fill nodes directly) }.
+    paintStyles: /* @__PURE__ */ new Map(),
     reset() {
       this.colors.clear();
       this.numbers.clear();
       this.textStyles.clear();
       this.effectStyles.clear();
+      this.paintStyles.clear();
     }
   };
   var CFG = { sans: "Inter", mono: "Roboto Mono" };
@@ -57,6 +61,16 @@
   }
   function solid(hex) {
     return { type: "SOLID", color: hexToRgb(hex) };
+  }
+  function linearGradientPaint(stops) {
+    return {
+      type: "GRADIENT_LINEAR",
+      gradientTransform: [
+        [1, 0, 0],
+        [0, 1, 0]
+      ],
+      gradientStops: stops
+    };
   }
 
   // src/render/layout.ts
@@ -166,6 +180,45 @@
     try {
       node.fills = [paint];
     } catch (e2) {
+    }
+  }
+  function resolveGradientPaint(def) {
+    const stops = (def && def.stops || []).map((s) => {
+      const e = s.token ? REG.colors.get(s.token) : null;
+      const hex = e && e.hex || s.hex || "#000000";
+      const stop = { position: typeof s.position === "number" ? s.position : 0, color: hexToRgba(hex) };
+      if (e && e.variable && hasVars()) stop.boundVariables = { color: { type: "VARIABLE_ALIAS", id: e.variable.id } };
+      return stop;
+    });
+    return linearGradientPaint(stops);
+  }
+  async function applyGradientFill(node, name) {
+    const entry = REG.paintStyles.get(name);
+    if (!entry) {
+      try {
+        node.fills = [];
+      } catch (e) {
+      }
+      return;
+    }
+    if (entry.paint) {
+      try {
+        node.fills = [entry.paint];
+      } catch (e) {
+      }
+    }
+    if (entry.id) {
+      try {
+        if (typeof node.setFillStyleIdAsync === "function") {
+          await node.setFillStyleIdAsync(entry.id);
+          return;
+        }
+      } catch (e) {
+      }
+      try {
+        node.fillStyleId = entry.id;
+      } catch (e) {
+      }
     }
   }
   function setStrokeToken(node, token, weightToken, fallbackColor, fallbackWeight) {
@@ -345,10 +398,11 @@
   async function pill(text) {
     const f = af("pill", "HORIZONTAL");
     align(f, "CENTER", "CENTER");
-    pad(f, "space/sm", "space/lg");
-    radius(f, "radius/md", 6);
+    pad(f, "space/3xs", "space/sm");
+    radius(f, "radius/full", 9999);
+    setFillToken(f, "neutral/pure-white", "#FFFFFF");
     setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1);
-    add(f, await txt(text, "body/md-bold", "brand/accent-strong", "#7E22CE"));
+    add(f, await txt(text, "label/sm-bold", "brand/accent-strong", "#7E22CE"));
     return f;
   }
   async function axisLabel(text) {
@@ -511,30 +565,48 @@
     const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length;
     const firstNode = comp.variants && comp.variants[0] && comp.variants[0].node;
     const N = typeof comp.nested === "number" ? comp.nested : countInstances(firstNode);
-    const card = af("Showcase: " + comp.name, "VERTICAL");
-    setFillToken(card, "neutral/pure-white", "#FFFFFF");
-    pad(card, "space/lg", "space/lg");
-    gap(card, "space/md", 10);
-    radius(card, "radius/lg", 8);
-    const banner = af("banner", "HORIZONTAL");
-    align(banner, "CENTER", "CENTER");
-    pad(banner, "space/lg", "space/lg");
-    radius(banner, "radius/md", 6);
-    setFillToken(banner, "brand/accent-surface-soft", "#F3E8FF");
-    add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
-    add(card, banner, { fillW: true });
-    if (comp.description)
-      add(card, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true });
-    if (comp.usage)
-      add(card, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
+    const card2 = af("Showcase: " + comp.name, "VERTICAL");
+    setFillToken(card2, "neutral/pure-white", "#FFFFFF");
+    setStrokeToken(card2, "system/border-soft", "stroke/thin", "#E5E7EB", 1);
+    pad(card2, "space/lg", "space/lg");
+    gap(card2, "space/md", 12);
+    radius(card2, "radius/lg", 8);
+    const header4 = af("header", "HORIZONTAL");
+    align(header4, "SPACE_BETWEEN", "CENTER");
+    pad(header4, "space/sm", "space/lg");
+    gap(header4, "space/md", 12);
+    radius(header4, "radius/md", 6);
+    setFillToken(header4, "brand/accent-surface-soft", "#F3E8FF");
+    add(header4, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
     const pills = af("pills", "HORIZONTAL");
     gap(pills, "space/sm", 8);
     add(pills, await pill(`${V} Variants`));
     add(pills, await pill(`${P} Properties`));
     add(pills, await pill(`${N} Nested Instances`));
-    add(card, pills);
-    add(card, await buildVariantBlock(comp, entry));
-    return card;
+    add(header4, pills);
+    add(card2, header4, { fillW: true });
+    if (comp.description || comp.usage) {
+      const descBlock = af("desc", "VERTICAL");
+      gap(descBlock, "space/3xs", 4);
+      if (comp.description)
+        add(descBlock, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true });
+      if (comp.usage)
+        add(descBlock, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
+      add(card2, descBlock, { fillW: true });
+    }
+    const rule = af("rule", "HORIZONTAL");
+    try {
+      rule.resize(100, 1);
+    } catch (e) {
+    }
+    try {
+      rule.counterAxisSizingMode = "FIXED";
+    } catch (e) {
+    }
+    setFillToken(rule, "system/border-soft", "#E5E7EB");
+    add(card2, rule, { fillW: true });
+    add(card2, await buildVariantBlock(comp, entry));
+    return card2;
   }
 
   // src/icons.generated.ts
@@ -571,6 +643,30 @@
     "mail": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10" /><path d="M3 7l9 6l9 -6" /></svg>'
   };
 
+  // src/icons.extra.ts
+  var wrap = (body3) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none" />${body3}</svg>`;
+  var EXTRA_ICONS = {
+    "arrow-back-up": wrap(`<path d="M9 14l-4 -4l4 -4" /><path d="M5 10h11a4 4 0 1 1 0 8h-1" />`),
+    "arrow-forward-up": wrap(`<path d="M15 14l4 -4l-4 -4" /><path d="M19 10h-11a4 4 0 1 0 0 8h1" />`),
+    "bold": wrap(`<path d="M7 5h6a3.5 3.5 0 0 1 0 7h-6z" /><path d="M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7" />`),
+    "italic": wrap(`<path d="M11 5l6 0" /><path d="M7 19l6 0" /><path d="M14 5l-4 14" />`),
+    "underline": wrap(`<path d="M7 5v5a5 5 0 0 0 10 0v-5" /><path d="M5 19h14" />`),
+    "align-left": wrap(`<path d="M4 6l16 0" /><path d="M4 12l10 0" /><path d="M4 18l14 0" />`),
+    "align-center": wrap(`<path d="M4 6l16 0" /><path d="M8 12l8 0" /><path d="M6 18l12 0" />`),
+    "align-right": wrap(`<path d="M4 6l16 0" /><path d="M10 12l10 0" /><path d="M6 18l14 0" />`),
+    "align-justified": wrap(`<path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l12 0" />`),
+    "indent-increase": wrap(`<path d="M20 6l-11 0" /><path d="M20 12l-7 0" /><path d="M20 18l-11 0" /><path d="M4 8l4 4l-4 4" />`),
+    "indent-decrease": wrap(`<path d="M20 6l-11 0" /><path d="M20 12l-9 0" /><path d="M20 18l-11 0" /><path d="M8 8l-4 4l4 4" />`),
+    "list": wrap(`<path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" />`),
+    "list-numbers": wrap(`<path d="M11 6h9" /><path d="M11 12h9" /><path d="M12 18h8" /><path d="M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4" /><path d="M6 10v-6l-2 2" />`),
+    "link": wrap(`<path d="M9 15l6 -6" /><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464" /><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463" />`),
+    "unlink": wrap(`<path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" /><path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" /><path d="M16 21v-2" /><path d="M19 16h2" /><path d="M3 8h2" /><path d="M8 3v2" />`),
+    "eye-off": wrap(`<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" /><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" /><path d="M3 3l18 18" />`)
+  };
+
+  // src/icons.ts
+  var ICONS2 = __spreadValues(__spreadValues({}, ICONS), EXTRA_ICONS);
+
   // src/render/specnode.ts
   var instanceLog = { resolved: 0, unresolved: [] };
   function resetInstanceLog() {
@@ -604,7 +700,8 @@
     if (node.pad) pad(f, node.pad[0], node.pad[1]);
     if (node.gap) gap(f, node.gap[0], node.gap[1]);
     if (node.radius) radius(f, node.radius[0], node.radius[1]);
-    if (node.fill) setFillToken(f, node.fill[0], node.fill[1]);
+    if (node.gradient) await applyGradientFill(f, node.gradient);
+    else if (node.fill) setFillToken(f, node.fill[0], node.fill[1]);
     else try {
       f.fills = [];
     } catch (e) {
@@ -620,6 +717,10 @@
       add(f, c, opts);
     }
     if (typeof node.width === "number") pinWidth(f, node.width);
+    if (typeof node.minHeight === "number") try {
+      f.minHeight = node.minHeight;
+    } catch (e) {
+    }
   }
   async function buildSpecInto(target, spec) {
     await applyFrame(target, spec);
@@ -653,7 +754,7 @@
     await applyTextStyle(t, node.style);
     return t;
   }
-  function makeBox(node) {
+  async function makeBox(node) {
     const f = af("box", "HORIZONTAL");
     try {
       f.resize(node.w || 8, node.h || 8);
@@ -665,7 +766,8 @@
     } catch (e) {
     }
     if (node.radius) radius(f, node.radius[0], node.radius[1]);
-    if (node.fill) setFillToken(f, node.fill[0], node.fill[1]);
+    if (node.gradient) await applyGradientFill(f, node.gradient);
+    else if (node.fill) setFillToken(f, node.fill[0], node.fill[1]);
     if (node.stroke) setStrokeToken(f, node.stroke[0], node.stroke[1], node.stroke[2], node.stroke[3]);
     return f;
   }
@@ -679,7 +781,7 @@
   function makeIcon(node) {
     const size = typeof node.size === "number" ? node.size : 16;
     const glyph = node.glyph;
-    const svg = glyph ? ICONS[glyph] : null;
+    const svg = glyph ? ICONS2[glyph] : null;
     if (svg && typeof figma !== "undefined" && typeof figma.createNodeFromSvg === "function") {
       try {
         const sized = svg.replace('width="24"', `width="${size}"`).replace('height="24"', `height="${size}"`);
@@ -761,19 +863,19 @@
       const found = m.variants.find((v7) => propsMatch(v7.props, node.props));
       if (found) entry = found;
     }
-    let inst;
+    let inst6;
     try {
-      inst = entry.component.createInstance();
+      inst6 = entry.component.createInstance();
     } catch (e) {
       instanceLog.unresolved.push(node.component);
       return af("missing:" + node.component, "HORIZONTAL");
     }
     try {
-      inst.name = node.component;
+      inst6.name = node.component;
     } catch (e) {
     }
     if (node.overrides && node.overrides.text != null) {
-      const t = firstText(inst);
+      const t = firstText(inst6);
       if (t) {
         try {
           if (t.fontName && typeof t.fontName === "object") await figma.loadFontAsync(t.fontName);
@@ -785,9 +887,58 @@
         }
       }
     }
-    if (node.iconColor) recolorIcon(inst, node.iconColor);
+    if (node.iconColor) recolorIcon(inst6, node.iconColor);
+    if (typeof node.iconSize === "number" && node.iconSize > 0) {
+      try {
+        if (typeof inst6.rescale === "function") inst6.rescale(node.iconSize / 20);
+      } catch (e) {
+      }
+    }
+    if (node.recolor) {
+      const rc = node.recolor;
+      if (rc.fill) try {
+        setFillToken(inst6, rc.fill[0], rc.fill[1]);
+      } catch (e) {
+      }
+      if (rc.stroke) try {
+        setStrokeToken(inst6, rc.stroke[0], rc.stroke[1], rc.stroke[2], rc.stroke[3]);
+      } catch (e) {
+      }
+      if (rc.text) {
+        const tt = firstText(inst6);
+        if (tt) try {
+          setFillToken(tt, rc.text[0], rc.text[1]);
+        } catch (e) {
+        }
+      }
+    }
+    if (Array.isArray(node.hide) && node.hide.length) {
+      const names = new Set(node.hide.filter((h) => typeof h === "string"));
+      for (const h of node.hide) {
+        if (typeof h === "number") {
+          const ch = inst6.children && inst6.children[h];
+          if (ch) try {
+            ch.visible = false;
+          } catch (e) {
+          }
+        }
+      }
+      if (names.size) {
+        const hideWalk = (n) => {
+          if (names.has(n.name) || names.has(n.type)) try {
+            n.visible = false;
+          } catch (e) {
+          }
+          for (const ch of n.children || []) hideWalk(ch);
+        };
+        try {
+          for (const ch of inst6.children || []) hideWalk(ch);
+        } catch (e) {
+        }
+      }
+    }
     instanceLog.resolved++;
-    return inst;
+    return inst6;
   }
   async function renderSpecNode(node) {
     if (!node || !node.kind) return null;
@@ -800,7 +951,7 @@
       case "text":
         return makeStyledText(node);
       case "box":
-        return makeBox(node);
+        return await makeBox(node);
       case "icon":
         return makeIcon(node);
       case "divider":
@@ -850,15 +1001,15 @@
     const names = [];
     for (const comp of schema.components || []) {
       const built = [];
-      for (const variant of comp.variants || []) {
+      for (const variant6 of comp.variants || []) {
         const c = figma.createComponent();
-        c.name = propsToName(variant.props, comp.name);
-        await buildSpecInto(c, variant.node);
+        c.name = propsToName(variant6.props, comp.name);
+        await buildSpecInto(c, variant6.node);
         try {
           page.appendChild(c);
         } catch (e) {
         }
-        built.push({ props: variant.props || {}, component: c });
+        built.push({ props: variant6.props || {}, component: c });
       }
       if (!built.length) continue;
       let masterNode;
@@ -875,17 +1026,17 @@
         }
       }
       MASTERS.set(comp.name, { node: masterNode, variants: built });
-      const card = await buildShowcaseCard(comp, MASTERS.get(comp.name));
+      const card2 = await buildShowcaseCard(comp, MASTERS.get(comp.name));
       try {
-        card.setPluginData(CARD_TAG, comp.name);
+        card2.setPluginData(CARD_TAG, comp.name);
       } catch (e) {
       }
-      removeOldCards(page, comp.name, card);
+      removeOldCards(page, comp.name, card2);
       try {
-        page.appendChild(card);
+        page.appendChild(card2);
       } catch (e) {
       }
-      SHOWCASES.set(comp.name, { node: card });
+      SHOWCASES.set(comp.name, { node: card2 });
       names.push(comp.name);
     }
     layoutMastersOnPage(taggedCards(page));
@@ -965,6 +1116,14 @@
     }
     return [];
   }
+  async function localPaintStyles() {
+    try {
+      if (typeof figma.getLocalPaintStylesAsync === "function") return await figma.getLocalPaintStylesAsync();
+      if (typeof figma.getLocalPaintStyles === "function") return figma.getLocalPaintStyles();
+    } catch (e) {
+    }
+    return [];
+  }
   function setupModes(coll, names) {
     const ids = [];
     try {
@@ -1024,10 +1183,12 @@
     const exVars = hasVars2 ? await localVariables() : [];
     const exText = await localTextStyles();
     const exEffect = await localEffectStyles();
+    const exPaint = await localPaintStyles();
     const reuseColl = (name) => exColls.find((c) => c && c.name === name);
     const reuseVar = (name, coll) => exVars.find((v7) => v7 && v7.name === name && v7.variableCollectionId === coll.id);
     const reuseText = (name) => exText.find((s) => s && s.name === name);
     const reuseEffect = (name) => exEffect.find((s) => s && s.name === name);
+    const reusePaint = (name) => exPaint.find((s) => s && s.name === name);
     let primColl = null;
     let baseMode = null;
     if (hasVars2) {
@@ -1161,11 +1322,26 @@
         }
       }
     }
+    for (const def of tokens.paintStyles || []) {
+      const paint = resolveGradientPaint(def);
+      let id = null;
+      if (typeof figma.createPaintStyle === "function") {
+        try {
+          const ps = reusePaint("Gradients/" + def.name) || figma.createPaintStyle();
+          ps.name = "Gradients/" + def.name;
+          ps.paints = [paint];
+          id = ps.id;
+        } catch (e) {
+        }
+      }
+      REG.paintStyles.set(def.name, { id, paint });
+    }
     return {
       colors: REG.colors.size,
       numbers: REG.numbers.size,
       textStyles: REG.textStyles.size,
-      effectStyles: REG.effectStyles.size
+      effectStyles: REG.effectStyles.size,
+      paintStyles: REG.paintStyles.size
     };
   }
 
@@ -1199,8 +1375,10 @@
     const numbers = /* @__PURE__ */ new Set();
     const textStyles = /* @__PURE__ */ new Set();
     const effects = /* @__PURE__ */ new Set();
+    const gradients = /* @__PURE__ */ new Set();
     const walk = (n) => {
       if (!n || typeof n !== "object") return;
+      if (n.gradient) gradients.add(n.gradient);
       if (n.fill && n.fill[0]) colors.add(n.fill[0]);
       if (n.stroke && n.stroke[0]) colors.add(n.stroke[0]);
       if (n.stroke && n.stroke[1]) numbers.add(n.stroke[1]);
@@ -1222,7 +1400,8 @@
       colors: [...colors],
       numbers: [...numbers],
       textStyles: [...textStyles],
-      effects: [...effects]
+      effects: [...effects],
+      gradients: [...gradients]
     };
   }
   function isPlainObject(x) {
@@ -1238,10 +1417,10 @@
   }
   function mergeByName(base, overlay) {
     const out = [...base || []];
-    for (const item of overlay || []) {
-      const i = out.findIndex((x) => x && x.name === item.name);
-      if (i >= 0) out[i] = item;
-      else out.push(item);
+    for (const item2 of overlay || []) {
+      const i = out.findIndex((x) => x && x.name === item2.name);
+      if (i >= 0) out[i] = item2;
+      else out.push(item2);
     }
     return out;
   }
@@ -1268,6 +1447,8 @@
     for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`unknown number token "${r}" \u2014 not defined in foundations`);
     for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`unknown text style "${r}" \u2014 not defined in foundations`);
     for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`unknown effect style "${r}" \u2014 not defined in foundations`);
+    const gradientNames = new Set((tokens.paintStyles || []).map((g) => g && g.name));
+    for (const r of refs.gradients) if (!gradientNames.has(r)) warnings.push(`unknown gradient "${r}" \u2014 not defined in foundations paint-styles`);
     const hasScopePrefix = (n) => /^(stroke|radius|space)\//.test(n);
     for (const n of Object.keys(prims.number || {})) if (!hasScopePrefix(n)) warnings.push(`number token "${n}" has no scope prefix (use stroke/ , radius/ , or space/) \u2014 its Figma scope would be imprecise`);
     for (const n of Object.keys(tokens.dimensions || {})) if (!hasScopePrefix(n)) warnings.push(`dimension "${n}" has no scope prefix (use space/) \u2014 its Figma scope would be imprecise`);
@@ -1934,8 +2115,50 @@
     "ring/success": [{ type: "DROP_SHADOW", x: 0, y: 0, blur: 0, spread: 3, color: "#DCFCE7ff" }]
   };
 
+  // design/foundations/paint-styles.ts
+  var T = (bare) => `gradient/${bare}`;
+  var pair = (name, from, to) => ({
+    name,
+    stops: [
+      { token: T(from), position: 0 },
+      { token: T(to), position: 1 }
+    ]
+  });
+  var multi = (name, bares) => ({
+    name,
+    stops: bares.map((b, i) => ({ token: T(b), position: bares.length === 1 ? 0 : i / (bares.length - 1) }))
+  });
+  var AI = ["gd-elabram-ai-1", "gd-elabram-ai-2", "gd-elabram-ai-3", "gd-elabram-ai-4", "gd-elabram-ai-5"];
+  var paintStyles = [
+    pair("Grad Mute Soft", "gd-mute-soft-start", "gd-mute-soft-end"),
+    pair("Grad Mute Strong", "gd-mute-strong-start", "gd-mute-strong-end"),
+    pair("Grad Brand Soft", "gd-brand-soft-start", "gd-brand-soft-end"),
+    pair("Grad Brand Strong", "gd-brand-strong-start", "gd-brand-strong-end"),
+    pair("Grad Green Soft", "gd-green-soft-start", "gd-green-soft-end"),
+    pair("Grad Green Strong", "gd-green-strong-start", "gd-green-strong-end"),
+    pair("Grad Amber", "gd-amber-start", "gd-amber-end"),
+    pair("Grad Red Soft", "gd-red-soft-start", "gd-red-soft-end"),
+    pair("Grad Red Strong", "gd-red-strong-start", "gd-red-strong-end"),
+    pair("Grad Indigo", "gd-indigo-start", "gd-indigo-end"),
+    pair("Grad Sky", "gd-sky-start", "gd-sky-end"),
+    pair("Grad Elabram Accent", "gd-elabram-blue", "gd-elabram-orange"),
+    multi("Grad Elabram AI Outlined", AI),
+    multi("Grad Elabram AI Filled", AI),
+    {
+      name: "Grad Instagram",
+      stops: [
+        { hex: "#f09433", position: 0 },
+        { hex: "#e6683c", position: 0.25 },
+        { hex: "#dc2743", position: 0.5 },
+        { hex: "#cc2366", position: 0.75 },
+        { hex: "#bc1888", position: 1 }
+      ]
+    }
+  ];
+  var paint_styles_default = paintStyles;
+
   // design/foundations/index.ts
-  var foundations_default = { primitives: primitives_default, semantic: semantic_default, dimensions: dimensions_default, typography: typography_default, effects: effects_default };
+  var foundations_default = { primitives: primitives_default, semantic: semantic_default, dimensions: dimensions_default, typography: typography_default, effects: effects_default, paintStyles: paint_styles_default };
 
   // design/components/icon.ts
   var GLYPHS = [
@@ -1968,7 +2191,26 @@
     "eye",
     "calendar",
     "lock",
-    "mail"
+    "mail",
+    // Editor toolbar + password reveal (real geometry in src/icons.extra.ts) — instanced by
+    // RichTextEditor (toolbar) & FormInputUsed (eye-off). Adding them here lets those components
+    // place an Icon INSTANCE instead of a raw glyph.
+    "eye-off",
+    "arrow-back-up",
+    "arrow-forward-up",
+    "bold",
+    "italic",
+    "underline",
+    "align-left",
+    "align-center",
+    "align-right",
+    "align-justified",
+    "indent-increase",
+    "indent-decrease",
+    "list",
+    "list-numbers",
+    "link",
+    "unlink"
   ];
   var v = (glyph) => ({
     props: { glyph },
@@ -2029,7 +2271,7 @@
       v2("Filled", "Disabled", muted, mute),
       v2("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { stroke: brandBorder }),
       v2("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { stroke: brandBorder }),
-      v2("Outlined", "Disabled", muted, mute, { stroke: mutedBorder }),
+      v2("Outlined", "Disabled", ["neutral/pure-white", "#FFFFFF"], mute, { stroke: mutedBorder }),
       v2("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand),
       v2("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand),
       v2("Tonal", "Disabled", muted, mute),
@@ -2075,7 +2317,7 @@
       v3("Filled", "Disabled", muted2, mute2),
       v3("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand2, { stroke: brandBorder2 }),
       v3("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand2, { stroke: brandBorder2 }),
-      v3("Outlined", "Disabled", muted2, mute2, { stroke: mutedBorder2 }),
+      v3("Outlined", "Disabled", ["neutral/pure-white", "#FFFFFF"], mute2, { stroke: mutedBorder2 }),
       v3("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand2),
       v3("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand2),
       v3("Tonal", "Disabled", muted2, mute2),
@@ -2127,6 +2369,7 @@
   var muted3 = ["neutral/muted", "#E5E7EB"];
   var brandBorder3 = ["brand/brand", "stroke/thin", "#3B82F6", 1];
   var mutedBorder3 = ["system/border-medium", "stroke/thin", "#DBDEE3", 1];
+  var inst = (glyph, ink) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: 18 });
   var primary = (ink) => ({
     kind: "frame",
     dir: "row",
@@ -2135,7 +2378,7 @@
     pad: ["space/sm", "space/lg"],
     gap: ["space/sm", 8],
     children: [
-      { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink },
+      inst("plus", ink),
       { kind: "text", value: "Button", style: "body/md-bold", color: ink }
     ]
   });
@@ -2145,7 +2388,7 @@
     width: "hug",
     align: ["CENTER", "CENTER"],
     pad: ["space/sm", "space/sm"],
-    children: [{ kind: "instance", component: "Icon", props: { glyph: "chevron-down" }, iconColor: ink }]
+    children: [inst("chevron-down", ink)]
   });
   var v5 = (type, state, fill, ink, opts = {}) => ({
     props: { type, state },
@@ -2172,14 +2415,815 @@
       v5("Filled", "Disabled", muted3, mute3),
       v5("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand3, { stroke: brandBorder3 }),
       v5("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand3, { stroke: brandBorder3 }),
-      v5("Outlined", "Disabled", muted3, mute3, { stroke: mutedBorder3 }),
+      v5("Outlined", "Disabled", ["neutral/pure-white", "#FFFFFF"], mute3, { stroke: mutedBorder3 }),
       v5("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand3),
       v5("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand3),
       v5("Tonal", "Disabled", muted3, mute3)
     ]
   };
 
+  // design/components/chip.ts
+  var STYLES = {
+    Neutral: {
+      fill: ["system/surface-strong", "#F3F4F6"],
+      stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1],
+      text: "system/text-head",
+      icon: "system/text-body"
+    },
+    Colored: {
+      fill: ["brand/brand-surface-soft", "#DBEAFE"],
+      stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+      text: "brand/brand-strong",
+      icon: "brand/brand"
+    },
+    Gradient: {
+      gradient: "Grad Amber",
+      text: "neutral/pure-white",
+      icon: "neutral/pure-white",
+      effect: "shadow/base"
+    }
+  };
+  var SIZES = {
+    "MD-1": { pad: ["space/xxs", "space/lg"], gap: ["space/xxs", 4], font: "body/md-bold", right: "info-circle", radius: ["radius/full", 9999] },
+    "MD-2": { pad: ["space/xxs", "space/lg"], gap: ["space/xxs", 4], font: "body/md-bold", right: "x", radius: ["radius/md", 6] },
+    "SM-1": { pad: ["space/3xs", "space/sm"], gap: ["space/xxs", 4], font: "label/sm-bold", right: "circle-check", radius: ["radius/full", 9999] },
+    "SM-2": { pad: ["space/3xs", "space/sm"], gap: ["space/xxs", 4], font: "label/sm-bold", right: "chevron-right", radius: ["radius/md", 6] }
+  };
+  var STYLE_NAMES = ["Neutral", "Colored", "Gradient"];
+  var TYPE_NAMES = ["MD-1", "MD-2", "SM-1", "SM-2"];
+  var inst2 = (glyph, ink) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink });
+  var chip = (styleName, typeName) => {
+    const s = STYLES[styleName];
+    const z = SIZES[typeName];
+    const children = [inst2("bolt", s.icon), { kind: "text", value: "Value", style: z.font, color: s.text }, inst2(z.right, s.icon)];
+    const node = {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: z.pad,
+      gap: z.gap,
+      radius: z.radius,
+      children
+    };
+    if (s.gradient) node.gradient = s.gradient;
+    else if (s.fill) node.fill = s.fill;
+    if (s.stroke) node.stroke = s.stroke;
+    if (s.effect) node.effect = s.effect;
+    return { props: { style: styleName, type: typeName }, node };
+  };
+  var chip_default = {
+    name: "Chip",
+    section: "Data display",
+    description: "Compact pill for tags, filters & selections \u2014 3 styles \xD7 5 types, bolt + value + trailing glyph.",
+    usage: "Neutral for static tags, Colored for active filters, Gradient for decorative chips only.",
+    props: { style: STYLE_NAMES, type: TYPE_NAMES },
+    properties: ["Style", "Type", "Label", "LeftIcon", "RightIcon"],
+    nested: 2,
+    variants: STYLE_NAMES.flatMap((st) => TYPE_NAMES.map((tp) => chip(st, tp)))
+  };
+
+  // design/components/status-chip.ts
+  var v6 = (type, surf, line, ink) => ({
+    props: { type },
+    node: {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      children: [
+        {
+          kind: "instance",
+          component: "Chip",
+          props: { style: "Colored", type: "MD-1" },
+          overrides: { text: "Status" },
+          recolor: { fill: surf, stroke: [line[0], "stroke/thin", line[1], 1], text: ink },
+          iconColor: line[0]
+        }
+      ]
+    }
+  });
+  var status_chip_default = {
+    name: "StatusChip",
+    section: "Feedback",
+    description: "A read-only status indicator with a semantic color preset per status \u2014 a recolored Chip (MD-1).",
+    usage: "Show record state (active, error, pending\u2026) in tables, lists and headers. Not interactive.",
+    props: { type: ["Default", "Brand", "Success", "Warning", "Error", "Info", "Sem-Teal", "Sem-Lime", "Sem-Indigo", "Sem-Yellow", "Sem-Black"] },
+    properties: ["Type"],
+    nested: 1,
+    variants: [
+      v6("Default", ["system/surface-strong", "#F3F4F6"], ["system/border-strong", "#D1D5DB"], ["system/text-head", "#111827"]),
+      v6("Brand", ["brand/brand-surface-soft", "#DBEAFE"], ["brand/brand", "#3B82F6"], ["brand/brand-strong", "#1E40AF"]),
+      v6("Success", ["semantic/success-surface-soft", "#DCFCE7"], ["semantic/success", "#22C55E"], ["semantic/success-strong", "#15803D"]),
+      v6("Warning", ["semantic/warning-surface-soft", "#FEF3C7"], ["semantic/warning", "#F59E0B"], ["semantic/warning-strong", "#B45309"]),
+      v6("Error", ["semantic/error-surface-soft", "#FEE2E2"], ["semantic/error", "#EF4444"], ["semantic/error-strong", "#B91C1C"]),
+      v6("Info", ["semantic/info-surface-soft", "#E0F2FE"], ["semantic/info", "#0EA5E9"], ["semantic/info-strong", "#0369A1"]),
+      v6("Sem-Teal", ["semantic/sem-teal-surface-soft", "#CCFBF1"], ["semantic/sem-teal", "#14B8A6"], ["semantic/sem-teal-strong", "#0F766E"]),
+      v6("Sem-Lime", ["semantic/sem-lime-surface-soft", "#ECFCCB"], ["semantic/sem-lime", "#84CC16"], ["semantic/sem-lime-strong", "#4D7C0F"]),
+      v6("Sem-Indigo", ["semantic/sem-indigo-surface-soft", "#E0E7FF"], ["semantic/sem-indigo", "#6366F1"], ["semantic/sem-indigo-strong", "#3730A3"]),
+      v6("Sem-Yellow", ["semantic/sem-yellow-surface-soft", "#FEF9C3"], ["semantic/sem-yellow", "#FACC15"], ["semantic/sem-yellow-strong", "#A16207"]),
+      v6("Sem-Black", ["neutral/pure-black", "#000000"], ["neutral/pure-black", "#000000"], ["neutral/pure-white", "#FFFFFF"])
+    ]
+  };
+
+  // design/components/toast.ts
+  var head = "system/text-head";
+  var body = "system/text-body";
+  var TYPES = {
+    Success: { glyph: "check", color: ["semantic/success", "#22C55E"], soft: ["semantic/success-surface-soft", "#DCFCE7"], title: "Saved successfully", desc: "Your changes have been saved." },
+    Warning: { glyph: "alert-triangle", color: ["semantic/warning", "#F59E0B"], soft: ["semantic/warning-surface-soft", "#FEF3C7"], title: "Heads up", desc: "Please review before continuing." },
+    Error: { glyph: "x", color: ["semantic/error", "#EF4444"], soft: ["semantic/error-surface-soft", "#FEE2E2"], title: "Something went wrong", desc: "We couldn't complete the request." },
+    Info: { glyph: "info-circle", color: ["semantic/info", "#0EA5E9"], soft: ["semantic/info-surface-soft", "#E0F2FE"], title: "Did you know?", desc: "Here is some helpful information." },
+    Wait: { glyph: "loader-2", color: ["semantic/sem-indigo", "#6366F1"], soft: ["semantic/sem-indigo-surface-soft", "#E0E7FF"], title: "Working on it", desc: "This may take a few moments." }
+  };
+  var STYLE_NAMES2 = ["Filled", "Outlined", "Others"];
+  var TYPE_NAMES2 = ["Success", "Warning", "Error", "Info", "Wait"];
+  var inst3 = (glyph, ink, size) => __spreadValues({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink }, size ? { iconSize: size } : {});
+  var badge = (fill, stroke, iconInk, glyph) => {
+    const n = { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/xs", "space/xs"], radius: ["radius/full", 9999], fill, children: [inst3(glyph, iconInk)] };
+    if (stroke) n.stroke = stroke;
+    return n;
+  };
+  var actionBtn = (ink, stroke) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    pad: ["space/3xs", "space/sm"],
+    radius: ["radius/md", 6],
+    stroke,
+    children: [{ kind: "text", value: "Action", style: "body/sm-bold", color: ink }]
+  });
+  var countPill = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    pad: ["space/3xs", "space/xs"],
+    radius: ["radius/full", 9999],
+    fill: ["brand/brand", "#3B82F6"],
+    children: [{ kind: "text", value: "99", style: "label/sm-bold", color: "neutral/pure-white" }]
+  });
+  var dismiss = () => inst3("x", "system/text-mute", 16);
+  var toast = (styleName, typeName) => {
+    const t = TYPES[typeName];
+    const isOthers = styleName === "Others";
+    let cardFill;
+    let cardStroke;
+    let effect = null;
+    let bdg;
+    if (styleName === "Filled") {
+      cardFill = t.soft;
+      cardStroke = [t.color[0], "stroke/thin", t.color[1], 1];
+      bdg = badge(t.color, null, "neutral/pure-white", t.glyph);
+    } else if (styleName === "Outlined") {
+      cardFill = ["neutral/pure-white", "#FFFFFF"];
+      cardStroke = [t.color[0], "stroke/thin", t.color[1], 1];
+      effect = "shadow/smooth";
+      bdg = badge(t.color, null, "neutral/pure-white", t.glyph);
+    } else {
+      cardFill = ["system/surface-strong", "#F3F4F6"];
+      cardStroke = null;
+      bdg = badge(["brand/brand-surface-soft", "#DBEAFE"], ["neutral/pure-white", "stroke/regular", "#FFFFFF", 2], "brand/brand", t.glyph);
+      bdg.effect = "shadow/base";
+    }
+    const title = isOthers ? "Content Title" : t.title;
+    const subtitle = isOthers ? "Supporting line of text." : t.desc;
+    const trailing = isOthers ? countPill() : actionBtn(t.color[0], [t.color[0], "stroke/thin", t.color[1], 1]);
+    const node = {
+      kind: "frame",
+      dir: "row",
+      width: 380,
+      align: ["MIN", "CENTER"],
+      pad: ["space/sm", "space/lg"],
+      gap: ["space/sm", 12],
+      radius: ["radius/lg", 8],
+      fill: cardFill,
+      children: [
+        bdg,
+        {
+          kind: "frame",
+          dir: "col",
+          width: "fill",
+          align: ["MIN", "MIN"],
+          gap: ["space/3xs", 2],
+          children: [
+            { kind: "text", value: title, style: "body/md-bold", color: head },
+            { kind: "text", value: subtitle, style: "body/sm", color: body, width: "fill" }
+          ]
+        },
+        trailing,
+        dismiss()
+      ]
+    };
+    if (cardStroke) node.stroke = cardStroke;
+    if (effect) node.effect = effect;
+    return { props: { style: styleName, type: typeName }, node };
+  };
+  var toast_default = {
+    name: "Toast",
+    section: "Feedback",
+    description: "Transient notification \u2014 status badge, title/subtitle, action & dismiss; 3 styles \xD7 5 types.",
+    usage: "Use a toast manager; auto-dismiss success/info after 4s, keep errors persistent.",
+    props: { style: STYLE_NAMES2, type: TYPE_NAMES2 },
+    properties: ["Style", "Type", "Title", "Subtitle", "Icon", "Action", "HasAction", "Dismiss", "Count"],
+    nested: 2,
+    variants: STYLE_NAMES2.flatMap((st) => TYPE_NAMES2.map((tp) => toast(st, tp)))
+  };
+
+  // design/components/_form-input.ts
+  var SHELL = {
+    Inactive: { fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1] },
+    Active: { fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-medium", "stroke/thin", "#CBD5E1", 1] },
+    Focus: { fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1], effect: "ring/focus" },
+    Error: { fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["semantic/error", "stroke/thin", "#EF4444", 1], effect: "ring/error" },
+    Disabled: { fill: ["neutral/muted", "#F9FAFB"], stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1] }
+  };
+  var isEmpty = (s) => s === "Inactive" || s === "Disabled";
+  var placeholderInk = "system/text-mute";
+  var valueInk = (s) => s === "Disabled" ? "system/text-mute" : "system/text-head";
+  var clearIcon = () => ({ kind: "instance", component: "Icon", props: { glyph: "circle-x" }, iconColor: "system/text-mute", iconSize: 18 });
+  var valueChip = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    gap: ["space/3xs", 4],
+    pad: ["space/3xs", "space/xs"],
+    radius: ["radius/md", 4],
+    fill: ["brand/brand-surface-soft", "#DBEAFE"],
+    children: [
+      { kind: "text", value: "Value", style: "body/sm", color: "brand/brand-strong" },
+      { kind: "instance", component: "Icon", props: { glyph: "x" }, iconColor: "brand/brand", iconSize: 12 }
+    ]
+  });
+  var shell = (state, opts) => {
+    var _a;
+    const t = SHELL[state];
+    const node = {
+      kind: "frame",
+      dir: opts.dir || "row",
+      width: (_a = opts.width) != null ? _a : 280,
+      align: opts.align || (opts.dir === "col" ? ["MIN", "MIN"] : ["MIN", "CENTER"]),
+      pad: [opts.padY || "space/sm", "space/lg"],
+      gap: ["space/sm", 8],
+      radius: ["radius/md", 6],
+      fill: t.fill,
+      stroke: t.stroke,
+      children: opts.children
+    };
+    if (typeof opts.minHeight === "number") node.minHeight = opts.minHeight;
+    if (t.effect) node.effect = t.effect;
+    return node;
+  };
+
+  // design/components/form-input-master.ts
+  var inst4 = (glyph, ink, size) => __spreadValues({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink }, size ? { iconSize: size } : {});
+  var chip2 = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    gap: ["space/3xs", 4],
+    pad: ["space/3xs", "space/xs"],
+    radius: ["radius/md", 4],
+    fill: ["brand/brand-surface-soft", "#DBEAFE"],
+    children: [{ kind: "text", value: "Value", style: "body/sm", color: "brand/brand-strong" }, inst4("x", "brand/brand", 12)]
+  });
+  var header = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "fill",
+        align: ["MIN", "CENTER"],
+        gap: ["space/3xs", 2],
+        children: [
+          { kind: "text", value: "Label", style: "body/md-bold", color: "system/text-head" },
+          { kind: "text", value: "*", style: "body/md-bold", color: "semantic/error" }
+        ]
+      },
+      {
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MAX", "CENTER"],
+        gap: ["space/3xs", 4],
+        children: [
+          { kind: "text", value: "Action", style: "body/sm", color: "brand/brand" },
+          inst4("info-circle", "system/text-mute")
+        ]
+      }
+    ]
+  });
+  var fieldRow = (multi3) => shell("Inactive", {
+    dir: "row",
+    width: "fill",
+    children: [
+      inst4("search", "system/text-body"),
+      multi3 ? { kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/3xs", 4], children: [chip2(), chip2()] } : { kind: "text", value: "Placeholder", style: "body/md", color: "system/text-mute", width: "fill" },
+      { kind: "text", value: "Unit", style: "body/md", color: "system/text-mute" },
+      inst4("circle-x", "system/text-mute"),
+      inst4("chevron-down", "system/text-body")
+    ]
+  });
+  var bottom = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "fill",
+        align: ["MIN", "CENTER"],
+        gap: ["space/3xs", 4],
+        children: [
+          inst4("alert-triangle", "semantic/error"),
+          { kind: "text", value: "Helper text", style: "body/sm", color: "semantic/error" }
+        ]
+      },
+      { kind: "text", value: "0/60", style: "body/sm", color: "system/text-mute" }
+    ]
+  });
+  var variant = (type, multi3) => ({
+    props: { type },
+    node: { kind: "frame", dir: "col", width: 360, align: ["MIN", "MIN"], gap: ["space/xxs", 4], children: [header(), fieldRow(multi3), bottom()] }
+  });
+  var form_input_master_default = {
+    name: "FormInputMaster",
+    section: "Forms",
+    description: "The locked master blueprint for all form inputs \u2014 every affordance in one field.",
+    usage: "Reference only \u2014 product UI composes Input / Textarea / RichTextEditor, not the master.",
+    props: { type: ["Single Input", "Multi Input"] },
+    properties: ["Type", "Label", "Required", "Action", "HasAction", "IconLeft", "HasIconLeft", "Placeholder", "Value", "Unit", "HasUnit", "HasClear", "HasDropdown", "Helper", "HasHelper", "CharCount", "MaxLength", "Size", "State", "Error", "Disabled"],
+    nested: 5,
+    variants: [variant("Single Input", false), variant("Multi Input", true)]
+  };
+
+  // design/components/form-input-field.ts
+  var STATES = ["Inactive", "Active", "Focus", "Error", "Disabled"];
+  var TYPES2 = ["Single Input", "Multi Input"];
+  var single = (state) => {
+    const kids = [];
+    if (isEmpty(state)) {
+      kids.push({ kind: "text", value: "Placeholder", style: "body/md", color: placeholderInk, width: "fill" });
+    } else {
+      kids.push({ kind: "text", value: "Placeholder", style: "body/md", color: valueInk(state), width: "fill" });
+      kids.push(clearIcon());
+    }
+    return shell(state, { dir: "row", width: 280, children: kids });
+  };
+  var multi2 = (state) => {
+    const kids = isEmpty(state) ? [{ kind: "text", value: "Placeholder(s)", style: "body/md", color: placeholderInk, width: "fill" }] : [
+      { kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/3xs", 4], children: [valueChip(), valueChip()] },
+      clearIcon()
+    ];
+    return shell(state, { dir: "row", width: 280, children: kids });
+  };
+  var variant2 = (type, state) => ({
+    props: { type, state },
+    node: type === "Multi Input" ? multi2(state) : single(state)
+  });
+  var form_input_field_default = {
+    name: "FormInputField",
+    section: "Forms",
+    description: "Reusable field shell (pattern) \u2014 bg/border/radius/padding for Single & Multi layouts.",
+    usage: "Internal pattern \u2014 don't place directly in product UI; use Input/Textarea/RichTextEditor.",
+    props: { type: TYPES2, state: STATES },
+    properties: ["Type", "State"],
+    variants: TYPES2.flatMap((t) => STATES.map((st) => variant2(t, st)))
+  };
+
+  // design/components/input.ts
+  var body2 = "system/text-body";
+  var head2 = "system/text-head";
+  var TYPES3 = {
+    "Basic": { ph: "e.g. Give an example", val: "Example items", right: "clear", multi: true },
+    "Search": { ph: "Search items", val: "Example items", right: "clear", multi: true },
+    "Search with Icon": { ph: "Search items", val: "Example items", left: "search", right: "clear", multi: true },
+    "Dropdown": { ph: "Select an option", val: "Example option", right: "chevron", multi: true },
+    "Date Picker": { ph: "Select a date", val: "Example date", right: "calendar", multi: true },
+    "Password Shown": { ph: "Enter a password", val: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022", right: "eye", multi: false },
+    "Password Hide": { ph: "Enter a password", val: "Example password", right: "eye-off", multi: false },
+    "Number": { ph: "e.g. Give an example", val: "Example number", right: "numstep", multi: false },
+    "Special": { ph: "Select an option", val: "Example option", right: "valuedrop", multi: false }
+  };
+  var TYPE_NAMES3 = ["Basic", "Search", "Search with Icon", "Dropdown", "Date Picker", "Password Shown", "Password Hide", "Number", "Special"];
+  var STATE_NAMES = ["Inactive", "Active (Single Input)", "Active (Multi Input)"];
+  var ico = (glyph, ink, size = 18) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var chip3 = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    gap: ["space/3xs", 4],
+    pad: ["space/3xs", "space/xs"],
+    radius: ["radius/md", 4],
+    fill: ["brand/brand-surface-soft", "#DBEAFE"],
+    children: [{ kind: "text", value: "Value", style: "body/sm", color: "brand/brand-strong" }, ico("x", "brand/brand", 12)]
+  });
+  var rightNode = (cfg, state) => {
+    switch (cfg.right) {
+      case "clear":
+        return state === "Inactive" ? null : ico("circle-x", "system/text-mute");
+      case "chevron":
+        return ico("chevron-down", body2);
+      case "calendar":
+        return ico("calendar", body2);
+      case "eye":
+        return ico("eye", body2);
+      case "eye-off":
+        return ico("eye-off", body2);
+      case "numstep":
+        return { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], gap: ["space/sm", 8], children: [ico("minus", body2), ico("plus", body2)] };
+      case "valuedrop":
+        return { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], gap: ["space/xs", 6], children: [{ kind: "text", value: "Value", style: "body/md", color: "system/text-mute" }, ico("chevron-down", body2)] };
+    }
+  };
+  var variant3 = (type, state) => {
+    const cfg = TYPES3[type];
+    const shellState = state === "Inactive" ? "Inactive" : "Active";
+    const kids = [];
+    if (cfg.left) kids.push(ico(cfg.left, body2));
+    if (state === "Active (Multi Input)") kids.push({ kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/3xs", 4], children: [chip3(), chip3()] });
+    else if (state === "Inactive") kids.push({ kind: "text", value: cfg.ph, style: "body/md", color: placeholderInk, width: "fill" });
+    else kids.push({ kind: "text", value: cfg.val, style: "body/md", color: head2, width: "fill" });
+    const r = rightNode(cfg, state);
+    if (r) kids.push(r);
+    return { props: { type, state }, node: shell(shellState, { dir: "row", width: 280, children: kids }) };
+  };
+  var input_default = {
+    name: "FormInputUsed",
+    section: "Forms",
+    description: "General single-line input \u2014 9 types across Inactive / Active (Single) / Active (Multi).",
+    usage: "Always pair with a visible label; Multi-value variants render removable value chips.",
+    props: { state: STATE_NAMES, type: TYPE_NAMES3 },
+    properties: ["Type", "State"],
+    variants: [
+      ...TYPE_NAMES3.map((t) => variant3(t, "Inactive")),
+      ...TYPE_NAMES3.map((t) => variant3(t, "Active (Single Input)")),
+      ...TYPE_NAMES3.filter((t) => TYPES3[t].multi).map((t) => variant3(t, "Active (Multi Input)"))
+    ]
+  };
+
+  // design/components/textarea.ts
+  var STATES2 = ["Inactive", "Active", "Focus", "Error", "Disabled"];
+  var variant4 = (state) => {
+    const top = isEmpty(state) ? { kind: "text", value: "e.g. Give an example", style: "body/md", color: placeholderInk, width: "fill" } : {
+      kind: "frame",
+      dir: "row",
+      width: "fill",
+      align: ["MIN", "CENTER"],
+      gap: ["space/sm", 8],
+      children: [
+        { kind: "text", value: "Example items", style: "body/md", color: valueInk(state), width: "fill" },
+        clearIcon()
+      ]
+    };
+    const box = shell(state, { dir: "col", width: "fill", padY: "space/sm", align: ["MIN", "MIN"], minHeight: 96, children: [top] });
+    const counter = { kind: "frame", dir: "row", width: "fill", align: ["MAX", "CENTER"], children: [{ kind: "text", value: "0/60", style: "body/sm", color: "system/text-mute" }] };
+    return { props: { state }, node: { kind: "frame", dir: "col", width: 320, align: ["MIN", "MIN"], gap: ["space/xs", 6], children: [box, counter] } };
+  };
+  var textarea_default = {
+    name: "TextArea",
+    section: "Forms",
+    description: "Multi-line text input on the shared field shell, with a char counter \u2014 5 state variants.",
+    usage: "Use for free-form multi-line text; show a char count when there is a length limit.",
+    props: { state: STATES2 },
+    properties: ["State"],
+    variants: STATES2.map(variant4)
+  };
+
+  // design/components/rich-text-editor.ts
+  var STATES3 = ["Inactive", "Active", "Focus", "Error", "Disabled"];
+  var GROUPS = [
+    [{ g: "arrow-back-up" }, { g: "arrow-forward-up" }],
+    [{ g: "bold", on: true }, { g: "italic" }, { g: "underline" }],
+    [{ g: "align-left", on: true }, { g: "align-center" }, { g: "align-right" }, { g: "align-justified" }],
+    [{ g: "indent-increase" }, { g: "indent-decrease" }],
+    [{ g: "list" }, { g: "list-numbers" }],
+    [{ g: "link" }, { g: "unlink" }]
+  ];
+  var header2 = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "fill",
+        align: ["MIN", "CENTER"],
+        gap: ["space/3xs", 2],
+        children: [
+          { kind: "text", value: "Label", style: "body/md-bold", color: "system/text-head" },
+          { kind: "text", value: "*", style: "body/md-bold", color: "semantic/error" }
+        ]
+      },
+      {
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MAX", "CENTER"],
+        gap: ["space/3xs", 4],
+        children: [
+          { kind: "text", value: "Action", style: "body/sm", color: "brand/brand" },
+          { kind: "instance", component: "Icon", props: { glyph: "info-circle" }, iconColor: "system/text-mute", iconSize: 16 }
+        ]
+      }
+    ]
+  });
+  var iconBtn = (glyph, on, disabled) => __spreadProps(__spreadValues({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    pad: ["space/3xs", "space/3xs"],
+    radius: ["radius/md", 6]
+  }, on && !disabled ? { fill: ["system/surface-strong", "#EEF0F3"] } : {}), {
+    children: [{ kind: "instance", component: "Icon", props: { glyph }, iconColor: disabled ? "system/text-mute" : on ? "system/text-head" : "system/text-body", iconSize: 16 }]
+  });
+  var toolbar = (state) => {
+    const disabled = state === "Disabled";
+    return {
+      kind: "frame",
+      dir: "row",
+      width: "fill",
+      align: ["MIN", "CENTER"],
+      pad: ["space/3xs", "space/3xs"],
+      gap: ["space/sm", 10],
+      children: GROUPS.map((grp) => ({
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MIN", "CENTER"],
+        gap: ["space/3xs", 2],
+        children: grp.map((it) => iconBtn(it.g, !!it.on, disabled))
+      }))
+    };
+  };
+  var variant5 = (state) => {
+    const content = isEmpty(state) ? { kind: "text", value: "e.g. Give an example", style: "body/md", color: placeholderInk, width: "fill" } : { kind: "text", value: "Example items", style: "body/md", color: valueInk(state), width: "fill" };
+    const box = shell(state, {
+      dir: "col",
+      width: "fill",
+      padY: "space/sm",
+      align: ["MIN", "MIN"],
+      children: [
+        toolbar(state),
+        { kind: "divider" },
+        // editor area: a min-height FLOOR (grows with content), not a spacer pad.
+        { kind: "frame", dir: "col", width: "fill", align: ["MIN", "MIN"], gap: ["space/xs", 6], minHeight: 88, children: [content] }
+      ]
+    });
+    const counter = { kind: "frame", dir: "row", width: "fill", align: ["MAX", "CENTER"], children: [{ kind: "text", value: "0/10000", style: "body/sm", color: "system/text-mute" }] };
+    return { props: { state }, node: { kind: "frame", dir: "col", width: 520, align: ["MIN", "MIN"], gap: ["space/xs", 6], children: [header2(), box, counter] } };
+  };
+  var rich_text_editor_default = {
+    name: "RichTextEditor",
+    section: "Forms",
+    description: "WYSIWYG editor (header + real icon toolbar + multi-line area + counter) on the shared field shell.",
+    usage: "Use for formatted long-form content (emails, cover letters); expose only needed toolbar actions.",
+    props: { state: STATES3 },
+    properties: ["State", "Label", "Action", "Content"],
+    variants: STATES3.map(variant5)
+  };
+
+  // design/components/_form-control.ts
+  var BRAND = ["brand/brand", "#3B82F6"];
+  var MUTE = ["system/text-mute", "#6B7280"];
+  var MUTED = ["neutral/muted", "#F9FAFB"];
+  var WHITE = ["neutral/pure-white", "#FFFFFF"];
+  var SURFACE_STRONG = ["system/surface-strong", "#E5E7EB"];
+  var accentOf = (on, disabled) => disabled ? MUTED : on ? BRAND : MUTE;
+  var checkbox = (type, state) => {
+    const disabled = state === "Disabled";
+    const on = type === "CheckboxSelected" || type === "CheckboxIndeterminate";
+    const accent = accentOf(on, disabled);
+    const tickColor = disabled ? "system/text-mute" : "neutral/pure-white";
+    let child;
+    if (type === "CheckboxSelected") child = { kind: "instance", component: "Icon", props: { glyph: "check" }, iconColor: tickColor, iconSize: 12 };
+    else if (type === "CheckboxIndeterminate") child = { kind: "instance", component: "Icon", props: { glyph: "minus" }, iconColor: tickColor, iconSize: 12 };
+    else child = { kind: "spacer", size: 12 };
+    return {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/3xs", "space/3xs"],
+      radius: ["radius/md", 6],
+      fill: on ? accent : WHITE,
+      stroke: [accent[0], "stroke/thin", accent[1], 1],
+      children: [child]
+    };
+  };
+  var radio = (type, state) => {
+    const disabled = state === "Disabled";
+    const on = type === "RadioSelected";
+    const accent = accentOf(on, disabled);
+    const child = on ? { kind: "box", w: 8, h: 8, radius: ["radius/full", 9999], fill: disabled ? MUTED : BRAND } : { kind: "spacer", size: 8 };
+    return {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/3xs", "space/3xs"],
+      radius: ["radius/full", 9999],
+      fill: WHITE,
+      stroke: [accent[0], "stroke/thin", accent[1], 1],
+      children: [child]
+    };
+  };
+  var toggle = (type, state) => {
+    const disabled = state === "Disabled";
+    const on = type === "SwitchSelected";
+    const track2 = disabled ? MUTED : on ? BRAND : SURFACE_STRONG;
+    return {
+      kind: "frame",
+      dir: "row",
+      width: 36,
+      align: [on ? "MAX" : "MIN", "CENTER"],
+      pad: ["space/3xs", "space/3xs"],
+      radius: ["radius/full", 9999],
+      fill: track2,
+      children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: WHITE }]
+    };
+  };
+  var general = (state) => {
+    const disabled = state === "Disabled";
+    return {
+      kind: "frame",
+      dir: "row",
+      width: 18,
+      align: ["CENTER", "CENTER"],
+      children: [{ kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: disabled ? "neutral/muted" : "system/text-mute", iconSize: 18 }]
+    };
+  };
+  var control = (type, state) => {
+    if (type === "GeneralPurpose") return general(state);
+    if (type.indexOf("Checkbox") === 0) return checkbox(type, state);
+    if (type.indexOf("Radio") === 0) return radio(type, state);
+    return toggle(type, state);
+  };
+  var labelText = (text, state) => ({
+    kind: "text",
+    value: text,
+    style: "body/md",
+    color: state === "Disabled" ? "system/text-mute" : "system/text-head"
+  });
+  var row = (type, state, text = "Option") => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/sm", 8],
+    children: [control(type, state), labelText(text, state)]
+  });
+
+  // design/components/form-control-master.ts
+  var TYPES4 = [
+    "RadioUnselected",
+    "RadioSelected",
+    "CheckboxUnselected",
+    "CheckboxSelected",
+    "CheckboxIndeterminate",
+    "SwitchUnselected",
+    "SwitchSelected",
+    "GeneralPurpose"
+  ];
+  var STATES4 = ["Enabled", "Disabled"];
+  var form_control_master_default = {
+    name: "FormControlMaster",
+    section: "Forms",
+    description: "Atomic selection control (Checkbox, Radio, Switch, + add-slot) with Enabled/Disabled states. The building block nested by FormControl, menus and tabs.",
+    usage: "Rarely placed directly \u2014 use FormControl for forms. Nest this where a single bare control is needed (menu rows, tab items, settings toggles).",
+    props: { type: TYPES4, state: STATES4 },
+    variants: TYPES4.flatMap(
+      (type) => STATES4.map((state) => ({ props: { type, state }, node: row(type, state, "Option") }))
+    )
+  };
+
+  // design/components/form-control.ts
+  var opt = (type) => ({
+    kind: "instance",
+    component: "FormControlMaster",
+    props: { type, state: "Enabled" }
+  });
+  var header3 = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    gap: ["space/xs", 6],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "fill",
+        align: ["MIN", "CENTER"],
+        gap: ["space/3xs", 2],
+        children: [
+          { kind: "text", value: "Label", style: "body/md-bold", color: "system/text-head" },
+          { kind: "text", value: "*", style: "body/md-bold", color: "semantic/error" }
+        ]
+      },
+      { kind: "instance", component: "Icon", props: { glyph: "info-circle" }, iconColor: "system/text-mute" }
+    ]
+  });
+  var group = (width, optionsDir, type, count) => ({
+    kind: "frame",
+    dir: "col",
+    width,
+    align: ["MIN", "MIN"],
+    gap: ["space/sm", 8],
+    children: [
+      header3(),
+      {
+        kind: "frame",
+        dir: optionsDir,
+        width: "fill",
+        align: ["MIN", "MIN"],
+        gap: ["space/sm", 8],
+        children: Array.from({ length: count }, () => opt(type))
+      }
+    ]
+  });
+  var form_control_default = {
+    name: "FormControlUsed",
+    section: "Forms",
+    description: "A labelled group of selection options (radio, checkbox or switch), laid out vertically or horizontally. Nests FormControlMaster.",
+    usage: "Single- or multi-choice form fields with a label, e.g. preferences, filters and settings groups.",
+    props: { type: ["RadioVertical", "CheckboxVertical", "RadioHorizontal", "CheckboxHorizontal", "SwitchDefault"] },
+    variants: [
+      { props: { type: "RadioVertical" }, node: group(240, "col", "RadioUnselected", 3) },
+      { props: { type: "CheckboxVertical" }, node: group(240, "col", "CheckboxUnselected", 3) },
+      { props: { type: "RadioHorizontal" }, node: group(420, "row", "RadioUnselected", 3) },
+      { props: { type: "CheckboxHorizontal" }, node: group(420, "row", "CheckboxUnselected", 3) },
+      { props: { type: "SwitchDefault" }, node: group(240, "col", "SwitchUnselected", 1) }
+    ]
+  };
+
+  // design/components/range-slider.ts
+  var R = ["radius/full", 999];
+  var rail = () => ({ kind: "box", w: 20, h: 6, radius: R, fill: ["neutral/muted", "#E5E7EB"] });
+  var fillSeg = (tok, hex) => ({ kind: "box", w: 140, h: 6, radius: R, fill: [tok, hex] });
+  var thumb = (tok, hex) => ({ kind: "box", w: 16, h: 16, radius: R, fill: [tok, hex] });
+  var labels = (ink) => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["SPACE_BETWEEN", "CENTER"],
+    pad: ["space/none", "space/sm"],
+    children: [
+      { kind: "text", value: "10", style: "body/sm-bold", color: ink },
+      { kind: "text", value: "90", style: "body/sm-bold", color: ink }
+    ]
+  });
+  var track = (segTok, segHex, thumbTok, thumbHex) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    children: [rail(), thumb(thumbTok, thumbHex), fillSeg(segTok, segHex), thumb(thumbTok, thumbHex), rail()]
+  });
+  var slider = (ink, segTok, segHex, thumbTok, thumbHex) => ({
+    kind: "frame",
+    dir: "col",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/3xs", 2],
+    pad: ["space/3xs", "space/xs"],
+    children: [labels(ink), track(segTok, segHex, thumbTok, thumbHex)]
+  });
+  var range_slider_default = {
+    name: "RangeSlider",
+    section: "Form",
+    description: "A dual-thumb slider for selecting a numeric range between a min and a max value.",
+    usage: "Let the user pick a lower and upper bound (price, age, dates) on a continuous scale.",
+    props: { state: ["Enabled", "Disabled"] },
+    properties: ["State", "Min", "Max", "Range"],
+    nested: 0,
+    variants: [
+      {
+        props: { state: "Enabled" },
+        node: slider("system/text-head", "brand/brand", "#3B82F6", "brand/brand", "#3B82F6")
+      },
+      {
+        props: { state: "Disabled" },
+        node: slider("system/text-mute", "system/border-strong", "#D1D5DB", "system/border-strong", "#D1D5DB")
+      }
+    ]
+  };
+
   // design/components/breadcrumb.ts
+  var inst5 = (glyph, ink) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: 16 });
   var seg = (glyph, text, ink) => ({
     kind: "frame",
     dir: "row",
@@ -2189,498 +3233,302 @@
     pad: ["space/3xs", "space/xs"],
     radius: ["radius/md", 6],
     children: [
-      { kind: "instance", component: "Icon", props: { glyph }, iconColor: ink },
+      inst5(glyph, ink),
       { kind: "text", value: text, style: "body/md-bold", color: ink }
     ]
   });
-  var sep = () => ({ kind: "instance", component: "Icon", props: { glyph: "chevron-right" }, iconColor: "system/text-mute" });
-  var row = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children });
+  var sep = () => inst5("chevron-right", "system/text-mute");
+  var row2 = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children });
   var breadcrumb_default = {
-    name: "Breadcrumb",
+    name: "Breadcrumbs",
     section: "Navigation",
     description: "A horizontal trail of links from the root to the current page.",
     usage: "Show the user's location within a deep navigation hierarchy.",
-    props: { type: ["Basic", "Brand"] },
-    properties: ["Type", "Items"],
+    props: { state: ["Basic", "Brand"] },
+    properties: ["State"],
     variants: [
       {
-        props: { type: "Basic" },
-        node: row([
+        props: { state: "Basic" },
+        node: row2([
           seg("layout-grid", "Home", "system/text-body"),
           sep(),
           seg("folder", "Main Folder", "system/text-body"),
           sep(),
           seg("folder", "Sub Folder", "system/text-body"),
           sep(),
-          seg("folder", "Current", "system/text-head")
+          seg("folder", "Sub Folder", "system/text-body"),
+          sep(),
+          seg("folder", "Sub Folder", "system/text-body")
         ])
       },
       {
-        props: { type: "Brand" },
-        node: row([
+        props: { state: "Brand" },
+        node: row2([
           seg("layout-grid", "Home", "brand/brand"),
           sep(),
           seg("folder", "Main Folder", "brand/brand"),
           sep(),
           seg("folder", "Sub Folder", "brand/brand"),
           sep(),
-          seg("folder", "Current", "brand/brand-strong")
+          seg("folder", "Sub Folder", "brand/brand"),
+          sep(),
+          seg("folder", "Sub Folder", "brand/brand-strong")
         ])
       }
     ]
   };
 
-  // design/components/input.ts
-  var input_default = {
-    name: "Input",
-    section: "Forms",
-    props: { type: ["Default", "Error"] },
-    variants: [
-      {
-        props: { type: "Default" },
-        node: {
-          kind: "frame",
-          dir: "col",
-          width: "hug",
-          align: ["MIN", "MIN"],
-          gap: ["space/xs", 6],
-          children: [
-            { kind: "text", value: "Label", style: "body/sm", color: "system/text-mute" },
-            {
-              kind: "frame",
-              dir: "row",
-              width: 240,
-              align: ["MIN", "CENTER"],
-              pad: ["space/sm", "space/md"],
-              radius: ["radius/md", 6],
-              fill: ["neutral/pure-white", "#FFFFFF"],
-              stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1],
-              children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "system/text-mute" }]
-            }
-          ]
-        }
-      },
-      {
-        props: { type: "Error" },
-        node: {
-          kind: "frame",
-          dir: "col",
-          width: "hug",
-          align: ["MIN", "MIN"],
-          gap: ["space/xs", 6],
-          children: [
-            { kind: "text", value: "Label", style: "body/sm", color: "system/text-mute" },
-            {
-              kind: "frame",
-              dir: "row",
-              width: 240,
-              align: ["MIN", "CENTER"],
-              pad: ["space/sm", "space/md"],
-              radius: ["radius/md", 6],
-              fill: ["neutral/pure-white", "#FFFFFF"],
-              stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
-              children: [{ kind: "text", value: "Placeholder", style: "body/md", color: "system/text-body" }]
-            },
-            { kind: "text", value: "This field is required", style: "body/sm", color: "semantic/error-strong" }
-          ]
-        }
-      }
+  // design/components/context-menu-item-master.ts
+  var W = 148;
+  var row3 = (textStyle, ink) => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    gap: ["space/xs", 6],
+    pad: ["space/xs", "space/sm"],
+    children: [
+      { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: ink, iconSize: 18 },
+      { kind: "text", value: "Option", style: textStyle, color: ink }
     ]
-  };
-
-  // design/components/checkbox.ts
-  var checkbox_default = {
-    name: "Checkbox",
-    section: "Forms",
-    props: { type: ["Off", "On"] },
-    variants: [
-      {
-        props: { type: "Off" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["MIN", "CENTER"],
-          gap: ["space/sm", 8],
-          children: [
-            { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-strong", "stroke/thin", "#D1D5DB", 1] },
-            { kind: "text", value: "Checkbox", style: "body/md", color: "system/text-body" }
-          ]
-        }
-      },
-      {
-        props: { type: "On" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["MIN", "CENTER"],
-          gap: ["space/sm", 8],
-          children: [
-            { kind: "box", w: 18, h: 18, radius: ["radius/md", 6], fill: ["brand/brand", "#3B82F6"], stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1] },
-            { kind: "text", value: "Checkbox", style: "body/md", color: "system/text-head" }
-          ]
-        }
-      }
-    ]
-  };
-
-  // design/components/switch.ts
-  var switch_default = {
-    name: "Switch",
-    section: "Forms",
-    props: { type: ["Off", "On"] },
-    variants: [
-      {
-        props: { type: "Off" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["MIN", "CENTER"],
-          gap: ["space/sm", 8],
-          children: [
-            {
-              kind: "frame",
-              dir: "row",
-              width: 36,
-              align: ["MIN", "CENTER"],
-              pad: ["space/3xs", "space/3xs"],
-              radius: ["radius/full", 9999],
-              fill: ["system/surface-strong", "#E5E7EB"],
-              children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["neutral/pure-white", "#FFFFFF"] }]
-            },
-            { kind: "text", value: "Off", style: "body/md", color: "system/text-body" }
-          ]
-        }
-      },
-      {
-        props: { type: "On" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["MIN", "CENTER"],
-          gap: ["space/sm", 8],
-          children: [
-            {
-              kind: "frame",
-              dir: "row",
-              width: 36,
-              align: ["MAX", "CENTER"],
-              pad: ["space/3xs", "space/3xs"],
-              radius: ["radius/full", 9999],
-              fill: ["brand/brand", "#3B82F6"],
-              children: [{ kind: "box", w: 16, h: 16, radius: ["radius/full", 9999], fill: ["neutral/pure-white", "#FFFFFF"] }]
-            },
-            { kind: "text", value: "On", style: "body/md", color: "system/text-head" }
-          ]
-        }
-      }
-    ]
-  };
-
-  // design/components/chip.ts
-  var chip_default = {
-    name: "Chip",
-    section: "Data display",
-    props: { type: ["Brand", "Success", "Warning"] },
-    variants: [
-      {
-        props: { type: "Brand" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/3xs", "space/sm"],
-          radius: ["radius/full", 9999],
-          fill: ["brand/brand-surface-soft", "#DBEAFE"],
-          stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
-          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "brand/brand-strong" }]
-        }
-      },
-      {
-        props: { type: "Success" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/3xs", "space/sm"],
-          radius: ["radius/full", 9999],
-          fill: ["semantic/success-surface-soft", "#DCFCE7"],
-          stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
-          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "semantic/success-strong" }]
-        }
-      },
-      {
-        props: { type: "Warning" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          align: ["CENTER", "CENTER"],
-          pad: ["space/3xs", "space/sm"],
-          radius: ["radius/full", 9999],
-          fill: ["semantic/warning-surface-soft", "#FEF3C7"],
-          stroke: ["semantic/warning", "stroke/thin", "#F59E0B", 1],
-          children: [{ kind: "text", value: "Chip", style: "label/sm-bold", color: "semantic/warning-strong" }]
-        }
-      }
-    ]
-  };
-
-  // design/components/status-chip.ts
-  var v6 = (type, bg, border, ink) => ({
-    props: { type },
-    node: {
-      kind: "frame",
-      dir: "row",
-      width: "hug",
-      align: ["CENTER", "CENTER"],
-      pad: ["space/xxs", "space/lg"],
-      radius: ["radius/full", 9999],
-      fill: bg,
-      stroke: [border[0], "stroke/thin", border[1], 1],
-      children: [{ kind: "text", value: "Status", style: "body/md-bold", color: ink }]
-    }
   });
-  var status_chip_default = {
-    name: "StatusChip",
-    section: "Feedback",
-    description: "A read-only status indicator with a semantic color preset per status.",
-    usage: "Show record state (active, error, pending\u2026) in tables, lists and headers. Not interactive.",
-    props: { type: ["Default", "Brand", "Success", "Warning", "Error", "Info", "Sem-Teal", "Sem-Lime", "Sem-Indigo", "Sem-Yellow", "Black"] },
-    properties: ["Type", "Label"],
+  var item = (textStyle, cfg) => {
+    const children = [row3(textStyle, cfg.ink)];
+    if (cfg.underline) children.push({ kind: "box", w: W, h: 2, fill: cfg.underline });
+    const node = { kind: "frame", dir: "col", width: W, radius: ["radius/md", 6], children };
+    if (cfg.bg) node.fill = cfg.bg;
+    if (cfg.border) node.stroke = ["system/border-medium", "stroke/thin", "#D1D5DB", 1];
+    return node;
+  };
+  var BODY = "system/text-body";
+  var MUTE2 = "system/text-mute";
+  var WHITE2 = ["neutral/pure-white", "#FFFFFF"];
+  var HOVER = ["system/surface-strong", "#F3F4F6"];
+  var STATES5 = {
+    "Basic Default": { ink: BODY },
+    "Basic Filled": { ink: BODY, bg: WHITE2, border: true },
+    "Basic Hover": { ink: BODY, bg: HOVER },
+    "Basic Disabled": { ink: MUTE2 },
+    "Underline Default": { ink: BODY, underline: ["system/border-strong", "#D1D5DB"] },
+    "Underline Filled": { ink: "brand/brand", bg: WHITE2, underline: ["brand/brand", "#3B82F6"] },
+    "Underline Hover": { ink: BODY, bg: HOVER, underline: ["brand/brand", "#3B82F6"] },
+    "Underline Disabled": { ink: MUTE2, underline: ["neutral/muted", "#E5E7EB"] }
+  };
+  var TYPES5 = { Regular: "body/md", Bold: "body/md-bold" };
+  var variants = [];
+  for (const type of Object.keys(TYPES5))
+    for (const state of Object.keys(STATES5))
+      variants.push({ props: { type, state }, node: item(TYPES5[type], STATES5[state]) });
+  var context_menu_item_master_default = {
+    name: "ContextMenuItemMaster",
+    section: "Menu",
+    description: "The atomic menu row (icon + label) used to compose context menus, dropdowns and option lists.",
+    usage: "Build any menu/dropdown by stacking these rows; pick the state (default/filled/hover/disabled) per row.",
+    props: { type: ["Regular", "Bold"], state: Object.keys(STATES5) },
+    properties: ["Type", "State"],
+    nested: 0,
+    variants
+  };
+
+  // design/components/context-menu.ts
+  var W2 = 248;
+  var MUTE3 = "system/text-mute";
+  var SEL = ["system/surface-strong", "#F3F4F6"];
+  var WHITE3 = ["neutral/pure-white", "#FFFFFF"];
+  var SOFT = ["system/surface-soft", "#F9FAFB"];
+  var BORDER = ["system/border-soft", "stroke/thin", "#E5E7EB", 1];
+  var ic = (glyph, color, size = 18) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: color, iconSize: size });
+  var tx = (value, color, style = "body/md") => ({ kind: "text", value, style, color });
+  var grow = () => ({ kind: "frame", dir: "row", width: "fill", children: [] });
+  var gap2 = (size) => ({ kind: "spacer", size });
+  var optionRow = (sel) => ({
+    kind: "instance",
+    component: "ContextMenuItemMaster",
+    props: { type: "Regular", state: sel ? "Basic Hover" : "Basic Default" },
+    width: "fill"
+  });
+  var plainRow = (sel) => ({
+    kind: "instance",
+    component: "ContextMenuItemMaster",
+    props: { type: "Regular", state: sel ? "Basic Hover" : "Basic Default" },
+    width: "fill",
+    hide: ["Icon"]
+  });
+  var extRow = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    gap: ["space/xs", 8],
+    pad: ["space/3xs", "space/sm"],
+    radius: ["radius/md", 6],
+    children: [
+      { kind: "instance", component: "ContextMenuItemMaster", props: { type: "Regular", state: "Basic Default" } },
+      grow(),
+      ic("eye", MUTE3, 16),
+      ic("chevron-right", MUTE3, 16)
+    ]
+  });
+  var checkRow = (sel) => __spreadValues({
+    kind: "instance",
+    component: "FormControlMaster",
+    props: { type: sel ? "CheckboxSelected" : "CheckboxUnselected", state: "Enabled" },
+    width: "fill"
+  }, sel ? { recolor: { fill: SEL } } : {});
+  var labelRow = () => ({ kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/xs", 6], pad: ["space/xs", "space/sm"], radius: ["radius/md", 6], fill: SOFT, children: [ic("folder", MUTE3, 16), tx("Label", MUTE3, "body/sm-bold"), grow(), ic("chevron-up", MUTE3, 16)] });
+  var search = () => ({ kind: "instance", component: "FormInputUsed", props: { type: "Search with Icon", state: "Inactive" }, width: "fill" });
+  var card = (children, boxed) => {
+    const n = { kind: "frame", dir: "col", width: W2, align: ["MIN", "CENTER"], gap: ["space/3xs", 2], pad: ["space/xs", "space/xs"], radius: ["radius/lg", 10], children };
+    if (boxed) {
+      n.fill = WHITE3;
+      n.stroke = BORDER;
+      n.effect = "shadow/sm";
+    }
+    return n;
+  };
+  var general2 = () => {
+    const k = [];
+    for (let g = 0; g < 5; g++) {
+      for (let i = 0; i < 5; i++) k.push(optionRow(g === 0 && i === 0));
+      if (g < 4) k.push(gap2(6));
+    }
+    return card(k, false);
+  };
+  var checkbox2 = () => {
+    const k = [search(), gap2(4)];
+    for (let g = 0; g < 3; g++) {
+      for (let i = 0; i < 5; i++) k.push(checkRow(g === 0 && i === 0));
+      if (g < 2) k.push(gap2(6));
+    }
+    return card(k, true);
+  };
+  var dropdown2 = () => {
+    const k = [search(), gap2(4)];
+    for (let i = 0; i < 10; i++) k.push(plainRow(i === 0));
+    return card(k, true);
+  };
+  var dropdownG = () => {
+    const k = [search(), gap2(4)];
+    k.push(labelRow());
+    for (let i = 0; i < 3; i++) k.push(plainRow(i === 0));
+    k.push(labelRow());
+    for (let i = 0; i < 3; i++) k.push(plainRow(false));
+    k.push(labelRow());
+    k.push(labelRow());
+    k.push(labelRow());
+    return card(k, true);
+  };
+  var extended = () => {
+    const k = [];
+    for (let i = 0; i < 10; i++) k.push(extRow());
+    return card(k, false);
+  };
+  var context_menu_default = {
+    name: "ContextMenuUsed",
+    section: "Menu",
+    description: "Ready-made menu surfaces: option list, checkbox list, searchable dropdown, grouped dropdown, and an extended action menu.",
+    usage: "Drop in as a popover/dropdown surface; pick the type that matches the interaction (single-select, multi-select, grouped, etc.).",
+    props: { type: ["Menu General", "Menu Checkbox", "Dropdown List", "Dropdown List G", "Menu Extended"] },
+    properties: ["Type", "Search", "Selected", "Grouping", "Checkbox", "Trailing"],
     variants: [
-      v6("Default", ["system/surface-strong", "#F3F4F6"], ["system/border-strong", "#D1D5DB"], "system/text-head"),
-      v6("Brand", ["brand/brand-surface-soft", "#DBEAFE"], ["brand/brand", "#3B82F6"], "brand/brand-strong"),
-      v6("Success", ["semantic/success-surface-soft", "#DCFCE7"], ["semantic/success", "#22C55E"], "semantic/success-strong"),
-      v6("Warning", ["semantic/warning-surface-soft", "#FEF3C7"], ["semantic/warning", "#F59E0B"], "semantic/warning-strong"),
-      v6("Error", ["semantic/error-surface-soft", "#FEE2E2"], ["semantic/error", "#EF4444"], "semantic/error-strong"),
-      v6("Info", ["semantic/info-surface-soft", "#E0F2FE"], ["semantic/info", "#0EA5E9"], "semantic/info-strong"),
-      v6("Sem-Teal", ["semantic/sem-teal-surface-soft", "#CCFBF1"], ["semantic/sem-teal", "#14B8A6"], "semantic/sem-teal-strong"),
-      v6("Sem-Lime", ["semantic/sem-lime-surface-soft", "#ECFCCB"], ["semantic/sem-lime", "#84CC16"], "semantic/sem-lime-strong"),
-      v6("Sem-Indigo", ["semantic/sem-indigo-surface-soft", "#E0E7FF"], ["semantic/sem-indigo", "#6366F1"], "semantic/sem-indigo-strong"),
-      v6("Sem-Yellow", ["semantic/sem-yellow-surface-soft", "#FEF9C3"], ["semantic/sem-yellow", "#FACC15"], "semantic/sem-yellow-strong"),
-      v6("Black", ["neutral/pure-black", "#000000"], ["neutral/pure-black", "#000000"], "neutral/pure-white")
+      { props: { type: "Menu General" }, node: general2() },
+      { props: { type: "Menu Checkbox" }, node: checkbox2() },
+      { props: { type: "Dropdown List" }, node: dropdown2() },
+      { props: { type: "Dropdown List G" }, node: dropdownG() },
+      { props: { type: "Menu Extended" }, node: extended() }
     ]
   };
 
-  // design/components/avatar.ts
-  var avatar_default = {
-    name: "Avatar",
-    section: "Data display",
-    props: {},
+  // design/components/tabs.ts
+  var BODY2 = "system/text-body";
+  var MUTE4 = "system/text-mute";
+  var BRAND2 = "brand/brand";
+  var TRACK = ["system/surface-strong", "#F3F4F6"];
+  var ic2 = (g, c, s = 18) => ({ kind: "instance", component: "Icon", props: { glyph: g }, iconColor: c, iconSize: s });
+  var tx2 = (v7, c, st = "body/md") => ({ kind: "text", value: v7, style: st, color: c });
+  var replaceTab = () => ({ kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], gap: ["space/xs", 6], pad: ["space/xs", "space/sm"], radius: ["radius/md", 6], stroke: [BRAND2, "stroke/thin", "#3B82F6", 1], children: [ic2("layout-grid", BRAND2, 16), tx2("Replace Me", BRAND2, "body/sm-bold")] });
+  var replaceRow = () => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children: [replaceTab(), replaceTab(), replaceTab(), replaceTab()] });
+  var iconBtnTab = (active) => ({
+    kind: "instance",
+    component: "IconButton",
+    props: { type: active ? "Elevated" : "Ghost", state: "Default" },
+    iconColor: active ? BODY2 : MUTE4
+  });
+  var btnTab = (active, withIcon) => ({
+    kind: "instance",
+    component: "Button",
+    props: { type: active ? "Elevated" : "Ghost", state: "Default" },
+    overrides: { text: "Option" },
+    recolor: { text: [active ? BODY2 : MUTE4, active ? "#374151" : "#6B7280"] },
+    iconColor: active ? BODY2 : MUTE4,
+    hide: withIcon ? [2] : ["Icon"]
+  });
+  var basicTrack = (tab) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/3xs", 2],
+    pad: ["space/3xs", "space/3xs"],
+    radius: ["radius/lg", 10],
+    fill: TRACK,
+    children: [tab(true), tab(false), tab(false), tab(false)]
+  });
+  var underTab = (active, hide) => __spreadValues({
+    kind: "instance",
+    component: "ContextMenuItemMaster",
+    props: { type: "Regular", state: active ? "Underline Filled" : "Underline Default" }
+  }, hide ? { hide } : {});
+  var underRow = (hide) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "MIN"],
+    gap: ["space/sm", 8],
+    children: [underTab(true, hide), underTab(false, hide), underTab(false, hide), underTab(false, hide)]
+  });
+  var tabs_default = {
+    name: "Tabs",
+    section: "Navigation",
+    description: "A tab switcher for toggling between views \u2014 segmented (filled) or underline style, icon and/or text.",
+    usage: "Switch between sibling views/panels; use segmented for compact toolbars, underline for page-level sections.",
+    props: { type: ["Replace Me", "Basic Icon Only", "Basic Text Only", "Basic Icon and Text", "Underline Icon Only", "Underline Text Only", "Underline Icon and Text"] },
+    properties: ["Type"],
+    nested: 4,
     variants: [
-      {
-        props: {},
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 40,
-          align: ["CENTER", "CENTER"],
-          pad: ["space/md", "space/sm"],
-          radius: ["radius/full", 9999],
-          fill: ["brand/brand-surface-soft", "#DBEAFE"],
-          children: [{ kind: "text", value: "AB", style: "body/md-bold", color: "brand/brand-strong" }]
-        }
-      }
-    ]
-  };
-
-  // design/components/alert.ts
-  var alert_default = {
-    name: "Alert",
-    section: "Feedback",
-    props: { type: ["Info", "Success", "Error"] },
-    variants: [
-      {
-        props: { type: "Info" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 320,
-          align: ["MIN", "MIN"],
-          pad: ["space/lg", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["semantic/info-surface-soft", "#E0F2FE"],
-          stroke: ["semantic/info", "stroke/thin", "#0EA5E9", 1],
-          children: [
-            { kind: "icon", size: 16, color: "semantic/info-strong" },
-            {
-              kind: "frame",
-              dir: "col",
-              width: "fill",
-              align: ["MIN", "MIN"],
-              gap: ["space/3xs", 2],
-              children: [
-                { kind: "text", value: "Heads up", style: "body/md-bold", color: "semantic/info-strong" },
-                { kind: "text", value: "A longer description that should wrap neatly within the alert width.", style: "body/sm", color: "system/text-body", width: "fill" }
-              ]
-            }
-          ]
-        }
-      },
-      {
-        props: { type: "Success" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 320,
-          align: ["MIN", "MIN"],
-          pad: ["space/lg", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["semantic/success-surface-soft", "#DCFCE7"],
-          stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
-          children: [
-            { kind: "icon", size: 16, color: "semantic/success-strong" },
-            {
-              kind: "frame",
-              dir: "col",
-              width: "fill",
-              align: ["MIN", "MIN"],
-              gap: ["space/3xs", 2],
-              children: [
-                { kind: "text", value: "All done", style: "body/md-bold", color: "semantic/success-strong" },
-                { kind: "text", value: "Your changes were saved and are now live for everyone.", style: "body/sm", color: "system/text-body", width: "fill" }
-              ]
-            }
-          ]
-        }
-      },
-      {
-        props: { type: "Error" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 320,
-          align: ["MIN", "MIN"],
-          pad: ["space/lg", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["semantic/error-surface-soft", "#FEE2E2"],
-          stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
-          children: [
-            { kind: "icon", size: 16, color: "semantic/error-strong" },
-            {
-              kind: "frame",
-              dir: "col",
-              width: "fill",
-              align: ["MIN", "MIN"],
-              gap: ["space/3xs", 2],
-              children: [
-                { kind: "text", value: "Something went wrong", style: "body/md-bold", color: "semantic/error-strong" },
-                { kind: "text", value: "We could not complete the request. Please try again in a moment.", style: "body/sm", color: "system/text-body", width: "fill" }
-              ]
-            }
-          ]
-        }
-      }
-    ]
-  };
-
-  // design/components/card.ts
-  var card_default = {
-    name: "Card",
-    section: "Containers",
-    props: {},
-    variants: [
-      {
-        props: {},
-        node: {
-          kind: "frame",
-          dir: "col",
-          width: 280,
-          align: ["MIN", "MIN"],
-          pad: ["space/xxl", "space/xxl"],
-          gap: ["space/sm", 8],
-          radius: ["radius/lg", 8],
-          fill: ["neutral/pure-white", "#FFFFFF"],
-          stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
-          effect: "shadow/md",
-          children: [
-            { kind: "text", value: "Card title", style: "title/md-bold", color: "system/text-head" },
-            { kind: "text", value: "Supporting text that describes the card in a sentence or two.", style: "body/md", color: "system/text-body", width: "fill" },
-            { kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" },
-            { kind: "text", value: "Footer meta", style: "body/sm", color: "system/text-mute" }
-          ]
-        }
-      }
-    ]
-  };
-
-  // design/components/toast.ts
-  var toast_default = {
-    name: "Toast",
-    section: "Feedback",
-    props: { type: ["Info", "Success", "Error"] },
-    variants: [
-      {
-        props: { type: "Info" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 320,
-          align: ["MIN", "CENTER"],
-          pad: ["space/md", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["semantic/info-surface-soft", "#E0F2FE"],
-          stroke: ["semantic/info", "stroke/thin", "#0EA5E9", 1],
-          effect: "shadow/md",
-          children: [
-            { kind: "icon", size: 16, color: "semantic/info-strong" },
-            { kind: "text", value: "Informational message goes here.", style: "body/sm", color: "semantic/info-strong", width: "fill" }
-          ]
-        }
-      },
-      {
-        props: { type: "Success" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 320,
-          align: ["MIN", "CENTER"],
-          pad: ["space/md", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["semantic/success-surface-soft", "#DCFCE7"],
-          stroke: ["semantic/success", "stroke/thin", "#22C55E", 1],
-          effect: "shadow/md",
-          children: [
-            { kind: "icon", size: 16, color: "semantic/success-strong" },
-            { kind: "text", value: "Action completed successfully.", style: "body/sm", color: "semantic/success-strong", width: "fill" }
-          ]
-        }
-      },
-      {
-        props: { type: "Error" },
-        node: {
-          kind: "frame",
-          dir: "row",
-          width: 320,
-          align: ["MIN", "CENTER"],
-          pad: ["space/md", "space/lg"],
-          gap: ["space/sm", 8],
-          radius: ["radius/md", 6],
-          fill: ["semantic/error-surface-soft", "#FEE2E2"],
-          stroke: ["semantic/error", "stroke/thin", "#EF4444", 1],
-          effect: "shadow/md",
-          children: [
-            { kind: "icon", size: 16, color: "semantic/error-strong" },
-            { kind: "text", value: "Something went wrong.", style: "body/sm", color: "semantic/error-strong", width: "fill" }
-          ]
-        }
-      }
+      { props: { type: "Replace Me" }, node: replaceRow() },
+      { props: { type: "Basic Icon Only" }, node: basicTrack(iconBtnTab) },
+      { props: { type: "Basic Text Only" }, node: basicTrack((a) => btnTab(a, false)) },
+      { props: { type: "Basic Icon and Text" }, node: basicTrack((a) => btnTab(a, true)) },
+      { props: { type: "Underline Icon Only" }, node: underRow(["TEXT"]) },
+      { props: { type: "Underline Text Only" }, node: underRow(["Icon"]) },
+      { props: { type: "Underline Icon and Text" }, node: underRow(null) }
     ]
   };
 
   // design/components/index.ts
-  var components_default = [icon_default, button_default, icon_button_default, custom_button_default, split_button_default, breadcrumb_default, input_default, checkbox_default, switch_default, chip_default, status_chip_default, avatar_default, alert_default, card_default, toast_default];
+  var components_default = [
+    icon_default,
+    button_default,
+    icon_button_default,
+    custom_button_default,
+    split_button_default,
+    chip_default,
+    status_chip_default,
+    toast_default,
+    form_input_master_default,
+    form_input_field_default,
+    input_default,
+    textarea_default,
+    rich_text_editor_default,
+    form_control_master_default,
+    form_control_default,
+    range_slider_default,
+    breadcrumb_default,
+    context_menu_item_master_default,
+    context_menu_default,
+    tabs_default
+  ];
 
   // design/pages/sample.ts
   var sample_default = {
@@ -2706,23 +3554,13 @@
         },
         {
           kind: "frame",
-          dir: "row",
+          dir: "col",
           width: "hug",
-          align: ["MIN", "CENTER"],
-          gap: ["space/sm", 8],
+          align: ["MIN", "MIN"],
+          gap: ["space/3xs", 2],
           children: [
-            { kind: "instance", component: "Avatar", overrides: { text: "AB" } },
-            {
-              kind: "frame",
-              dir: "col",
-              width: "hug",
-              align: ["MIN", "MIN"],
-              gap: ["space/3xs", 2],
-              children: [
-                { kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
-                { kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" }
-              ]
-            }
+            { kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
+            { kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" }
           ]
         },
         {
@@ -2731,16 +3569,13 @@
           width: "hug",
           gap: ["space/xs", 6],
           children: [
-            { kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Pro" } },
-            { kind: "instance", component: "Chip", props: { type: "Success" }, overrides: { text: "Verified" } }
+            { kind: "instance", component: "Chip", props: { style: "Colored", type: "MD-1" }, overrides: { text: "Pro" } },
+            { kind: "instance", component: "Chip", props: { style: "Gradient", type: "MD-1" }, overrides: { text: "Verified" } }
           ]
         },
-        { kind: "instance", component: "Card", overrides: { text: "Account details" } },
-        { kind: "instance", component: "Input", props: { type: "Default" }, overrides: { text: "Display name" } },
-        { kind: "instance", component: "Input", props: { type: "Error" }, overrides: { text: "Email" } },
-        { kind: "instance", component: "Checkbox", props: { type: "On" }, overrides: { text: "Email me product updates" } },
-        { kind: "instance", component: "Switch", props: { type: "On" }, overrides: { text: "Two-factor authentication" } },
-        { kind: "instance", component: "Alert", props: { type: "Info" }, overrides: { text: "Your storage is almost full." } },
+        { kind: "instance", component: "FormInputUsed", props: { type: "Basic", state: "Inactive" }, overrides: { text: "Display name" } },
+        { kind: "instance", component: "FormControlMaster", props: { type: "CheckboxSelected", state: "Enabled" }, overrides: { text: "Email me product updates" } },
+        { kind: "instance", component: "FormControlMaster", props: { type: "SwitchSelected", state: "Enabled" }, overrides: { text: "Two-factor authentication" } },
         {
           kind: "frame",
           dir: "row",
@@ -2751,13 +3586,42 @@
             { kind: "instance", component: "Button", props: { type: "Outlined" }, overrides: { text: "Cancel" } }
           ]
         },
-        { kind: "instance", component: "Toast", props: { type: "Success" }, overrides: { text: "Settings saved" } }
+        { kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "Settings saved" } }
+      ]
+    }
+  };
+
+  // design/pages/gradients.ts
+  var swatch = (name) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/sm", 12],
+    children: [
+      { kind: "box", w: 200, h: 44, radius: ["radius/md", 8], gradient: name },
+      { kind: "text", value: name, style: "body/md-bold", color: "system/text-head" }
+    ]
+  });
+  var gradients_default = {
+    name: "Gradients",
+    node: {
+      kind: "frame",
+      dir: "col",
+      width: "hug",
+      align: ["MIN", "MIN"],
+      pad: ["space/xxl", "space/xxl"],
+      gap: ["space/sm", 12],
+      fill: ["system/surface-soft", "#F9FAFB"],
+      children: [
+        { kind: "text", value: "Gradient paint styles", style: "title/md", color: "system/text-head" },
+        ...paint_styles_default.map((g) => swatch(g.name))
       ]
     }
   };
 
   // design/pages/index.ts
-  var pages_default = [sample_default];
+  var pages_default = [sample_default, gradients_default];
 
   // design/index.ts
   var design_default = { meta: meta_default, tokens: foundations_default, components: components_default, pages: pages_default };
@@ -2851,7 +3715,7 @@
       id: "dashboard",
       scope: "pages",
       label: "Dashboard (uses existing components)",
-      description: "A new page composed entirely from EXISTING base components (Chip, Button, Card, Alert). No custom component needed.",
+      description: "A new page composed entirely from EXISTING base components (Chip, Button, Toast). No custom component needed.",
       doc: {
         pages: [
           {
@@ -2873,12 +3737,12 @@
                   align: ["MIN", "CENTER"],
                   gap: ["space/sm", 8],
                   children: [
-                    { kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Live" } },
+                    { kind: "instance", component: "Chip", props: { style: "Colored", type: "MD-1" }, overrides: { text: "Live" } },
                     { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "New report" } }
                   ]
                 },
-                { kind: "instance", component: "Card", overrides: { text: "Revenue" } },
-                { kind: "instance", component: "Alert", props: { type: "Success" }, overrides: { text: "All systems operational." } }
+                { kind: "instance", component: "Toast", props: { style: "Filled", type: "Info" }, overrides: { text: "Revenue up 12%" } },
+                { kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "All systems operational." } }
               ]
             }
           }

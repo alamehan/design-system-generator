@@ -48,13 +48,13 @@ Body sebuah variant komponen (atau page) adalah pohon **SpecNode**. Satu rendere
 
 | kind | bentuk |
 |---|---|
-| `frame` | `{ kind:"frame", dir:"row"\|"col", width?, align?, pad?, gap?, radius?, fill?, stroke?, effect?, children:[…] }` |
+| `frame` | `{ kind:"frame", dir:"row"\|"col", width?, align?, pad?, gap?, radius?, fill?, stroke?, effect?, minHeight?, children:[…] }` |
 | `text` | `{ kind:"text", value, style, color, width? }` |
-| `icon` | `{ kind:"icon", size, color }` — kotak placeholder (glyph asli = fase berikutnya) |
+| `icon` | `{ kind:"icon", size, color, glyph }` — glyph Tabler ASLI (vector); **dipakai DI DALAM master Icon**. Di komponen lain JANGAN raw — pasang instance Icon (lihat di bawah). |
 | `box` | `{ kind:"box", w, h, radius?, fill?, stroke? }` — atom ukuran tetap (knob, checkbox, swatch) |
 | `divider` | `{ kind:"divider", fill, width? }` — garis 1px; `width:"fill"` agar membentang |
-| `spacer` | `{ kind:"spacer", size }` |
-| `instance` | `{ kind:"instance", component, props?, overrides? }` — pasang master (page compose dari ini) |
+| `spacer` | `{ kind:"spacer", size }` (hindari untuk "tinggi" — pakai `frame.minHeight`) |
+| `instance` | `{ kind:"instance", component, props?, overrides?, iconColor?, iconSize?, recolor?, hide? }` — pasang master; komponen **menyusun komponen lain** lewat ini |
 
 **Konvensi field (SETIAP nilai token wajib bawa fallback literal):**
 - `width`: `"hug"` (default) · `"fill"` (isi sumbu utama parent) · `<number>` (px tetap)
@@ -63,8 +63,11 @@ Body sebuah variant komponen (atau page) adalah pohon **SpecNode**. Satu rendere
 - `fill`: `[colorToken, hexFallback]`
 - `stroke`: `[colorToken, weightToken, hexFallback, weightFallback]` (weight ikut di-bind ke variable)
 - `effect`: `styleName` · `text.style`: nama token tipografi · `text.color`/`icon.color`: token warna
+- `minHeight`: `<number>` — lantai tinggi pada frame hug (tumbuh ikut isi; ganti hack spacer)
 - `instance.props`: pilih varian (dicocokkan dengan `variants[].props`)
 - `instance.overrides`: `{ text }` ganti text node pertama pada instance
+- **Override komposisi instance** (1 master melayani banyak pemakaian): `iconColor` (recolor semua icon, rekursif) · `iconSize` (rescale; master Icon @20px → ukuran apa pun) · `recolor` `{fill?,stroke?,text?}` (re-bind fill/stroke/teks root instance ke token lain) · `hide` `(number|string)[]` (sembunyikan child: angka=index, string=nama/type rekursif mis `"Icon"`/`"TEXT"`)
+- **Pakai icon = pasang instance Icon**, bukan node `icon` raw: `{ kind:"instance", component:"Icon", props:{ glyph:"plus" }, iconColor:"...", iconSize:18 }`. Glyph harus ada di `design/components/icon.ts` (GLYPHS). Varian komponen yang isinya instance → BUNGKUS frame (root bare-instance tak ke-render).
 
 ---
 

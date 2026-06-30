@@ -13,6 +13,12 @@ const GLYPHS = [
 	"dots", "dots-vertical",
 	"info-circle", "circle-check", "circle-x", "circle-plus", "alert-triangle",
 	"layout-grid", "bolt", "loader-2", "arrow-right", "eye", "calendar", "lock", "mail",
+	// Editor toolbar + password reveal (real geometry in src/icons.extra.ts) — instanced by
+	// RichTextEditor (toolbar) & FormInputUsed (eye-off). Adding them here lets those components
+	// place an Icon INSTANCE instead of a raw glyph.
+	"eye-off", "arrow-back-up", "arrow-forward-up", "bold", "italic", "underline",
+	"align-left", "align-center", "align-right", "align-justified",
+	"indent-increase", "indent-decrease", "list", "list-numbers", "link", "unlink",
 ]
 
 const v = (glyph: string) => ({

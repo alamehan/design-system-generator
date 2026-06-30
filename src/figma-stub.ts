@@ -136,6 +136,9 @@ function makeNode(type: string): any {
 		async setEffectStyleIdAsync(id: string) {
 			this.effectStyleId = id
 		},
+		async setFillStyleIdAsync(id: string) {
+			this.fillStyleId = id
+		},
 		remove() {
 			if (this._parent) {
 				const i = this._parent.children.indexOf(this)
@@ -192,6 +195,7 @@ type Created = {
 	variables: any[]
 	textStyles: any[]
 	effectStyles: any[]
+	paintStyles: any[]
 }
 
 function makeVariables(created: Created): any {
@@ -249,7 +253,7 @@ function makeVariables(created: Created): any {
 export function createFigmaStub(): any {
 	fontTick = 0
 	loadedFontAt.clear()
-	const created: Created = { collections: [], variables: [], textStyles: [], effectStyles: [] }
+	const created: Created = { collections: [], variables: [], textStyles: [], effectStyles: [], paintStyles: [] }
 	const root: any = {
 		type: "DOCUMENT",
 		children: [] as any[],
@@ -330,6 +334,11 @@ export function createFigmaStub(): any {
 			created.effectStyles.push(es)
 			return es
 		},
+		createPaintStyle() {
+			const ps: any = { id: nid("pstyle"), name: "", paints: [] as any[] }
+			created.paintStyles.push(ps)
+			return ps
+		},
 		variables: makeVariables(created),
 		async loadFontAsync(f: any) {
 			loadedFontAt.set(fontKey(f), ++fontTick)
@@ -340,6 +349,9 @@ export function createFigmaStub(): any {
 			},
 			async getLocalEffectStylesAsync() {
 				return created.effectStyles
+			},
+			async getLocalPaintStylesAsync() {
+				return created.paintStyles
 			},
 		showUI() {},
 		ui: { onmessage: null, postMessage() {} },

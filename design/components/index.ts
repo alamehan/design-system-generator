@@ -1,32 +1,43 @@
 // COMPONENTS INDEX — the registry. Lists every component module, in build order.
 //
-// Order matters: it is the order components are laid out on the "DSG · Components" page and
-// the order reported by the harness. Output count == this array's length (no defaults injected).
+// Order matters: it is the order components are laid out on the "DSG · Components" page AND the
+// dependency order — a component that places an `instance` of another MUST come AFTER it (masters/
+// blueprints before the components that nest them). Output count == this array's length.
+//
+// Naming: the "*Used" components are the product-facing usage of a blueprint (FormInputUsed uses the
+// form-input shell, FormControlUsed groups FormControlMaster, ContextMenuUsed uses the menu-item
+// master). The "*Master" components are the internal atomic building blocks they instance.
 //
 // ── To ADD a component ─────────────────────────────────────────────────────────────────────
-//   1. Create design/components/<name>.ts  (copy an existing file as a template).
-//   2. Add an import line below + an entry in the array. THAT'S IT — no other file changes.
-//   3. Reference only tokens that exist in design/foundations (or add them there first).
-//   4. Run `npm run check`. The generic harness assertions verify it automatically.
-// See design/README.md for the full proven-works authoring guide.
+//   1. Copy a file from design/templates/ → design/components/<name>.ts.
+//   2. Add an import line below + an entry in the array (after any component it instances).
+//   3. Reference only tokens that exist in design/foundations; icons = an Icon instance (define the
+//      glyph in design/components/icon.ts first). Run `npm run check`.
 
 import Icon from "./icon"
 import Button from "./button"
 import IconButton from "./icon-button"
 import CustomButton from "./custom-button"
 import SplitButton from "./split-button"
-import Breadcrumb from "./breadcrumb"
-import Input from "./input"
-import Checkbox from "./checkbox"
-import Switch from "./switch"
 import Chip from "./chip"
 import StatusChip from "./status-chip"
-import Avatar from "./avatar"
-import Alert from "./alert"
-import Card from "./card"
 import Toast from "./toast"
+import FormInputMaster from "./form-input-master"
+import FormInputField from "./form-input-field"
+import FormInputUsed from "./input"
+import TextArea from "./textarea"
+import RichTextEditor from "./rich-text-editor"
+import FormControlMaster from "./form-control-master"
+import FormControlUsed from "./form-control"
+import RangeSlider from "./range-slider"
+import Breadcrumbs from "./breadcrumb"
+import ContextMenuItemMaster from "./context-menu-item-master"
+import ContextMenuUsed from "./context-menu"
+import Tabs from "./tabs"
 
-// Order matters: components COMPOSE earlier ones via `instance` (Button/IconButton/Breadcrumb place
-// an Icon instance; SplitButton/Breadcrumb compose Button/IconButton/CustomButton). The instanced
-// master MUST be built first (MASTERS fills in this order) — so Icon leads the list.
-export default [Icon, Button, IconButton, CustomButton, SplitButton, Breadcrumb, Input, Checkbox, Switch, Chip, StatusChip, Avatar, Alert, Card, Toast]
+export default [
+	Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast,
+	FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor,
+	FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs,
+	ContextMenuItemMaster, ContextMenuUsed, Tabs,
+]

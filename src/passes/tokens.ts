@@ -8,6 +8,7 @@
 // place instead of piling up "1. Primitives (2)" / duplicate variables — mirrors tagged-page reuse.
 
 import { hexToRgb, hexToRgba } from "../render/color"
+import { resolveGradientPaint } from "../render/layout"
 import { CFG, REG, TYPO } from "../registry"
 
 // Precise, prefix-correct variable scopes so each number variable only shows up where it
@@ -62,6 +63,13 @@ async function localEffectStyles(): Promise<any[]> {
 	} catch {}
 	return []
 }
+async function localPaintStyles(): Promise<any[]> {
+	try {
+		if (typeof (figma as any).getLocalPaintStylesAsync === "function") return await (figma as any).getLocalPaintStylesAsync()
+		if (typeof (figma as any).getLocalPaintStyles === "function") return (figma as any).getLocalPaintStyles()
+	} catch {}
+	return []
+}
 
 // Reconcile a collection's modes to `names` BY NAME: rename the default mode, reuse existing
 // modes by name, add only the missing ones. Never duplicates a mode on re-run.
@@ -109,6 +117,7 @@ export async function buildTokens(schema: any): Promise<{
 	numbers: number
 	textStyles: number
 	effectStyles: number
+	paintStyles: number
 }> {
 	REG.reset()
 	TYPO.clear()
@@ -127,11 +136,13 @@ export async function buildTokens(schema: any): Promise<{
 	const exVars = hasVars ? await localVariables() : []
 	const exText = await localTextStyles()
 	const exEffect = await localEffectStyles()
+	const exPaint = await localPaintStyles()
 	const reuseColl = (name: string) => exColls.find((c: any) => c && c.name === name)
 	const reuseVar = (name: string, coll: any) =>
 		exVars.find((v: any) => v && v.name === name && v.variableCollectionId === coll.id)
 	const reuseText = (name: string) => exText.find((s: any) => s && s.name === name)
 	const reuseEffect = (name: string) => exEffect.find((s: any) => s && s.name === name)
+	const reusePaint = (name: string) => exPaint.find((s: any) => s && s.name === name)
 
 	// ---- 1. Primitives ----
 	let primColl: any = null
@@ -242,10 +253,29 @@ export async function buildTokens(schema: any): Promise<{
 		}
 	}
 
+	// ---- Paint styles (gradients) — bound multi-stop gradients, reused by name (Fase GRAD) ----
+	// Each gradient becomes a Figma paint style "Gradients/<name>" whose stops bind to the
+	// gradient/gd-* variables. REG.paintStyles keeps the id (reference) AND the resolved paint
+	// (which the renderer applies to nodes via applyGradientFill). Reused by name → idempotent.
+	for (const def of (tokens.paintStyles || []) as any[]) {
+		const paint = resolveGradientPaint(def)
+		let id: string | null = null
+		if (typeof (figma as any).createPaintStyle === "function") {
+			try {
+				const ps = reusePaint("Gradients/" + def.name) || (figma as any).createPaintStyle()
+				ps.name = "Gradients/" + def.name
+				ps.paints = [paint]
+				id = ps.id
+			} catch {}
+		}
+		REG.paintStyles.set(def.name, { id, paint })
+	}
+
 	return {
 		colors: REG.colors.size,
 		numbers: REG.numbers.size,
 		textStyles: REG.textStyles.size,
 		effectStyles: REG.effectStyles.size,
+		paintStyles: REG.paintStyles.size,
 	}
 }

@@ -37,10 +37,11 @@ async function txt(value: string, styleTok: string, colorTok: string, fallback: 
 async function pill(text: string): Promise<any> {
 	const f = af("pill", "HORIZONTAL")
 	align(f, "CENTER", "CENTER")
-	pad(f, "space/sm", "space/lg")
-	radius(f, "radius/md", 6)
+	pad(f, "space/3xs", "space/sm")
+	radius(f, "radius/full", 9999)
+	setFillToken(f, "neutral/pure-white", "#FFFFFF")
 	setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1)
-	add(f, await txt(text, "body/md-bold", "brand/accent-strong", "#7E22CE"))
+	add(f, await txt(text, "label/sm-bold", "brand/accent-strong", "#7E22CE"))
 	return f
 }
 
@@ -162,29 +163,45 @@ export async function buildShowcaseCard(comp: any, entry: MasterEntry): Promise<
 
 	const card = af("Showcase: " + comp.name, "VERTICAL")
 	setFillToken(card, "neutral/pure-white", "#FFFFFF")
+	setStrokeToken(card, "system/border-soft", "stroke/thin", "#E5E7EB", 1)
 	pad(card, "space/lg", "space/lg")
-	gap(card, "space/md", 10)
+	gap(card, "space/md", 12)
 	radius(card, "radius/lg", 8)
 
-	const banner = af("banner", "HORIZONTAL")
-	align(banner, "CENTER", "CENTER")
-	pad(banner, "space/lg", "space/lg")
-	radius(banner, "radius/md", 6)
-	setFillToken(banner, "brand/accent-surface-soft", "#F3E8FF")
-	add(banner, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"))
-	add(card, banner, { fillW: true })
-
-	if (comp.description)
-		add(card, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true })
-	if (comp.usage)
-		add(card, await txt("When to use — " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true })
-
+	// Header band — title (left) + the three count pills (right), balanced across the width on a soft
+	// accent background. Every card reads the same way: identity + metrics in one banded row.
+	const header = af("header", "HORIZONTAL")
+	align(header, "SPACE_BETWEEN", "CENTER")
+	pad(header, "space/sm", "space/lg")
+	gap(header, "space/md", 12)
+	radius(header, "radius/md", 6)
+	setFillToken(header, "brand/accent-surface-soft", "#F3E8FF")
+	add(header, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"))
 	const pills = af("pills", "HORIZONTAL")
 	gap(pills, "space/sm", 8)
 	add(pills, await pill(`${V} Variants`))
 	add(pills, await pill(`${P} Properties`))
 	add(pills, await pill(`${N} Nested Instances`))
-	add(card, pills)
+	add(header, pills)
+	add(card, header, { fillW: true })
+
+	// Explanation block — description + when-to-use, grouped tightly so they read as one unit.
+	if (comp.description || comp.usage) {
+		const descBlock = af("desc", "VERTICAL")
+		gap(descBlock, "space/3xs", 4)
+		if (comp.description)
+			add(descBlock, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true })
+		if (comp.usage)
+			add(descBlock, await txt("When to use — " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true })
+		add(card, descBlock, { fillW: true })
+	}
+
+	// Divider — a clean separation between the documentation header and the live variant grid.
+	const rule = af("rule", "HORIZONTAL")
+	try { rule.resize(100, 1) } catch {}
+	try { rule.counterAxisSizingMode = "FIXED" } catch {}
+	setFillToken(rule, "system/border-soft", "#E5E7EB")
+	add(card, rule, { fillW: true })
 
 	add(card, await buildVariantBlock(comp, entry))
 	return card

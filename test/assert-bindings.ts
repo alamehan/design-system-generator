@@ -61,6 +61,18 @@ export function checkBindings(schema: any): Result {
 			if (colorBound(node, "fills") || colorBound(node, "strokes")) bound++
 			else errors.push(`${where}: icon color ${spec.color} not bound to a variable`)
 		}
+		// instance — a resolved INSTANCE is token-backed THROUGH its master (whose every paint is bound,
+		// and verified independently when checkBindings walks that master). Count it so a variant composed
+		// purely of instances (e.g. StatusChip = a recolored Chip) isn't mis-flagged "zero bindings". Any
+		// per-instance `recolor` override (fill/stroke re-bound on the instance root) is counted too.
+		if (spec.kind === "instance") {
+			if (node.type === "INSTANCE") bound++
+			const rc = spec.recolor
+			if (rc) {
+				if (rc.fill && rc.fill[0] && hasColorVar(rc.fill[0]) && colorBound(node, "fills")) bound++
+				if (rc.stroke && rc.stroke[0] && hasColorVar(rc.stroke[0]) && colorBound(node, "strokes")) bound++
+			}
+		}
 		// padding
 		if (spec.pad) {
 			const checks: Array<[string, string]> = [

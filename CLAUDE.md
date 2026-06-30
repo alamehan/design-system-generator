@@ -10,15 +10,16 @@ into Figma in three ordered passes: **tokens → Figma variables/styles**, **com
 stroke/size/text *bound* to a variable), and **pages** (composed from component instances). It is
 **universal**: any conforming document works — nothing about a specific design system lives in the code.
 
-**Current status (P6 — "simple thing that works"):** the engine is proven end-to-end.
-The real product is the **`design/`** folder — the E-Systems design system authored as a **modular TS
-document** (pure data, no logic): `design/index.ts` is the master that composes
-`{ meta, tokens, components, pages }` from per-foundation / per-component / per-page files. It yields
-**10 components** (Button, IconButton, Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast),
-2 Figma pages (auto `DSG · Components` + one composed sample). `examples/toy.json` is a minimal second
-schema in **pure JSON**, kept to prove universality (the harness runs both — TS-authored AND raw JSON).
-Authoring guide: **`design/README.md`**. Phase tracker / next steps: `docs/06-roadmap.md`; running
-narrative + learnings: `docs/MEMORY-AND-PLAN.md`.
+**Current status (full E-Systems system — post-P6):** the engine is proven and `design/` now authors the
+**full** system. The real product is the **`design/`** folder — the E-Systems design system as a **modular TS
+document** (pure data, no logic): `design/index.ts` composes `{ meta, tokens, components, pages }` from
+per-foundation / per-component / per-page files. It yields **20 components** (Icon, Button, IconButton,
+CustomButton, SplitButton, Chip, StatusChip, Toast, the FormInput chain, TextArea, RichTextEditor, the
+FormControl chain, RangeSlider, Breadcrumbs, the ContextMenu chain, Tabs) — many **composed from one another
+via instances** — plus Figma pages. `examples/toy.json` is a minimal second schema in **pure JSON**, kept to
+prove universality (the harness runs both — TS-authored AND raw JSON). Authoring guide: **`design/README.md`**.
+**Live status / inventory / handoff: `docs/08-coverage-map.md`** (THE current tracker; `docs/06-roadmap.md` +
+`docs/MEMORY-AND-PLAN.md` are earlier history).
 
 `docs/` is the deeper spec (Indonesian); code + comments are English. Order: `00-overview` (mission +
 the 5 sins of the old DSG) → `01-architecture` → `02-schema` → `03-specnode` → `04-figma-api` (gotchas)
@@ -155,13 +156,13 @@ A component variant (or page) body is a tree of SpecNodes (`docs/03-specnode.md`
 `src/render/specnode.ts`). One renderer, these kinds:
 
 ```
-frame    { dir:"row"|"col", width?, align?, pad?, gap?, radius?, fill?, stroke?, effect?, children:[…] }
+frame    { dir:"row"|"col", width?, align?, pad?, gap?, radius?, fill?, stroke?, effect?, minHeight?, children:[…] }
 text     { value, style, color, width? }
-icon     { size, color }                       // placeholder square (real glyphs are a later phase)
+icon     { size, color, glyph }                 // a REAL Tabler glyph (createNodeFromSvg); lives INSIDE the Icon master
 box      { w, h, radius?, fill?, stroke? }      // fixed-size atom (knobs, checkboxes, swatches)
 divider  { fill, width? }                       // 1px line; use width:"fill" to span the container
 spacer   { size }
-instance { component, props?, overrides? }      // place a built master (pages compose from these)
+instance { component, props?, overrides?, iconColor?, iconSize?, recolor?, hide? }  // place a master; components compose via instances
 ```
 
 **Field conventions** (every token value carries a literal fallback):
@@ -171,7 +172,14 @@ instance { component, props?, overrides? }      // place a built master (pages c
 - `fill`: `[colorToken, hexFallback]`
 - `stroke`: `[colorToken, weightToken, hexFallback, weightFallback]` (weight is bound too)
 - `effect`: `styleName` · `text.style`: a typography token name · `text.color`/`icon.color`: color token
+- `frame.minHeight`: `<number>` — a height FLOOR on a hug frame (grows with content; replaces spacer hacks)
 - `instance.overrides`: `{ text }` replaces the instance's first text node
+- **Instance composition overrides** (one master serves many uses — see `makeInstance`):
+  - `iconColor`: color token — recolor EVERY icon in the instance (recursive)
+  - `iconSize`: `<number>` — rescale the instance (Icon master renders @20px → any size)
+  - `recolor`: `{ fill?:[tok,hex], stroke?:[tok,wTok,hex,wFallback], text?:[tok,hex] }` — re-bind the instance root's fill/stroke/first-text to new tokens (e.g. StatusChip = a recolored Chip)
+  - `hide`: `(number|string)[]` — hide children: a NUMBER = direct child by index; a STRING = every descendant whose name OR type matches (e.g. `"Icon"`, `"TEXT"`)
+  - A component variant whose body is an instance MUST wrap it in a frame (a bare-instance root never renders — `buildSpecInto` builds *children* into the ComponentNode)
 
 **Text that should wrap** (long body/description) MUST set `width:"fill"`. A hug text uses
 `textAutoResize=WIDTH_AND_HEIGHT` and runs off a fixed-width parent; `width:"fill"` makes `add()` switch

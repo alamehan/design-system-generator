@@ -33,7 +33,7 @@ export default {
 		v("Filled", "Disabled", muted, mute),
 		v("Outlined", "Default", ["neutral/pure-white", "#FFFFFF"], brand, { stroke: brandBorder }),
 		v("Outlined", "Hover", ["brand/brand-surface-soft", "#DBEAFE"], brand, { stroke: brandBorder }),
-		v("Outlined", "Disabled", muted, mute, { stroke: mutedBorder }),
+		v("Outlined", "Disabled", ["neutral/pure-white", "#FFFFFF"], mute, { stroke: mutedBorder }),
 		v("Tonal", "Default", ["component/button-tonal", "#EFF6FF"], brand),
 		v("Tonal", "Hover", ["component/button-tonal-hover", "#DBEAFE"], brand),
 		v("Tonal", "Disabled", muted, mute),

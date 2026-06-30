@@ -16,7 +16,7 @@ import { checkTokens } from "./assert-tokens"
 import { checkBindings } from "./assert-bindings"
 import { checkVariantSetLayout } from "./assert-variant-layout"
 import { checkComponentLayout } from "./assert-component-layout"
-import { checkRawPaints, checkFillRoles } from "./assert-paints"
+import { checkRawPaints, checkFillRoles, checkGradients } from "./assert-paints"
 import { checkPages } from "./assert-pages"
 import { checkTextWrap } from "./assert-text"
 import { checkComposites } from "./assert-composites"
@@ -67,6 +67,10 @@ async function main() {
 			if (!REG.textStyles.has(r)) errors.push("missing text style: " + r)
 		for (const r of refs.effects)
 			if (!REG.effectStyles.has(r)) errors.push("missing effect style: " + r)
+		// no-halu: a component/page gradient ref must resolve to a real "Gradients/<name>" paint
+		// style; otherwise it silently falls back to a raw paint. Closes the gradient gap.
+		for (const r of refs.gradients)
+			if (!REG.paintStyles.has(r)) errors.push("unbound gradient (paint-style): " + r)
 
 		// 2. every component produced a node with > 0 descendants (no empty components)
 		for (const [name, m] of MASTERS) {
@@ -118,6 +122,10 @@ async function main() {
 		for (const e of checkRawPaints(schema)) errors.push(e)
 		for (const e of checkFillRoles(schema)) errors.push(e)
 
+		// 10b. Fase GRAD — every foundation gradient becomes a bound "Gradients/<name>" paint style
+		//      (count matches data; token-stops bound to variables).
+		for (const e of checkGradients(schema, figma)) errors.push(e)
+
 		// 11. P4 — pages render real trees; each instance resolves to the correct master
 		//     variant and its overrides actually take effect (not just counted as resolved)
 		for (const e of checkPages(schema)) errors.push(e)
@@ -150,6 +158,7 @@ async function main() {
 		const vBefore = figma._created.variables.length
 		const tBefore = figma._created.textStyles.length
 		const eBefore = figma._created.effectStyles.length
+		const pBefore = figma._created.paintStyles.length
 		await buildTokens(schema)
 		if (figma._created.collections.length !== cBefore)
 			errors.push(`re-run duplicated variable collections: ${cBefore} -> ${figma._created.collections.length}`)
@@ -159,10 +168,12 @@ async function main() {
 			errors.push(`re-run duplicated text styles: ${tBefore} -> ${figma._created.textStyles.length}`)
 		if (figma._created.effectStyles.length !== eBefore)
 			errors.push(`re-run duplicated effect styles: ${eBefore} -> ${figma._created.effectStyles.length}`)
+		if (figma._created.paintStyles.length !== pBefore)
+			errors.push(`re-run duplicated paint styles: ${pBefore} -> ${figma._created.paintStyles.length}`)
 	}
 
 	const summary = report
-		? `tokens(colors=${report.tokens.colors}, numbers=${report.tokens.numbers}, text=${report.tokens.textStyles}, effects=${report.tokens.effectStyles}) | collections=${figma._created.collections.length} | components=${report.components.built} [${report.components.names.join(", ")}] | variants=${[...MASTERS.values()].reduce((n, m) => n + m.variants.length, 0)} | bindings=${boundCount} | pages=${report.pages.built}, instances=${report.pages.instancesResolved}`
+		? `tokens(colors=${report.tokens.colors}, numbers=${report.tokens.numbers}, text=${report.tokens.textStyles}, effects=${report.tokens.effectStyles}, paints=${report.tokens.paintStyles}) | collections=${figma._created.collections.length} | components=${report.components.built} [${report.components.names.join(", ")}] | variants=${[...MASTERS.values()].reduce((n, m) => n + m.variants.length, 0)} | bindings=${boundCount} | pages=${report.pages.built}, instances=${report.pages.instancesResolved}`
 		: "(pipeline did not complete)"
 
 	console.log("\n── DSG headless harness ──")

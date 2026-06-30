@@ -8,5 +8,6 @@
 //   4. Run `npm run check`.
 
 import Sample from "./sample"
+import Gradients from "./gradients"
 
-export default [Sample]
+export default [Sample, Gradients]

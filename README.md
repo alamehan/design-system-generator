@@ -133,8 +133,11 @@ Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header
 | [`docs/03-specnode.md`](docs/03-specnode.md) | Grammar SpecNode (DSL komponen) |
 | [`docs/04-figma-api.md`](docs/04-figma-api.md) | Gotcha Figma API (wajib baca sebelum sentuh layout) |
 | [`docs/05-verification.md`](docs/05-verification.md) | Headless harness: cara kerja + cara jalanin |
-| [`docs/06-roadmap.md`](docs/06-roadmap.md) | Rencana berfase + tracker status |
-| [`docs/07-full-system-map.md`](docs/07-full-system-map.md) | Peta implementasi FULL Elabram DS (74 komp) + remap token + gap |
+| **[`docs/08-coverage-map.md`](docs/08-coverage-map.md)** | ⭐ **STATUS HIDUP + rencana berfase** — "udah sampai mana / next apa". **MULAI DI SINI untuk status.** |
+| [`design/templates/README.md`](design/templates/README.md) | Cara nambah komponen/page (4 template siap-copy) + handover |
+| `STATE.md` | Fingerprint deterministik (verifikasi state file antar-sesi) |
+| [`docs/06-roadmap.md`](docs/06-roadmap.md) · [`docs/MEMORY-AND-PLAN.md`](docs/MEMORY-AND-PLAN.md) | Arsip sejarah fase P0–P6 (BUKAN status terkini → pakai 08) |
+| [`docs/07-full-system-map.md`](docs/07-full-system-map.md) | Peta inventaris 74 komponen + remap token + gap engine |
 
 ---
 
@@ -143,8 +146,9 @@ Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header
 - **Foundations = full mirror** `reference` (355 warna primitif + 144 semantic grouped Light/Dark, di-generate `scripts/gen-foundations.mjs`); 12 text style; effects.
 - **Icon ASLI** — glyph Tabler via `figma.createNodeFromSvg`; komponen **`Icon`** (30 glyph) **swappable** per-instance + recolor per-konteks (`instance.iconColor`).
 - **Showcase otomatis** — tiap komponen dibungkus card di page `DSG · Components` (judul + deskripsi + when-to-use + count Variants/Properties/Nested + **grid varian berlabel sumbu**); card mengalir **kiri→kanan**.
-- **Komponen sesuai screenshot:** Icon, Button (15), IconButton (15), CustomButton, SplitButton (9), Breadcrumb — plus representatif lama: Input, Checkbox, Switch, Chip, Avatar, Alert, Card, Toast. (`components=14, variants=90, bindings=686`)
-- **Handover siap:** `design/templates/` (4 template + README HANDOVER). **Sisa:** rework Chip/StatusChip/Toast/FormControl/Input/RangeSlider/Dropdown/Tabs sesuai `screenshot/`.
+- **Gradient (Fase GRAD):** paint-styles `Gradients/*` (15 linear) ter-link sbg STYLE; tiap stop bound ke `gradient/gd-*`. Dipakai Chip/Toast.
+- **20 komponen ter-build** (semua atomic katalog selesai, screenshot-faithful): Icon · Button · IconButton · CustomButton · SplitButton · Breadcrumb · Chip · StatusChip · Toast · Input · Textarea · RichTextEditor · FormControl(+Master) · FormInput(Field/Master) · RangeSlider · ContextMenu(+ItemMaster) · Tabs. (`components=20, variants=210, bindings=4063, paints=15, pages=2`)
+- **Status terkini & next → [`docs/08-coverage-map.md`](docs/08-coverage-map.md)** (tracker hidup). **Next: eyeball Figma → Fase C2 (Basic).** Nambah komponen → `design/templates/`.
 
 > P0–P6 + REORG + UI 3-tab (overlay JSON additif, Check/Run staged, preset) sudah lolos. UI: 3 tab per-layer
 > + ⚡ Generate all + ⓘ; tiap Run = 1 layer; Run-with-custom aditif. Diverifikasi `test/staged.ts` + fault-injection.

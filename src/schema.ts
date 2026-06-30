@@ -35,6 +35,7 @@ export type TokenRefs = {
 	numbers: string[]
 	textStyles: string[]
 	effects: string[]
+	gradients: string[]
 }
 
 // Walk every SpecNode in components + pages and collect the token names they reference.
@@ -43,8 +44,10 @@ export function collectTokenRefs(s: any): TokenRefs {
 	const numbers = new Set<string>()
 	const textStyles = new Set<string>()
 	const effects = new Set<string>()
+	const gradients = new Set<string>()
 	const walk = (n: any) => {
 		if (!n || typeof n !== "object") return
+		if (n.gradient) gradients.add(n.gradient)
 		if (n.fill && n.fill[0]) colors.add(n.fill[0])
 		if (n.stroke && n.stroke[0]) colors.add(n.stroke[0])
 		if (n.stroke && n.stroke[1]) numbers.add(n.stroke[1])
@@ -67,6 +70,7 @@ export function collectTokenRefs(s: any): TokenRefs {
 		numbers: [...numbers],
 		textStyles: [...textStyles],
 		effects: [...effects],
+		gradients: [...gradients],
 	}
 }
 
@@ -139,6 +143,8 @@ export function checkDoc(doc: any): CheckResult {
 	for (const r of refs.numbers) if (!numberNames.has(r)) warnings.push(`unknown number token "${r}" — not defined in foundations`)
 	for (const r of refs.textStyles) if (!textNames.has(r)) warnings.push(`unknown text style "${r}" — not defined in foundations`)
 	for (const r of refs.effects) if (!effectNames.has(r)) warnings.push(`unknown effect style "${r}" — not defined in foundations`)
+	const gradientNames = new Set<string>((((tokens as any).paintStyles as any[]) || []).map((g: any) => g && g.name))
+	for (const r of refs.gradients) if (!gradientNames.has(r)) warnings.push(`unknown gradient "${r}" — not defined in foundations paint-styles`)
 
 	// Foundation hygiene — so a NEW token merges in cleanly & seamlessly:
 	//   (a) number tokens carry a scope-defining prefix (stroke/ , radius/ , space/),

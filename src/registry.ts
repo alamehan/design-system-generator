@@ -11,11 +11,15 @@ export const REG = {
 	numbers: new Map<string, NumEntry>(),
 	textStyles: new Map<string, string>(), // token name -> Figma style id
 	effectStyles: new Map<string, string>(),
+	// Gradient paint styles: name -> { id (Figma paint-style id, or null under the stub / no API),
+	// paint (the pre-resolved, variable-bound GRADIENT_LINEAR paint used to fill nodes directly) }.
+	paintStyles: new Map<string, { id: string | null; paint: any }>(),
 	reset() {
 		this.colors.clear()
 		this.numbers.clear()
 		this.textStyles.clear()
 		this.effectStyles.clear()
+		this.paintStyles.clear()
 	},
 }
 

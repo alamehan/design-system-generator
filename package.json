@@ -11,6 +11,7 @@
 		"test": "tsx test/harness.ts",
 		"test:staged": "tsx test/staged.ts",
 		"test:toy": "tsx test/harness.ts examples/toy.json",
+		"fingerprint": "node scripts/fingerprint.mjs",
 		"check": "npm run typecheck && npm run test && npm run test:staged && npm run test:toy && npm run build"
 	},
 	"devDependencies": {

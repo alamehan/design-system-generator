@@ -20,3 +20,17 @@ export function hexToRgba(hex: string): { r: number; g: number; b: number; a: nu
 export function solid(hex: string): any {
 	return { type: "SOLID", color: hexToRgb(hex) }
 }
+
+// A linear-gradient paint (left→right by default via the identity gradientTransform). `stops` are
+// pre-resolved { position, color, boundVariables? } objects — see resolveGradientPaint in
+// render/layout.ts, which resolves each stop's hex from REG and binds it to its DS variable.
+export function linearGradientPaint(stops: any[]): any {
+	return {
+		type: "GRADIENT_LINEAR",
+		gradientTransform: [
+			[1, 0, 0],
+			[0, 1, 0],
+		],
+		gradientStops: stops,
+	}
+}

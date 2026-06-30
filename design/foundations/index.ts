@@ -15,5 +15,6 @@ import semantic from "./semantic"
 import dimensions from "./dimensions"
 import typography from "./typography"
 import effects from "./effects"
+import paintStyles from "./paint-styles"
 
-export default { primitives, semantic, dimensions, typography, effects }
+export default { primitives, semantic, dimensions, typography, effects, paintStyles }

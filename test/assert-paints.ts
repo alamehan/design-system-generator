@@ -71,3 +71,37 @@ export function checkFillRoles(schema: any): string[] {
 	for (const p of schema.pages || []) walk(p.node, `page ${p.name}`)
 	return errors
 }
+
+// Fase GRAD — every gradient in the foundations materializes as a Figma paint style
+// "Gradients/<name>" with a LINEAR gradient whose token-stops are bound to variables, and the
+// count matches the data exactly (output count == input count). Literal-hex stops need no binding.
+export function checkGradients(schema: any, figma: any): string[] {
+	const errors: string[] = []
+	const defs: any[] = (schema && schema.tokens && schema.tokens.paintStyles) || []
+	const created: any[] = (figma && figma._created && figma._created.paintStyles) || []
+	const grads = created.filter((s) => s && typeof s.name === "string" && s.name.indexOf("Gradients/") === 0)
+	if (grads.length !== defs.length)
+		errors.push(`gradient paint styles = ${grads.length}, expected ${defs.length} (output count must equal input count)`)
+	for (const def of defs) {
+		const ps = grads.find((s) => s.name === "Gradients/" + def.name)
+		if (!ps) {
+			errors.push(`gradient "${def.name}": no paint style "Gradients/${def.name}" created`)
+			continue
+		}
+		const paint = (ps.paints || [])[0]
+		if (!paint || paint.type !== "GRADIENT_LINEAR") {
+			errors.push(`gradient "${def.name}": paint is not GRADIENT_LINEAR`)
+			continue
+		}
+		const stops = paint.gradientStops || []
+		if (stops.length !== (def.stops || []).length)
+			errors.push(`gradient "${def.name}": ${stops.length} stops, expected ${(def.stops || []).length}`)
+		;(def.stops || []).forEach((s: any, i: number) => {
+			const rendered = stops[i]
+			if (!rendered) return
+			if (s.token && !(rendered.boundVariables && rendered.boundVariables.color && rendered.boundVariables.color.id))
+				errors.push(`gradient "${def.name}" stop ${i} (${s.token}): not bound to a variable`)
+		})
+	}
+	return errors
+}

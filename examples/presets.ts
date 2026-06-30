@@ -92,7 +92,7 @@ const presets: Preset[] = [
 		id: "dashboard",
 		scope: "pages",
 		label: "Dashboard (uses existing components)",
-		description: "A new page composed entirely from EXISTING base components (Chip, Button, Card, Alert). No custom component needed.",
+		description: "A new page composed entirely from EXISTING base components (Chip, Button, Toast). No custom component needed.",
 		doc: {
 			pages: [
 				{
@@ -105,12 +105,12 @@ const presets: Preset[] = [
 							{ kind: "text", value: "Dashboard", style: "title/md", color: "system/text-head" },
 							{
 								kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8], children: [
-									{ kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Live" } },
+									{ kind: "instance", component: "Chip", props: { style: "Colored", type: "MD-1" }, overrides: { text: "Live" } },
 									{ kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "New report" } },
 								],
 							},
-							{ kind: "instance", component: "Card", overrides: { text: "Revenue" } },
-							{ kind: "instance", component: "Alert", props: { type: "Success" }, overrides: { text: "All systems operational." } },
+							{ kind: "instance", component: "Toast", props: { style: "Filled", type: "Info" }, overrides: { text: "Revenue up 12%" } },
+							{ kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "All systems operational." } },
 						],
 					},
 				},

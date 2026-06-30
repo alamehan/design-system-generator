@@ -3,12 +3,13 @@
 //   frame · text · icon · box · divider · spacer · instance
 
 import { CFG, MASTERS, TYPO } from "../registry"
-import { ICONS } from "../icons.generated"
+import { ICONS } from "../icons"
 import {
 	add,
 	af,
 	align,
 	applyEffectStyle,
+	applyGradientFill,
 	applyTextStyle,
 	bindStrokeColorOnly,
 	gap,
@@ -57,7 +58,8 @@ export async function applyFrame(f: any, node: any): Promise<void> {
 	if (node.pad) pad(f, node.pad[0], node.pad[1])
 	if (node.gap) gap(f, node.gap[0], node.gap[1])
 	if (node.radius) radius(f, node.radius[0], node.radius[1])
-	if (node.fill) setFillToken(f, node.fill[0], node.fill[1])
+	if (node.gradient) await applyGradientFill(f, node.gradient)
+	else if (node.fill) setFillToken(f, node.fill[0], node.fill[1])
 	// No fill token declared -> clear any default paint (e.g. Figma's default white frame fill)
 	// so we never ship a raw, unbound color. A frame with no fill token is intentionally transparent.
 	else try { f.fills = [] } catch {}
@@ -73,6 +75,10 @@ export async function applyFrame(f: any, node: any): Promise<void> {
 	}
 	// width is resolved AFTER children are appended (pinWidth resets sizing modes).
 	if (typeof node.width === "number") pinWidth(f, node.width)
+	// minHeight: a FLOOR on an auto-height (hug) frame — the frame is at least this tall when its content
+	// is short, but GROWS when content is taller (e.g. a textarea/editor area). Replaces the old
+	// "invisible spacer" hack. Set LAST so pinWidth's resize can't clear it; feature-detected + wrapped.
+	if (typeof node.minHeight === "number") try { f.minHeight = node.minHeight } catch {}
 }
 
 export async function buildSpecInto(target: any, spec: any): Promise<void> {
@@ -94,7 +100,7 @@ async function makeStyledText(node: any): Promise<any> {
 	return t
 }
 
-function makeBox(node: any): any {
+async function makeBox(node: any): Promise<any> {
 	const f = af("box", "HORIZONTAL")
 	try { f.resize(node.w || 8, node.h || 8) } catch {}
 	try {
@@ -102,7 +108,8 @@ function makeBox(node: any): any {
 		f.counterAxisSizingMode = "FIXED"
 	} catch {}
 	if (node.radius) radius(f, node.radius[0], node.radius[1])
-	if (node.fill) setFillToken(f, node.fill[0], node.fill[1])
+	if (node.gradient) await applyGradientFill(f, node.gradient)
+	else if (node.fill) setFillToken(f, node.fill[0], node.fill[1])
 	if (node.stroke) setStrokeToken(f, node.stroke[0], node.stroke[1], node.stroke[2], node.stroke[3])
 	return f
 }
@@ -209,6 +216,41 @@ async function makeInstance(node: any): Promise<any> {
 	}
 	// Per-instance icon color override (e.g. an Icon instance turns white inside a Filled button).
 	if (node.iconColor) recolorIcon(inst, node.iconColor)
+	// Per-instance icon SIZE override — the Icon master renders its glyph at 20px; rescale the whole
+	// instance so one master serves a 16px breadcrumb chevron, an 18px button plus, a 12px tick, etc.
+	// Feature-detected + wrapped (the stub has no rescale → safe no-op; the harness checks binding/
+	// structure, not pixels). 20 == the Icon master glyph size (design/components/icon.ts).
+	if (typeof node.iconSize === "number" && node.iconSize > 0) {
+		try { if (typeof inst.rescale === "function") inst.rescale(node.iconSize / 20) } catch {}
+	}
+	// Per-instance RECOLOR override — re-bind the instance's ROOT fill / stroke / first-text color to
+	// new tokens, so ONE master serves many color presets (e.g. StatusChip = Chip(MD-1) recolored per
+	// status). fill = [token, hexFallback]; stroke = [token, weightToken, hexFallback, weightFallback];
+	// text = [token, hexFallback]. Icons recolor via `iconColor` above. All bound to variables, never raw.
+	if (node.recolor) {
+		const rc = node.recolor
+		if (rc.fill) try { setFillToken(inst, rc.fill[0], rc.fill[1]) } catch {}
+		if (rc.stroke) try { setStrokeToken(inst, rc.stroke[0], rc.stroke[1], rc.stroke[2], rc.stroke[3]) } catch {}
+		if (rc.text) { const tt = firstText(inst); if (tt) try { setFillToken(tt, rc.text[0], rc.text[1]) } catch {} }
+	}
+	// Per-instance HIDE override — set children invisible so one master serves a "with/without X" usage
+	// (e.g. a text-only Tab = a Button with both icons hidden). Entries: a NUMBER hides that direct child
+	// by index; a STRING hides every descendant whose name OR type matches (recursive — e.g. "Icon" hides
+	// nested Icon instances, "TEXT" hides text nodes). Hidden children are excluded from auto-layout in
+	// real Figma (the master reflows) but still EXIST, so the nested-instance count is unchanged.
+	if (Array.isArray(node.hide) && node.hide.length) {
+		const names = new Set(node.hide.filter((h: any) => typeof h === "string"))
+		for (const h of node.hide) {
+			if (typeof h === "number") { const ch = inst.children && inst.children[h]; if (ch) try { ch.visible = false } catch {} }
+		}
+		if (names.size) {
+			const hideWalk = (n: any) => {
+				if (names.has(n.name) || names.has(n.type)) try { n.visible = false } catch {}
+				for (const ch of n.children || []) hideWalk(ch)
+			}
+			try { for (const ch of inst.children || []) hideWalk(ch) } catch {}
+		}
+	}
 	instanceLog.resolved++
 	return inst
 }
@@ -224,7 +266,7 @@ export async function renderSpecNode(node: any): Promise<any> {
 		case "text":
 			return makeStyledText(node)
 		case "box":
-			return makeBox(node)
+			return await makeBox(node)
 		case "icon":
 			return makeIcon(node)
 		case "divider":

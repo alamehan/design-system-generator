@@ -30,6 +30,19 @@ function countRendered(node: any): number {
 	return n
 }
 
+function propsMatch(have: Record<string, string>, want: Record<string, string>): boolean {
+	for (const k of Object.keys(want || {})) if (String((have || {})[k]) !== String(want[k])) return false
+	return true
+}
+
+// every `instance` spec node in an authored tree (kind === "instance"); a leaf placement.
+function collectInstances(node: any, acc: any[]): any[] {
+	if (!node || typeof node !== "object") return acc
+	if (node.kind === "instance") acc.push(node)
+	for (const ch of node.children || []) collectInstances(ch, acc)
+	return acc
+}
+
 function walkMissing(node: any, out: string[]): void {
 	if (!node) return
 	if (typeof node.name === "string" && node.name.indexOf("missing:") === 0) out.push(node.name)
@@ -55,6 +68,29 @@ export function checkComposites(schema: any): string[] {
 			if (rendered < declared)
 				errors.push(`${comp.name} ${JSON.stringify(bv.props)}: declared ${declared} instance(s) but rendered ${rendered}`)
 		})
+	}
+
+	// C1-c — a component-internal `instance` whose props match NO variant of its target silently
+	// falls back to variant[0] in makeInstance, rendering the WRONG variant with NO error (and the
+	// "missing:"/count guards above don't catch it — a real INSTANCE still renders). checkPages
+	// guards this for PAGE instances; mirror it for COMPONENT-internal instances (Input/Chip/Toast
+	// nest an Icon instance; SplitButton/Breadcrumb nest Button/IconButton/CustomButton). This is the
+	// guard that makes a mistyped Icon glyph (props.glyph) fail loud instead of rendering glyph #0.
+	// Headless: authored spec props vs the target master's variant props (MASTERS fully populated
+	// post-pipeline, since this runs after runAll).
+	for (const comp of schema.components || []) {
+		for (const v of comp.variants || []) {
+			for (const inst of collectInstances(v.node, [])) {
+				if (!inst.props || !Object.keys(inst.props).length) continue
+				const tm = MASTERS.get(inst.component)
+				if (!tm) {
+					errors.push(`${comp.name} ${JSON.stringify(v.props)}: instance references unknown component "${inst.component}"`)
+					continue
+				}
+				if (!tm.variants.find((x: any) => propsMatch(x.props, inst.props)))
+					errors.push(`${comp.name} ${JSON.stringify(v.props)}: instance ${inst.component} props ${JSON.stringify(inst.props)} match no variant (would fall back to variant[0])`)
+			}
+		}
 	}
 	return errors
 }

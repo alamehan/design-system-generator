@@ -3,7 +3,7 @@
 // call is feature-detected and wrapped so the same code runs under the headless stub.
 
 import { REG } from "../registry"
-import { solid } from "./color"
+import { hexToRgba, linearGradientPaint, solid } from "./color"
 
 export const TAG = "dsg"
 
@@ -104,6 +104,49 @@ export function setFillToken(node: any, token: string, fallback: string): void {
 		} catch {}
 	}
 	try { node.fills = [paint] } catch {}
+}
+
+// ---- gradient binders (Fase GRAD) ----
+// Resolve a paint-styles gradient DEFINITION into a Figma GRADIENT_LINEAR paint: each stop's color
+// is resolved from REG (token -> literal hex fallback) and BOUND to that token's variable when
+// available, so the gradient re-themes exactly like a solid token fill. Literal-hex stops (the
+// hardcoded Instagram gradient) bind to nothing.
+export function resolveGradientPaint(def: any): any {
+	const stops = ((def && def.stops) || []).map((s: any) => {
+		const e = s.token ? REG.colors.get(s.token) : null
+		const hex = (e && e.hex) || s.hex || "#000000"
+		const stop: any = { position: typeof s.position === "number" ? s.position : 0, color: hexToRgba(hex) }
+		if (e && e.variable && hasVars()) stop.boundVariables = { color: { type: "VARIABLE_ALIAS", id: e.variable.id } }
+		return stop
+	})
+	return linearGradientPaint(stops)
+}
+
+// Fill a node with a named gradient paint style (design/foundations/paint-styles). PREFERS LINKING
+// the node to the real Figma paint style "Gradients/<name>" (via setFillStyleIdAsync — same pattern
+// as applyEffectStyle/applyTextStyle) so Figma shows it as a proper STYLE reference, not a raw /
+// detached gradient. The variable-bound inline paint is applied first as a fallback render (stub or
+// no paint-style API). An unknown name leaves the node transparent (checkDoc warns at author time).
+export async function applyGradientFill(node: any, name: string): Promise<void> {
+	const entry = REG.paintStyles.get(name)
+	if (!entry) {
+		try { node.fills = [] } catch {}
+		return
+	}
+	// 1) inline bound paint first — guarantees a correct render even if style-linking is unavailable.
+	if (entry.paint) {
+		try { node.fills = [entry.paint] } catch {}
+	}
+	// 2) then LINK to the named paint style so the node "uses" Gradients/<name> (not a raw gradient).
+	if (entry.id) {
+		try {
+			if (typeof node.setFillStyleIdAsync === "function") {
+				await node.setFillStyleIdAsync(entry.id)
+				return
+			}
+		} catch {}
+		try { node.fillStyleId = entry.id } catch {}
+	}
 }
 
 export function setStrokeToken(

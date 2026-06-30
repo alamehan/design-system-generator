@@ -6,7 +6,7 @@
 //
 // Returns string[] of failures (empty = green).
 
-import { hasIcon } from "../src/icons.generated"
+import { hasIcon } from "../src/icons"
 
 export function checkIcons(schema: any): string[] {
 	const errors: string[] = []

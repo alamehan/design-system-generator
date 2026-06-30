@@ -4,8 +4,6 @@
 //   instance.component · must match a component `name` (see design/components).
 //   instance.props     · picks the variant (props-matched against that component's variants).
 //   instance.overrides · { text } replaces the instance's first text node.
-//
-// This page is rendered onto its own tagged Figma page "DSG · Sample".
 export default {
 	name: "Sample",
 	node: {
@@ -20,35 +18,27 @@ export default {
 				],
 			},
 			{
-				kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8], children: [
-					{ kind: "instance", component: "Avatar", overrides: { text: "AB" } },
-					{
-						kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
-							{ kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
-							{ kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" },
-						],
-					},
+				kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children: [
+					{ kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
+					{ kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" },
 				],
 			},
 			{
 				kind: "frame", dir: "row", width: "hug", gap: ["space/xs", 6], children: [
-					{ kind: "instance", component: "Chip", props: { type: "Brand" }, overrides: { text: "Pro" } },
-					{ kind: "instance", component: "Chip", props: { type: "Success" }, overrides: { text: "Verified" } },
+					{ kind: "instance", component: "Chip", props: { style: "Colored", type: "MD-1" }, overrides: { text: "Pro" } },
+					{ kind: "instance", component: "Chip", props: { style: "Gradient", type: "MD-1" }, overrides: { text: "Verified" } },
 				],
 			},
-			{ kind: "instance", component: "Card", overrides: { text: "Account details" } },
-			{ kind: "instance", component: "Input", props: { type: "Default" }, overrides: { text: "Display name" } },
-			{ kind: "instance", component: "Input", props: { type: "Error" }, overrides: { text: "Email" } },
-			{ kind: "instance", component: "Checkbox", props: { type: "On" }, overrides: { text: "Email me product updates" } },
-			{ kind: "instance", component: "Switch", props: { type: "On" }, overrides: { text: "Two-factor authentication" } },
-			{ kind: "instance", component: "Alert", props: { type: "Info" }, overrides: { text: "Your storage is almost full." } },
+			{ kind: "instance", component: "FormInputUsed", props: { type: "Basic", state: "Inactive" }, overrides: { text: "Display name" } },
+			{ kind: "instance", component: "FormControlMaster", props: { type: "CheckboxSelected", state: "Enabled" }, overrides: { text: "Email me product updates" } },
+			{ kind: "instance", component: "FormControlMaster", props: { type: "SwitchSelected", state: "Enabled" }, overrides: { text: "Two-factor authentication" } },
 			{
 				kind: "frame", dir: "row", width: "hug", gap: ["space/sm", 8], children: [
 					{ kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Save changes" } },
 					{ kind: "instance", component: "Button", props: { type: "Outlined" }, overrides: { text: "Cancel" } },
 				],
 			},
-			{ kind: "instance", component: "Toast", props: { type: "Success" }, overrides: { text: "Settings saved" } },
+			{ kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "Settings saved" } },
 		],
 	},
 }
