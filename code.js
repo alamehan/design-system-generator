@@ -603,17 +603,17 @@
         add(descBlock, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
       add(card2, descBlock, { fillW: true });
     }
-    const rule = af("rule", "HORIZONTAL");
+    const rule2 = af("rule", "HORIZONTAL");
     try {
-      rule.resize(100, 1);
+      rule2.resize(100, 1);
     } catch (e) {
     }
     try {
-      rule.counterAxisSizingMode = "FIXED";
+      rule2.counterAxisSizingMode = "FIXED";
     } catch (e) {
     }
-    setFillToken(rule, "system/border-soft", "#E5E7EB");
-    add(card2, rule, { fillW: true });
+    setFillToken(rule2, "system/border-soft", "#E5E7EB");
+    add(card2, rule2, { fillW: true });
     add(card2, await buildVariantBlock(comp, entry));
     return card2;
   }
@@ -3946,13 +3946,55 @@
   var design_default = { meta: meta_default, tokens: foundations_default, components: components_default, pages: pages_default };
 
   // examples/presets.ts
+  var memberRow = (name, email, status) => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["SPACE_BETWEEN", "CENTER"],
+    pad: ["space/xs", "space/3xs"],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MIN", "CENTER"],
+        gap: ["space/sm", 8],
+        children: [
+          { kind: "box", w: 36, h: 36, radius: ["radius/full", 9999], fill: ["brand/brand-surface-soft", "#DBEAFE"] },
+          {
+            kind: "frame",
+            dir: "col",
+            width: "hug",
+            align: ["MIN", "MIN"],
+            gap: ["space/3xs", 2],
+            children: [
+              { kind: "text", value: name, style: "body/md-bold", color: "system/text-head" },
+              { kind: "text", value: email, style: "body/sm", color: "system/text-mute" }
+            ]
+          }
+        ]
+      },
+      {
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MIN", "CENTER"],
+        gap: ["space/sm", 8],
+        children: [
+          { kind: "instance", component: "StatusChip", props: { type: status } },
+          { kind: "instance", component: "IconButton", props: { type: "Ghost", state: "Default" } }
+        ]
+      }
+    ]
+  });
+  var rule = () => ({ kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" });
   var presets = [
-    // ── FOUNDATIONS ──────────────────────────────────────────────────────────────────────────
+    // ── THEME ────────────────────────────────────────────────────────────────────────────────
     {
       id: "theme-green",
       scope: "foundations",
-      label: "Theme: brand \u2192 green",
-      description: "Token overlay: re-point the brand color family to green. Run Foundations, then Components, to see it.",
+      label: "Theme \xB7 Brand \u2192 green",
+      description: "Re-point the brand color family to green \u2014 components & pages recolor live via the variables.",
       doc: {
         tokens: {
           semantic: {
@@ -3967,8 +4009,8 @@
     {
       id: "badge",
       scope: "components",
-      label: "Badge (notification pill)",
-      description: "A new single-variant component \u2014 a small red count pill. Bound to existing tokens.",
+      label: "Component \xB7 Badge",
+      description: "A small red notification pill \u2014 the smallest useful custom component.",
       doc: {
         components: [
           {
@@ -3997,8 +4039,8 @@
     {
       id: "stat",
       scope: "components",
-      label: "Stat (metric card)",
-      description: "A new metric card: big value + label, on a bordered surface. Uses existing tokens & styles only.",
+      label: "Component \xB7 Stat card",
+      description: "A metric card: big value + label on a bordered surface.",
       doc: {
         components: [
           {
@@ -4033,8 +4075,8 @@
     {
       id: "dashboard",
       scope: "pages",
-      label: "Dashboard (uses existing components)",
-      description: "A new page composed entirely from EXISTING base components (Chip, Button, Toast). No custom component needed.",
+      label: "Page \xB7 Mini dashboard",
+      description: "A small screen composed from a few base components (Chip, Button, Toast).",
       doc: {
         pages: [
           {
@@ -4062,6 +4104,101 @@
                 },
                 { kind: "instance", component: "Toast", props: { style: "Filled", type: "Info" }, overrides: { text: "Revenue up 12%" } },
                 { kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "All systems operational." } }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      id: "app-screen",
+      scope: "pages",
+      label: "Page \xB7 Full app screen",
+      description: "A complete, realistic screen built ONLY from base components: breadcrumbs, header actions, tabs, search toolbar, a member list with status chips, and a toast.",
+      doc: {
+        pages: [
+          {
+            name: "App Screen",
+            node: {
+              kind: "frame",
+              dir: "col",
+              width: 960,
+              align: ["MIN", "MIN"],
+              pad: ["space/xxl", "space/xxl"],
+              gap: ["space/lg", 12],
+              fill: ["system/surface-soft", "#F9FAFB"],
+              children: [
+                { kind: "instance", component: "Breadcrumbs", props: { state: "Basic" } },
+                {
+                  kind: "frame",
+                  dir: "row",
+                  width: "fill",
+                  align: ["SPACE_BETWEEN", "CENTER"],
+                  children: [
+                    {
+                      kind: "frame",
+                      dir: "col",
+                      width: "hug",
+                      align: ["MIN", "MIN"],
+                      gap: ["space/3xs", 2],
+                      children: [
+                        { kind: "text", value: "Team members", style: "title/lg-bold", color: "system/text-head" },
+                        { kind: "text", value: "Manage who has access to this workspace.", style: "body/sm", color: "system/text-mute" }
+                      ]
+                    },
+                    {
+                      kind: "frame",
+                      dir: "row",
+                      width: "hug",
+                      align: ["MIN", "CENTER"],
+                      gap: ["space/sm", 8],
+                      children: [
+                        { kind: "instance", component: "Button", props: { type: "Outlined", state: "Default" }, overrides: { text: "Export" } },
+                        { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Invite member" } }
+                      ]
+                    }
+                  ]
+                },
+                { kind: "instance", component: "Tabs", props: { type: "Basic Text Only" } },
+                {
+                  kind: "frame",
+                  dir: "row",
+                  width: "fill",
+                  align: ["SPACE_BETWEEN", "CENTER"],
+                  children: [
+                    { kind: "instance", component: "FormInputUsed", props: { type: "Search with Icon", state: "Inactive" } },
+                    {
+                      kind: "frame",
+                      dir: "row",
+                      width: "hug",
+                      align: ["MIN", "CENTER"],
+                      gap: ["space/sm", 8],
+                      children: [
+                        { kind: "instance", component: "Button", props: { type: "Tonal", state: "Default" }, overrides: { text: "Filters" } },
+                        { kind: "instance", component: "IconButton", props: { type: "Ghost", state: "Default" } }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  kind: "frame",
+                  dir: "col",
+                  width: "fill",
+                  align: ["MIN", "MIN"],
+                  pad: ["space/lg", "space/lg"],
+                  gap: ["space/sm", 8],
+                  radius: ["radius/lg", 8],
+                  fill: ["neutral/pure-white", "#FFFFFF"],
+                  stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+                  children: [
+                    memberRow("Raihan A.", "raihan.a@example.com", "Success"),
+                    rule(),
+                    memberRow("Sinta W.", "sinta.w@example.com", "Warning"),
+                    rule(),
+                    memberRow("Bagus P.", "bagus.p@example.com", "Default")
+                  ]
+                },
+                { kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "All changes saved." } }
               ]
             }
           }

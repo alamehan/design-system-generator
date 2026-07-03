@@ -116,23 +116,28 @@ Panel plugin = **2 tab** (**Core** · **Advanced**) + tombol **ⓘ** (info). Tek
   variables/styles live dibaca balik (tweak custom spt brand→green **tetap green** setelah restart, tidak
   di-reset ke base), master komponen ditemukan lagi dari page "DSG · Components" (custom component ikut),
   dan badge ✓ + gating langsung mencerminkan kondisi file. Ada notice "session restored" di tab Core.
-- **Tab Advanced = editor + live preview + builder** dalam satu layar (window auto-melebar). Alur di
-  header: **① + Add / edit JSON (kiri) → ② preview langsung (kanan) → ③ ⚡ Generate**. Pertama kali
-  dibuka, editor sudah berisi **contoh kecil yang jalan** (HelloBadge + page) — preview langsung tampil.
-  - **Editor** — SATU dokumen JSON gabungan `{ "tokens": {…}, "components": […], "pages": […] }`:
-    syntax highlight, nomor baris, no-wrap, auto-indent, auto-close kurung/kutip, Tab/Shift-Tab,
-    tombol **Format**, isi tersimpan otomatis (localStorage + clientStorage — bertahan tutup-buka plugin).
-    Validasi live: JSON rusak → **baris:kolom** (klik = lompat); valid → count tokens/components/pages
-    + hasil Check penuh (error blocking vs warning).
+- **Tab Advanced — Progressive Disclosure.** Tampilan default SENGAJA minim: satu toolbar (**+ Add ▾** ·
+  scope **My changes/Everything** · zoom · **{} JSON** · **📖 Guide** · **⚡ Generate**) + status bar +
+  **preview full-width**. Kompleksitas disembunyikan tapi selalu satu klik: editor JSON di balik toggle
+  **{} JSON** (state diingat; insert block otomatis membukanya), builder lama dilebur ke dropdown
+  **+ Add**, referensi penuh di **📖 Guide**. Pertama kali dibuka, dokumen sudah berisi **contoh kecil
+  yang jalan** (HelloBadge + page) — preview langsung tampil.
+  - **Editor** (di balik {} JSON) — SATU dokumen JSON gabungan `{ "tokens": {…}, "components": […],
+    "pages": […] }`: syntax highlight, nomor baris, no-wrap, auto-indent, auto-close kurung/kutip,
+    Tab/Shift-Tab, **Format**, isi tersimpan otomatis (localStorage + clientStorage — bertahan
+    tutup-buka plugin). Validasi live: JSON rusak → **baris:kolom** (klik = lompat); valid → count
+    tokens/components/pages + hasil Check penuh (error blocking vs warning).
   - **📖 Guide** (di samping judul editor) — modal tutorial lengkap cara menyusun JSON: skema dokumen,
     grammar SpecNode, override instance, golden rules, contoh utuh, plus **inventaris live** base library
     (komponen + props, semantic/primitive colors, text styles, dll). Tombol **⧉ Copy for AI** menyalin
     SELURUH panduan + inventaris lengkap (tiap nilai prop, tiap token, tiap glyph Icon) sebagai teks —
     tempel ke AI mana pun dan AI itu langsung bisa menghasilkan dokumen tokens/components/pages yang valid.
-  - **Builder** (kolom kiri) — dua interaksi yang disengaja simpel: **+ Add** (preset / token /
-    komponen / page — di-MERGE aman ke dokumen via engine, selalu valid, masuk section yang benar
-    apa pun posisi kursor) dan **Insert** (khusus building block frame/text/icon/… — masuk di kursor,
-    untuk mengedit isi `children` sebuah komponen; indent & koma otomatis + auto-Format).
+  - **+ Add ▾** (dropdown) — grup: Start here (contoh kecil) · **Presets** (5 kurasi: Theme brand→green ·
+    Component Badge · Component Stat card · Page mini dashboard · **Page Full app screen** — layar utuh
+    realistis yang disusun murni dari komponen base: breadcrumbs, header + tombol, tabs, search toolbar,
+    daftar member ber-StatusChip, toast) · Add tokens · Add a component · Add a page — semua di-MERGE
+    aman via engine (selalu JSON valid, masuk section benar apa pun posisi kursor) · Blocks (insert di
+    kursor; otomatis membuka editor).
   - **Preview** (kolom kanan) — **default scope `My changes`: cermin dokumenmu**. + Add / ketik →
     langsung terlihat (auto-refresh, atau **↻ Refresh** / Ctrl+Enter). Scope **Everything** = seluruh
     sistem untuk browsing. **Preview mengikuti FILE, bukan cuma base**: warna variable live canvas ikut

@@ -96,8 +96,13 @@ validate(schema)
 The plugin UI (`ui.html`) has **two tabs** — **`Core`** (the base system: three ordered action cards
 `1 Foundations · 2 Components · 3 Pages`, each with a short description + **▸ Run** + gating hint +
 status + a "✓ generated" badge, and **⚡ Generate all** as the fourth card at the bottom) and
-**`Advanced`** — Builder | Editor | Preview in one screen (the window auto-resizes to 1120×760 via a
-`resize` message → `figma.ui.resize`; back to 420×640 on Core):
+**`Advanced`** — PROGRESSIVE DISCLOSURE: the default surface is just one toolbar (**+ Add ▾** dropdown ·
+scope segmented · zoom · **{} JSON** toggle · **📖 Guide** · **⚡ Generate**) + the plain-language status
+bar + a **full-width preview**. The complexity is one click away, never in your face: the JSON editor
+hides behind **{} JSON** (state persisted; block-inserts auto-open it), the old builder rail is folded
+into the **+ Add** dropdown (groups: Start here / Presets / tokens / component / page / blocks), and the
+full reference lives in **📖 Guide**. (Window auto-resizes to 1120×760 via a `resize` message →
+`figma.ui.resize`; back to 420×640 on Core.)
 
 - **Editor**: ONE combined JSON document `{ tokens?, components?, pages? }` (hand-rolled: line numbers,
   no-wrap, syntax highlight, auto-indent, auto-close pairs, Tab/Shift-Tab, Format/Ctrl+S; persisted to
@@ -130,11 +135,11 @@ status + a "✓ generated" badge, and **⚡ Generate all** as the fourth card at
   says WHAT is shown or WHY not (empty doc → a rich empty-state panel with action buttons; invalid JSON →
   "paused at line:col", last good render kept) — the tiny hint line was the #1 "why is it empty?" source.
   First run seeds the editor with a tiny WORKING example doc (`EXAMPLE_DOC`) instead of an empty skeleton.
-- **Builder**: two deliberate interactions — **“+ Add”** MERGES ready-made pieces (presets / tokens /
-  components / pages → `mergeOverlays` in `src/schema.ts`: mergeDoc semantics on two PARTIAL docs; always
-  valid JSON, lands in the right section regardless of cursor — the foolproof path) and **“Insert”** for
-  SpecNode BLOCKS only (frame/text/icon/… at the cursor, indent- and comma-aware, auto-Format — the
-  power-user path for editing inside a component's `children`).
+- **+ Add dropdown** (was the builder rail): two deliberate interactions — ready-made pieces (presets /
+  tokens / components / pages) MERGE via `mergeOverlays` in `src/schema.ts` (mergeDoc semantics on two
+  PARTIAL docs; always valid JSON, lands in the right section regardless of cursor — the foolproof path),
+  while SpecNode BLOCKS (frame/text/icon/…) INSERT at the cursor (indent- and comma-aware, auto-Format,
+  auto-opens the editor — the power-user path for editing inside a component's `children`).
 
 The UI posts `{ type:"run", stage, kind, overlay }` (`kind` = `base` | `custom`) to `src/main.ts`.
 Advanced Generate sends `stage:"document"` → `runCustomDocument` in `src/pipeline.ts` (commit exactly
@@ -176,10 +181,12 @@ a **confirmation modal** before every run (Esc closes modals), and **English** t
   unknown instance components, and **foundation hygiene** — a number token without a scope prefix
   (`stroke/`/`radius/`/`space/`), a semantic/dimension token missing a value for some mode, or a name
   without a `/` group. All messages are English (they surface in the UI).
-- **Presets** (`examples/presets.ts`): sample overlays, shipped to the UI by `main.ts` (as `doc` objects
-  in `init`) and listed in the Advanced Builder's "Presets (merge into doc)" group. Input is **JSON** (the
-  Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes `checkDoc` so a broken
-  sample can never ship. (The `scope` field remains as metadata.)
+- **Presets** (`examples/presets.ts`): a CURATED set of five sample overlays (one per idea — theme
+  retheme, Badge, Stat card, mini dashboard page, and **"Page · Full app screen"**: a realistic full
+  screen composed ONLY from base components), shipped to the UI by `main.ts` (as `doc` objects in `init`)
+  and listed in the Advanced **+ Add** menu. Input is **JSON** (the Figma sandbox can't `eval` TS).
+  `test/staged.ts` asserts every preset passes `checkDoc` so a broken sample can never ship. (The `scope`
+  field remains as metadata.)
 - **Session restore** (`src/rehydrate.ts`): the registries are per-session memory but the canvas
   outlives them. On `ready`, `main.ts` rehydrates EMPTY registries from the LIVE document —
   `rehydrateFoundations` reads the three collections by name (first-mode values; theme aliases resolved

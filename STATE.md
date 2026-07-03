@@ -4,14 +4,14 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        c8cae2251433ce2b
+ROOT        1c953dc0f3da6a91
 FILES       101
 COMPONENTS  20 (files: 22)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs
 PAGES       2  Sample, Gradients
 
 --- manifest (sha256[16]  path) ---
-43d0e6faa7ee1337  CLAUDE.md
-756e80bb2d10e9b4  README.md
+4b333fd58bbe871e  CLAUDE.md
+4fdfe934600b4202  README.md
 ead2d89a54ef8480  design/README.md
 28f8bc121c1bb555  design/components/_form-control.ts
 5a33d64a99e9a562  design/components/_form-input.ts
@@ -61,9 +61,9 @@ c56cc95ee8136a26  docs/04-figma-api.md
 a835d207ab056281  docs/05-verification.md
 1bf9db8bcd1432a7  docs/06-roadmap.md
 0027027bf548a92e  docs/07-full-system-map.md
-8b8c1afc4beca3c3  docs/08-coverage-map.md
+b01b1a5b70ee079e  docs/08-coverage-map.md
 ec009e55ed447fc0  docs/MEMORY-AND-PLAN.md
-ac57c66ec5d888a8  examples/presets.ts
+a2a4387912bdcd6f  examples/presets.ts
 33e6f5477883fc1a  examples/toy.json
 73a43307e5d0af1f  manifest.json
 865fdccfcb3c0d3b  package.json
@@ -110,4 +110,4 @@ f48bc96ba3e538c8  test/assert-variant-layout.ts
 b6275cf869c1295f  test/preview.ts
 7c2b6d7d7aa77c4c  test/staged.ts
 bfcf637458f912f3  tsconfig.json
-2d89ce71fbcfc9a7  ui.html
+e07738f202998b5a  ui.html

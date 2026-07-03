@@ -49,6 +49,27 @@
   cek titik-identik → **cek overlap bounding-box** (fault-injected: yCur+=1 → red overlap).
 - Stub fidelity: (dari sesi sebelumnya) `visible` masuk SCALAR_KEYS deepClone.
 
+**PROGRESSIVE DISCLOSURE + PRESET CURATION (3 Jul, putaran 5) ✅ — "Advanced masih super ramai":**
+- **Prinsip Progressive Disclosure diterapkan penuh.** Default surface Advanced kini MINIM: satu toolbar
+  (**+ Add ▾** · scope My changes/Everything · zoom · **{} JSON** · **📖 Guide** · **⚡ Generate**) +
+  status bar + **preview full-width**. Kompleksitas satu-klik-jauh: (a) **editor JSON tersembunyi** di
+  balik toggle `{} JSON` (state persist di localStorage; error JSON / insert block otomatis membukanya;
+  pesan status menunjuk "Open {} JSON"); (b) **builder rail dihapus** → dropdown **+ Add** (popover,
+  klik = langsung merge + preview; blocks = insert + auto-buka editor; klik-luar/Esc menutup);
+  (c) referensi penuh tetap di 📖 Guide. Baris deskripsi ①②③ dihapus (tak perlu lagi — UI-nya sendiri
+  yang bercerita). `↻ Refresh`/Format/Clear pindah ke pane editor (hanya relevan di sana).
+- **Presets dikurasi ulang** (`examples/presets.ts`): 5 preset, satu per ide, label seragam
+  "Kategori · Nama" — Theme · Brand→green / Component · Badge / Component · Stat card / Page · Mini
+  dashboard / **Page · Full app screen (BARU)** — layar utuh realistis 960px yang disusun MURNI dari
+  komponen base: Breadcrumbs → header (judul+subtitle vs Export/Invite) → Tabs → toolbar (FormInputUsed
+  search + Filters + IconButton) → kartu daftar member (avatar box + nama/email + StatusChip
+  Success/Warning/Default + IconButton, dipisah divider) → Toast success. Semua props dicek ke definisi
+  komponen; `test/staged.ts` I memvalidasi kelima preset lolos `checkDoc` (hijau, "5 presets").
+- `npm run check` hijau. **Eyeball pending:** buka Advanced → hanya toolbar+status+preview (bersih);
+  + Add ▾ → menu rapi ber-grup, klik "Page · Full app screen" → layar utuh muncul di preview; {} JSON
+  → editor muncul/persist setelah tutup-buka; insert block dari menu → editor otomatis terbuka; Esc/
+  klik-luar menutup menu.
+
 **UX REWORK ADVANCED + PREVIEW-IKUT-CANVAS (3 Jul, putaran 4) ✅ — dari feedback user pasca-eyeball:**
 - **Fix kecil:** kartu ⚡ Generate all di Core dikasih `margin-bottom: 20px` (nempel ke tepi bawah).
 - **BUG NYATA — preview tidak ikut canvas:** habis generate brand→green, preview Advanced tetap biru

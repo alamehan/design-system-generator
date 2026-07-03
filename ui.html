@@ -76,20 +76,29 @@
 			.guide-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 			.guide-head h2 { margin: 0; }
 
-			/* ─── Advanced tab: Builder | Editor | Preview ─────────────────────────────── */
-			.adv3 { display: flex; gap: 10px; height: calc(100vh - 142px); min-height: 360px; }
+			/* ─── Advanced tab — PROGRESSIVE DISCLOSURE ───────────────────────────────────
+			   Default surface = one toolbar + status bar + full-width preview. The JSON editor
+			   (the complex part) hides behind the "{} JSON" toggle; the old builder rail is now
+			   a compact "+ Add" dropdown; the full reference stays behind 📖 Guide. */
+			.advwrap { display: flex; flex-direction: column; height: calc(100vh - 112px); min-height: 380px; }
+			.adv-main { display: flex; gap: 10px; flex: 1 1 0; min-height: 0; }
 
-			.bl { width: 196px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow-y: auto; padding: 8px 9px; }
-			.bl h4 { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin: 8px 0 4px; }
-			.bl h4:first-child { margin-top: 0; }
-			.bl-item { display: flex; align-items: center; gap: 5px; padding: 2px 0; }
-			.bl-item span { flex: 1; font-size: 11px; line-height: 1.3; }
-			.bl-item button { font-size: 10px; padding: 2px 7px; flex: 0 0 auto; }
+			.addwrap { position: relative; flex: 0 0 auto; }
+			.addmenu { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: 300px; max-height: 440px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.14); padding: 6px; }
+			.addmenu.show { display: block; }
+			.addmenu h4 { font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); margin: 8px 6px 3px; }
+			.addmenu h4:first-child { margin-top: 2px; }
+			.addmenu .mi { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 5px 7px; cursor: pointer; }
+			.addmenu .mi:hover { background: var(--bg); }
+			.addmenu .mi b { display: block; font-size: 11px; font-weight: 600; color: var(--fg); }
+			.addmenu .mi small { display: block; font-size: 9.5px; color: var(--mut); line-height: 1.35; margin-top: 1px; }
 
 			.edc, .pvc { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-			.edc { flex: 1.1 1 0; min-width: 250px; }
-			.pvc { flex: 1.45 1 0; min-width: 280px; }
+			.edc { flex: 0 0 44%; min-width: 300px; }
+			.edc.closed { display: none; }
+			.pvc { flex: 1 1 0; min-width: 280px; }
 			.colbar { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex: 0 0 auto; flex-wrap: wrap; }
+			#edToggle.on { background: var(--bg); color: var(--fg); border-color: #cbd5e1; }
 
 			.ed-frame { display: flex; flex: 1 1 0; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
 			.ed-gutter { width: 44px; flex: 0 0 auto; background: #f3f4f6; border-right: 1px solid var(--line); overflow: hidden; position: relative; }
@@ -119,7 +128,6 @@
 			.pv-emptystate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 48px 24px; color: var(--mut); text-align: center; font-size: 11.5px; line-height: 1.55; }
 			.pv-emptystate .big { font-size: 30px; }
 			.pv-emptystate .actions { display: flex; gap: 8px; margin-top: 2px; flex-wrap: wrap; justify-content: center; }
-			.bl-help { font-size: 10px; color: var(--mut); line-height: 1.5; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
 			#advRunStatus { flex: 0 0 auto; max-height: 110px; overflow-y: auto; }
 
 			/* preview content chrome (elements the preview bundle emits) */
@@ -202,48 +210,52 @@
 			</div>
 		</div>
 
-		<!-- ADVANCED — one combined document: editor + live preview + builder -->
+		<!-- ADVANCED — progressive disclosure: toolbar + status + full-width preview by default;
+		     the JSON editor (the complexity) hides behind the "{} JSON" toggle. -->
 		<div class="panel" data-panel="advanced">
-			<p class="desc"><b>How it works:</b> ① build your document — click <b>+ Add</b> on the left or edit the JSON &nbsp;→&nbsp; ② the <b>preview (right) shows it instantly</b> &nbsp;→&nbsp; ③ <b>⚡ Generate</b> commits it to Figma (additive — same name updates, new name adds; nothing else is touched). New here? <b>📖 Guide</b>.</p>
-			<div class="adv3">
-				<!-- BUILDER -->
-				<aside class="bl" id="blList"></aside>
-
-				<!-- EDITOR -->
-				<section class="edc">
-					<div class="colbar">
-						<span class="cap">Document JSON</span>
-						<button id="guideBtn" class="ghost mini" title="How to author this JSON (and copy the guide for an AI)">📖 Guide</button>
-						<span class="grow"></span>
-						<button id="edFormat" class="ghost mini" title="Pretty-print (2-space). Ctrl+S">Format</button>
-						<button id="edClear" class="ghost mini" title="Empty the editor (and the saved draft)">Clear</button>
+			<div class="advwrap">
+				<div class="colbar">
+					<div class="addwrap">
+						<button id="addBtn" class="primary mini" title="Add a ready-made piece to your document — it shows up in the preview instantly">+ Add ▾</button>
+						<div id="addMenu" class="addmenu"></div>
 					</div>
-					<div class="ed-frame">
-						<div class="ed-gutter"><div id="edGutter">1</div></div>
-						<div class="ed-host">
-							<pre id="edHl" aria-hidden="true"></pre>
-							<textarea id="edTa" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+					<div class="seg" id="scopeSeg" title="My changes = only what your document contains (exactly what ⚡ Generate commits). Everything = the whole system with your changes merged in.">
+						<button data-scope="document" class="on">My changes</button>
+						<button data-scope="all">Everything</button>
+					</div>
+					<span class="grow"></span>
+					<div class="zoom"><button id="zOut" title="Zoom out">−</button><span id="zVal">100%</span><button id="zIn" title="Zoom in">+</button></div>
+					<button id="edToggle" class="ghost mini" title="Show/hide the JSON editor (full control over your document)">{} JSON</button>
+					<button id="guideBtn" class="ghost mini" title="The full authoring reference — copyable for an AI">📖 Guide</button>
+					<button id="pvGen" class="primary mini" title="Commit to the Figma canvas">⚡ Generate</button>
+				</div>
+				<div class="pv-status" id="pvStatus" title="Real engine output (geometry &amp; colors, incl. the file's current variable values). Fonts use a browser fallback, so text width can differ slightly from Figma.">Loading…</div>
+				<div class="adv-main">
+					<!-- EDITOR (hidden until "{} JSON" is toggled on) -->
+					<section class="edc closed" id="edPane">
+						<div class="colbar">
+							<span class="cap">Document JSON</span>
+							<span class="grow"></span>
+							<button id="pvRun" class="ghost mini" title="Re-render the preview (Ctrl+Enter)">↻ Refresh</button>
+							<button id="edFormat" class="ghost mini" title="Pretty-print (2-space). Ctrl+S">Format</button>
+							<button id="edClear" class="ghost mini" title="Empty the editor (and the saved draft)">Clear</button>
 						</div>
-					</div>
-					<div class="status ed-status" id="edStatus"></div>
-				</section>
-
-				<!-- PREVIEW -->
-				<section class="pvc">
-					<div class="colbar">
-						<div class="seg" id="scopeSeg" title="My changes = only what your document contains (exactly what ⚡ Generate commits). Everything = the whole system with your changes merged in.">
-							<button data-scope="document" class="on">My changes</button>
-							<button data-scope="all">Everything</button>
+						<div class="ed-frame">
+							<div class="ed-gutter"><div id="edGutter">1</div></div>
+							<div class="ed-host">
+								<pre id="edHl" aria-hidden="true"></pre>
+								<textarea id="edTa" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+							</div>
 						</div>
-						<button id="pvRun" class="ghost mini" title="Re-render the preview (Ctrl+Enter in the editor)">↻ Refresh</button>
-						<span class="grow"></span>
-						<div class="zoom"><button id="zOut" title="Zoom out">−</button><span id="zVal">100%</span><button id="zIn" title="Zoom in">+</button></div>
-						<button id="pvGen" class="primary mini" title="Commit to the Figma canvas">⚡ Generate to Figma</button>
-					</div>
-					<div class="pv-status" id="pvStatus" title="Real engine output (geometry &amp; colors, incl. the file's current variable values). Fonts use a browser fallback, so text width can differ slightly from Figma.">Loading…</div>
-					<div class="pv-canvas"><div id="pvContent"></div></div>
-					<div class="status" id="advRunStatus"></div>
-				</section>
+						<div class="status ed-status" id="edStatus"></div>
+					</section>
+
+					<!-- PREVIEW -->
+					<section class="pvc">
+						<div class="pv-canvas"><div id="pvContent"></div></div>
+					</section>
+				</div>
+				<div class="status" id="advRunStatus"></div>
 			</div>
 		</div>
 
@@ -354,7 +366,7 @@ instance { "kind":"instance", "component":"Button", "props"?, "overrides"?, "ico
 					<li>Every color/size value carries a <b>literal fallback</b> beside its token — a missing token degrades instead of crashing.</li>
 					<li>Reference only tokens that exist (base foundations or your own <code>tokens</code>) — Check warns on unknowns.</li>
 					<li>Page <code>instance</code> nodes may use base components AND components from the same document.</li>
-					<li>Validate (automatic) → Preview in <b>Document</b> scope → ⚡ Generate. Generate is additive and idempotent.</li>
+					<li>Validate (automatic) → Preview in <b>My changes</b> → ⚡ Generate. Generate is additive and idempotent.</li>
 				</ul>
 
 				<h3>7 · Full example (tokens + component + page)</h3>
@@ -478,7 +490,7 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 			$("#info").onclick = () => $("#infoModal").classList.add("show")
 			$("#infoClose").onclick = () => $("#infoModal").classList.remove("show")
 			$$(".modal").forEach((m) => (m.onclick = (e) => { if (e.target === m) m.classList.remove("show") }))
-			document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal.show").forEach((m) => m.classList.remove("show")) })
+			document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $$(".modal.show").forEach((m) => m.classList.remove("show")); $("#addMenu").classList.remove("show") } })
 
 			// ─── incoming ───────────────────────────────────────────────────────────────────
 			onmessage = (e) => {
@@ -499,7 +511,7 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 							$("#restoreNote").textContent = "Existing DSG output detected in this file — session restored. Layers marked ✓ can be built on directly (re-run them anytime to refresh)."
 					}
 					refreshGating()
-					buildBuilder()
+					buildAddMenu()
 					initEditorContent(msg.draft || "")
 					return
 				}
@@ -783,47 +795,62 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 				{ group: "Add a component", label: "Badge (single variant)", desc: "A small count pill — rename it, then edit", mode: "merge", doc: { components: [{ name: "MyBadge", section: "Custom", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999], fill: ["semantic/error", "#EF4444"], children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "neutral/pure-white" }] } }] }] } },
 				{ group: "Add a component", label: "Tag (2 variants)", desc: "A props axis → a real Figma variant set", mode: "merge", doc: { components: [{ name: "MyTag", section: "Custom", props: { type: ["Solid", "Soft"] }, variants: [{ props: { type: "Solid" }, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/md", 6], fill: ["brand/brand", "#3B82F6"], children: [{ kind: "text", value: "Tag", style: "label/sm-bold", color: "neutral/pure-white" }] } }, { props: { type: "Soft" }, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/md", 6], fill: ["brand/brand-surface-soft", "#DBEAFE"], children: [{ kind: "text", value: "Tag", style: "label/sm-bold", color: "brand/brand-strong" }] } }] }] } },
 				{ group: "Add a page", label: "Page (uses base Button)", desc: "A small screen — needs the base library for Generate", mode: "merge", doc: { pages: [{ name: "MyPage", node: { kind: "frame", dir: "col", width: 420, align: ["MIN", "MIN"], pad: ["space/xxl", "space/xxl"], gap: ["space/lg", 12], fill: ["system/surface-soft", "#F9FAFB"], children: [{ kind: "text", value: "MyPage", style: "title/md-bold", color: "system/text-head" }, { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Get started" } }] } }] } },
-				{ group: "Blocks — insert at cursor", label: "Frame (row)", desc: "Auto-layout row with padding/gap/fill/stroke — place the cursor inside a children [ ] array", mode: "insert", body: { kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], pad: ["space/sm", "space/lg"], gap: ["space/sm", 8], radius: ["radius/md", 6], fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1], children: [] } },
-				{ group: "Blocks — insert at cursor", label: "Frame (col)", desc: "Auto-layout column on a soft surface", mode: "insert", body: { kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], pad: ["space/lg", "space/lg"], gap: ["space/sm", 8], radius: ["radius/lg", 8], fill: ["system/surface-soft", "#F9FAFB"], children: [] } },
-				{ group: "Blocks — insert at cursor", label: "Text", desc: "A styled, token-bound text node", mode: "insert", body: { kind: "text", value: "Text", style: "body/md", color: "system/text-body" } },
-				{ group: "Blocks — insert at cursor", label: "Icon (instance)", desc: "An Icon master instance — swap glyph/color/size", mode: "insert", body: { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: "system/text-head", iconSize: 16 } },
-				{ group: "Blocks — insert at cursor", label: "Button (instance)", desc: "A base Button with a text override", mode: "insert", body: { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Click me" } } },
-				{ group: "Blocks — insert at cursor", label: "Divider", desc: "1px line spanning the container", mode: "insert", body: { kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" } },
-				{ group: "Blocks — insert at cursor", label: "Spacer", desc: "Fixed empty space", mode: "insert", body: { kind: "spacer", size: 8 } },
-				{ group: "Blocks — insert at cursor", label: "Box", desc: "Fixed-size atom (knob/swatch)", mode: "insert", body: { kind: "box", w: 16, h: 16, radius: ["radius/md", 4], fill: ["brand/brand", "#3B82F6"] } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Frame (row)", desc: "Auto-layout row with padding/gap/fill/stroke — place the cursor inside a children [ ] array", mode: "insert", body: { kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], pad: ["space/sm", "space/lg"], gap: ["space/sm", 8], radius: ["radius/md", 6], fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1], children: [] } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Frame (col)", desc: "Auto-layout column on a soft surface", mode: "insert", body: { kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], pad: ["space/lg", "space/lg"], gap: ["space/sm", 8], radius: ["radius/lg", 8], fill: ["system/surface-soft", "#F9FAFB"], children: [] } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Text", desc: "A styled, token-bound text node", mode: "insert", body: { kind: "text", value: "Text", style: "body/md", color: "system/text-body" } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Icon (instance)", desc: "An Icon master instance — swap glyph/color/size", mode: "insert", body: { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: "system/text-head", iconSize: 16 } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Button (instance)", desc: "A base Button with a text override", mode: "insert", body: { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Click me" } } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Divider", desc: "1px line spanning the container", mode: "insert", body: { kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Spacer", desc: "Fixed empty space", mode: "insert", body: { kind: "spacer", size: 8 } },
+				{ group: "Blocks — insert into the JSON (opens the editor)", label: "Box", desc: "Fixed-size atom (knob/swatch)", mode: "insert", body: { kind: "box", w: 16, h: 16, radius: ["radius/md", 4], fill: ["brand/brand", "#3B82F6"] } },
 			]
-			function buildBuilder() {
-				const host = $("#blList")
+			// The "+ Add" DROPDOWN (progressive disclosure: the old always-open builder rail, folded
+			// into one compact menu). Clicking an item merges it in (or, for blocks, opens the JSON
+			// editor and inserts at the cursor) and closes the menu — one click, instant preview.
+			function buildAddMenu() {
+				const host = $("#addMenu")
 				host.innerHTML = ""
-				const help = document.createElement("div")
-				help.className = "bl-help"
-				help.innerHTML = "<b>+ Add</b> merges a ready-made piece into your document (always safe).<br><b>Insert</b> places a building block at the cursor — for editing inside a component."
-				host.appendChild(help)
 				const groups = new Map()
 				const push = (g, item) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(item) }
-				push("Start here", { label: "Tiny example (badge + page)", desc: "A self-contained working example — replaces nothing, merges in", mode: "merge", doc: EXAMPLE_DOC })
+				push("Start here", { label: "Tiny example (badge + page)", desc: "A self-contained working example — merges in, replaces nothing", mode: "merge", doc: EXAMPLE_DOC })
 				for (const p of PRESETS) push("Presets", { label: p.label, desc: p.description || "", mode: "merge", doc: p.doc })
 				for (const s of SNIPPETS) push(s.group, s)
 				for (const [g, items] of groups) {
 					const h4 = document.createElement("h4"); h4.textContent = g; host.appendChild(h4)
 					for (const it of items) {
-						const row = document.createElement("div"); row.className = "bl-item"; row.title = it.desc || ""
-						const span = document.createElement("span"); span.textContent = it.label; row.appendChild(span)
-						const btn = document.createElement("button"); btn.className = "ghost"
-						btn.textContent = it.mode === "merge" ? "+ Add" : "Insert"
-						btn.onclick = () => (it.mode === "merge" ? mergeSnippet(it.doc) : insertSnippet(JSON.stringify(it.body, null, 2)))
-						row.appendChild(btn)
-						host.appendChild(row)
+						const btn = document.createElement("button")
+						btn.className = "mi"
+						btn.innerHTML = `<b>${esc(it.label)}</b>` + (it.desc ? `<small>${esc(it.desc)}</small>` : "")
+						btn.onclick = () => {
+							closeAddMenu()
+							if (it.mode === "merge") mergeSnippet(it.doc)
+							else { setEditorOpen(true); insertSnippet(JSON.stringify(it.body, null, 2)) }
+						}
+						host.appendChild(btn)
 					}
 				}
 			}
+			const closeAddMenu = () => $("#addMenu").classList.remove("show")
+			$("#addBtn").onclick = (e) => { e.stopPropagation(); $("#addMenu").classList.toggle("show") }
+			document.addEventListener("click", (e) => { if (!$(".addwrap").contains(e.target)) closeAddMenu() })
+
+			// "{} JSON" — the editor is the complex part; hidden by default, one click away, sticky.
+			const ED_OPEN_KEY = "dsg.advEditorOpen"
+			function setEditorOpen(open) {
+				$("#edPane").classList.toggle("closed", !open)
+				$("#edToggle").classList.toggle("on", !!open)
+				try { localStorage.setItem(ED_OPEN_KEY, open ? "1" : "0") } catch {}
+				if (open) { syncVisual(); refreshValidation() }
+			}
+			$("#edToggle").onclick = () => setEditorOpen($("#edPane").classList.contains("closed"))
+			try { if (localStorage.getItem(ED_OPEN_KEY) === "1") setEditorOpen(true) } catch {}
 			function mergeSnippet(doc) {
-				if (!hasPreview()) { flashStatus("Preview bundle missing — run: npm run build", "err"); return }
+				if (!hasPreview()) { setPvStatus("Preview engine missing — run <code>npm run build</code> and reload the plugin.", "err"); return }
 				const t = ta.value.trim()
 				let cur = {}
 				if (t) {
 					const p = parseOverlay()
-					if (p.error) { flashStatus("Fix the JSON first, then merge a snippet/preset.", "err"); return }
+					if (p.error) { setPvStatus("Can't add — the document JSON is broken. Open <b>{} JSON</b> and fix it first (the error is listed under the editor).", "err"); setEditorOpen(true); return }
 					cur = p.raw || {}
 				}
 				const merged = Object.assign({}, cur, DSGPreview.mergeOverlays(cur, doc))
@@ -869,7 +896,6 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 				syncScroll()
 				onEdit(true)
 			}
-			function flashStatus(text, cls) { $("#edStatus").innerHTML = `<span class="${cls}">${esc(text)}</span>` }
 
 			// ─── preview ────────────────────────────────────────────────────────────────────
 			const ZOOMS = [0.5, 0.67, 0.75, 1, 1.25, 1.5]
@@ -907,7 +933,7 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 				c.innerHTML = ""
 				const w = document.createElement("div")
 				w.className = "pv-emptystate"
-				w.innerHTML = `<div class="big">🗂️</div><div><b>Your document is empty.</b><br>Add something on the left — the preview shows it here instantly.</div>`
+				w.innerHTML = `<div class="big">🗂️</div><div><b>Your document is empty.</b><br>Click <b>+ Add</b> (top-left) — whatever you add shows up here instantly.</div>`
 				const acts = document.createElement("div")
 				acts.className = "actions"
 				const b1 = document.createElement("button"); b1.className = "primary mini"; b1.textContent = "+ Load a tiny example"
@@ -929,7 +955,7 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 				if (p.error) {
 					// keep the LAST GOOD preview visible for context; the bar explains the pause.
 					const where = p.pos ? ` at line ${p.pos.line}:${p.pos.col}` : ""
-					setPvStatus(`⏸ <b>Preview paused</b> — the JSON has an error${where}. Fix it in the editor (details below it); the last good preview stays here.`, "err")
+					setPvStatus(`⏸ <b>Preview paused</b> — the JSON has an error${where}. Open <b>{} JSON</b> to fix it (details under the editor); the last good preview stays here.`, "err")
 					return
 				}
 				const o = p.empty ? {} : p.overlay || {}
@@ -953,8 +979,8 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 					if (s.t) parts.push(`${s.t} token${s.t > 1 ? "s" : ""}`)
 					if (s.c) parts.push(`${s.c} component${s.c > 1 ? "s" : ""}`)
 					if (s.p) parts.push(`${s.p} page${s.p > 1 ? "s" : ""}`)
-					const warn = chk.warnings.length ? ` · <span class="warn">${chk.warnings.length} warning(s) — see the editor status</span>` : ""
-					if (chk.blocking) setPvStatus(`⏸ <b>Preview blocked</b> — the document has structural errors (listed under the editor).`, "err")
+					const warn = chk.warnings.length ? ` · <span class="warn">${chk.warnings.length} warning(s) — open {} JSON for details</span>` : ""
+					if (chk.blocking) setPvStatus(`⏸ <b>Preview blocked</b> — the document has structural errors. Open <b>{} JSON</b>; they're listed under the editor.`, "err")
 					else if (SCOPE === "document") setPvStatus(`Previewing <b>your changes</b> (${parts.join(" · ")}) — updates live as you type. ⚡ Generate commits exactly this.${warn}`, "")
 					else setPvStatus(`Previewing <b>everything</b> — the whole system with the file's current colors and your changes merged in.${warn}`, "")
 				} catch (err) {
@@ -967,12 +993,12 @@ var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=
 			// ─── Generate to Figma (commit) ─────────────────────────────────────────────────
 			$("#pvGen").onclick = () => {
 				const p = parseOverlay()
-				if (p.error) { flashStatus("Fix the JSON before generating.", "err"); return }
+				if (p.error) { setPvStatus("Can't generate — the JSON has an error. Open <b>{} JSON</b> to fix it first.", "err"); setEditorOpen(true); return }
 				const overlay = p.empty ? null : p.overlay
 				if (SCOPE === "document") {
 					// The skeleton ({ tokens:{}, components:[], pages:[] }) is effectively empty too.
 					const o = overlay || {}
-					if (docIsEmpty(o)) { flashStatus("Your document is empty — nothing to generate. Click + Add on the left first, or switch to Everything to regenerate the whole system.", "warn"); return }
+					if (docIsEmpty(o)) { setPvStatus("Your document is <b>empty</b> — nothing to generate. Click <b>+ Add</b> first, or switch to <b>Everything</b> to regenerate the whole system.", "warn"); return }
 					requestRun("document", "custom", overlay)
 				} else {
 					requestRun("all", "custom", overlay)
