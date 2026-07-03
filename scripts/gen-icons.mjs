@@ -16,6 +16,8 @@ const NAMES = [
 	"dots", "dots-vertical",
 	"info-circle", "circle-check", "circle-x", "circle-plus", "alert-triangle",
 	"layout-grid", "bolt", "loader-2", "arrow-right", "eye", "calendar", "lock", "mail",
+	// Fase C2 (layout components for full pages): table sort glyph + first/last-page paginators.
+	"arrows-sort", "chevrons-left", "chevrons-right",
 ]
 
 // minify: drop the (useless, long) class attr + collapse whitespace → smaller bundle, still valid SVG.

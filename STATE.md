@@ -4,35 +4,48 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        1c953dc0f3da6a91
-FILES       101
-COMPONENTS  20 (files: 22)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs
+ROOT        a1cee79b34167dfc
+FILES       114
+COMPONENTS  33 (files: 35)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs, Avatar, InfoBlock, Pagination, TableColumn, TableRow, PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard
 PAGES       2  Sample, Gradients
 
 --- manifest (sha256[16]  path) ---
-4b333fd58bbe871e  CLAUDE.md
-4fdfe934600b4202  README.md
+ddd9a601034ba3ae  CLAUDE.md
+cdf832c42b15797f  README.md
 ead2d89a54ef8480  design/README.md
 28f8bc121c1bb555  design/components/_form-control.ts
 5a33d64a99e9a562  design/components/_form-input.ts
+5e909bf7a8aa7f49  design/components/app-bar.ts
+b5e58c86a0f58502  design/components/avatar.ts
 7baf97c831b7ac88  design/components/breadcrumb.ts
 44d6ab21229a4a95  design/components/button.ts
+e2f2a2f8cbb5f647  design/components/candidate-card.ts
 70ab563a2bc5b3df  design/components/chip.ts
 cd08d8f9cf4aea2e  design/components/context-menu-item-master.ts
-1f8c272127482ff8  design/components/context-menu.ts
+2efef074d0cd9dc9  design/components/context-menu.ts
 964447161f27ef47  design/components/custom-button.ts
+4b51168aa64d67ae  design/components/filter-field.ts
 dbce8b930f14ad2a  design/components/form-control-master.ts
 62133390da8dee58  design/components/form-control.ts
 ece1d85ed02f727e  design/components/form-input-field.ts
 bb2fc247a4316e59  design/components/form-input-master.ts
 36cbac7c90c690ba  design/components/icon-button.ts
-1775139dedf0ad22  design/components/icon.ts
-33f25f5a306a27d7  design/components/index.ts
+a3362c1599bcf03e  design/components/icon.ts
+26f3985fcc1a017a  design/components/index.ts
+4042b4776577205e  design/components/info-block.ts
 f94dd85421701a27  design/components/input.ts
+54874933655d7af3  design/components/modal.ts
+109d3d70e332e265  design/components/pagination.ts
+a9a74a977f87cf5d  design/components/panel-section.ts
+87596a9b68c364b9  design/components/panel.ts
 c501f5f2e124f332  design/components/range-slider.ts
 a55001fcba4cea87  design/components/rich-text-editor.ts
+d4c77d378bb365f0  design/components/sidebar.ts
 10222da87a119b70  design/components/split-button.ts
 f7a4f78ef6925d16  design/components/status-chip.ts
+733556a5c54c6063  design/components/stepper.ts
+0041c0ae67ab9dd3  design/components/table-column.ts
+a9b9bd09e76baebc  design/components/table-row.ts
 f8c0914ac3dcc009  design/components/tabs.ts
 28a2e6258363ed6f  design/components/textarea.ts
 c108d8bc4e3a80fe  design/components/toast.ts
@@ -61,7 +74,7 @@ c56cc95ee8136a26  docs/04-figma-api.md
 a835d207ab056281  docs/05-verification.md
 1bf9db8bcd1432a7  docs/06-roadmap.md
 0027027bf548a92e  docs/07-full-system-map.md
-b01b1a5b70ee079e  docs/08-coverage-map.md
+551641a02ac5c71d  docs/08-coverage-map.md
 ec009e55ed447fc0  docs/MEMORY-AND-PLAN.md
 a2a4387912bdcd6f  examples/presets.ts
 33e6f5477883fc1a  examples/toy.json
@@ -73,12 +86,12 @@ b3238263c91abf08  reference/README.md
 64d2e9a4f2dc8867  scripts/build-ui.mjs
 e44587c57ad85c89  scripts/fingerprint.mjs
 0859a594ff88b1ed  scripts/gen-foundations.mjs
-6de5429123902840  scripts/gen-icons.mjs
+f1bf426d3b627a1b  scripts/gen-icons.mjs
 4f6f3465fb10702b  scripts/rename-tokens.mjs
 7e44722caa4ff4c8  src/figma-stub.ts
 9d5ea975fe08e13d  src/globals.d.ts
 8661838023dd1402  src/icons.extra.ts
-9e0964a9dd3a4cea  src/icons.generated.ts
+6bfc253e4ec6512e  src/icons.generated.ts
 44f8b790516e41f0  src/icons.ts
 5e545642effff2b4  src/main.ts
 cb6c08e551f19b8b  src/passes/components.ts
@@ -92,7 +105,7 @@ b734e29e37c1f319  src/registry.ts
 0b5f8aedfb36ac3b  src/rehydrate.ts
 724df88fd41ef51e  src/render/color.ts
 e7814ea59300e81e  src/render/layout.ts
-ef81c22f6d19fbce  src/render/showcase.ts
+75afa05537cc2696  src/render/showcase.ts
 c3caa13c60729b46  src/render/specnode.ts
 813d90ace912ab66  src/schema.ts
 a685a08317d446d6  src/ui-preview.ts
@@ -110,4 +123,4 @@ f48bc96ba3e538c8  test/assert-variant-layout.ts
 b6275cf869c1295f  test/preview.ts
 7c2b6d7d7aa77c4c  test/staged.ts
 bfcf637458f912f3  tsconfig.json
-e07738f202998b5a  ui.html
+f6ae4cde19861a13  ui.html

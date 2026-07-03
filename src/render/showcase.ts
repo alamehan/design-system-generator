@@ -34,17 +34,6 @@ async function txt(value: string, styleTok: string, colorTok: string, fallback: 
 	return t
 }
 
-async function pill(text: string): Promise<any> {
-	const f = af("pill", "HORIZONTAL")
-	align(f, "CENTER", "CENTER")
-	pad(f, "space/3xs", "space/sm")
-	radius(f, "radius/full", 9999)
-	setFillToken(f, "neutral/pure-white", "#FFFFFF")
-	setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1)
-	add(f, await txt(text, "label/sm-bold", "brand/accent-strong", "#7E22CE"))
-	return f
-}
-
 // a yellow-highlighted axis label, e.g. "Type: Filled" — positioned manually around the grid.
 async function axisLabel(text: string): Promise<any> {
 	const f = af("axis-label", "HORIZONTAL")
@@ -176,36 +165,30 @@ export async function buildShowcaseCard(comp: any, entry: MasterEntry): Promise<
 	const card = af("Showcase: " + comp.name, "VERTICAL")
 	setFillToken(card, "neutral/pure-white", "#FFFFFF")
 	setStrokeToken(card, "system/border-soft", "stroke/thin", "#E5E7EB", 1)
-	pad(card, "space/lg", "space/lg")
-	gap(card, "space/md", 12)
+	pad(card, "space/xl", "space/xl")
+	gap(card, "space/md", 10)
 	radius(card, "radius/lg", 8)
 
-	// Header band — title (left) + the three count pills (right), balanced across the width on a soft
-	// accent background. Every card reads the same way: identity + metrics in one banded row.
+	// Header — NOTION-LIKE: a plain bold title with ONE muted meta line beside it. No colored band,
+	// no pill chrome — the counts read as text. NB: the meta phrases ("N Variants" / "N Properties" /
+	// "N Nested Instances") are load-bearing: assert-showcase greps for them verbatim.
 	const header = af("header", "HORIZONTAL")
 	align(header, "SPACE_BETWEEN", "CENTER")
-	pad(header, "space/sm", "space/lg")
 	gap(header, "space/md", 12)
-	radius(header, "radius/md", 6)
-	setFillToken(header, "brand/accent-surface-soft", "#F3E8FF")
-	add(header, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"))
-	const pills = af("pills", "HORIZONTAL")
-	gap(pills, "space/sm", 8)
-	add(pills, await pill(`${V} Variants`))
-	add(pills, await pill(`${P} Properties`))
-	add(pills, await pill(`${N} Nested Instances`))
-	add(header, pills)
+	add(header, await txt(comp.name, "title/lg-bold", "system/text-head", "#1F2937"))
+	add(header, await txt(`${V} Variants · ${P} Properties · ${N} Nested Instances`, "body/sm", "system/text-mute", "#6B7280"))
 	add(card, header, { fillW: true })
 
-	// Explanation block — description + when-to-use, grouped tightly so they read as one unit.
-	if (comp.description || comp.usage) {
-		const descBlock = af("desc", "VERTICAL")
-		gap(descBlock, "space/3xs", 4)
-		if (comp.description)
-			add(descBlock, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true })
-		if (comp.usage)
-			add(descBlock, await txt("When to use — " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true })
-		add(card, descBlock, { fillW: true })
+	// One-line description, then "When to use" as a quiet callout on a soft surface.
+	if (comp.description)
+		add(card, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true })
+	if (comp.usage) {
+		const callout = af("usage", "HORIZONTAL")
+		pad(callout, "space/sm", "space/md")
+		radius(callout, "radius/md", 6)
+		setFillToken(callout, "system/surface-soft", "#F9FAFB")
+		add(callout, await txt("When to use — " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true })
+		add(card, callout, { fillW: true })
 	}
 
 	// Divider — a clean separation between the documentation header and the live variant grid.

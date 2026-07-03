@@ -62,31 +62,32 @@ const card = (children: any[], boxed: boolean) => {
 	return n
 }
 
+// Row counts are kept REALISTIC (a menu preview, not an inventory): 2×3 options, 3 checkboxes,
+// 4 plain rows, 2 labelled groups of 2, 4 extended rows — the user flagged the old 25-row sheets.
 const general = () => {
 	const k: any[] = []
-	for (let g = 0; g < 5; g++) { for (let i = 0; i < 5; i++) k.push(optionRow(g === 0 && i === 0)); if (g < 4) k.push(gap(6)) }
+	for (let g = 0; g < 2; g++) { for (let i = 0; i < 3; i++) k.push(optionRow(g === 0 && i === 0)); if (g < 1) k.push(gap(6)) }
 	return card(k, false)
 }
 const checkbox = () => {
 	const k: any[] = [search(), gap(4)]
-	for (let g = 0; g < 3; g++) { for (let i = 0; i < 5; i++) k.push(checkRow(g === 0 && i === 0)); if (g < 2) k.push(gap(6)) }
+	for (let i = 0; i < 3; i++) k.push(checkRow(i === 0))
 	return card(k, true)
 }
 const dropdown = () => {
 	const k: any[] = [search(), gap(4)]
-	for (let i = 0; i < 10; i++) k.push(plainRow(i === 0))
+	for (let i = 0; i < 4; i++) k.push(plainRow(i === 0))
 	return card(k, true)
 }
 const dropdownG = () => {
 	const k: any[] = [search(), gap(4)]
-	k.push(labelRow()); for (let i = 0; i < 3; i++) k.push(plainRow(i === 0))
-	k.push(labelRow()); for (let i = 0; i < 3; i++) k.push(plainRow(false))
-	k.push(labelRow()); k.push(labelRow()); k.push(labelRow())
+	k.push(labelRow()); for (let i = 0; i < 2; i++) k.push(plainRow(i === 0))
+	k.push(labelRow()); for (let i = 0; i < 2; i++) k.push(plainRow(false))
 	return card(k, true)
 }
 const extended = () => {
 	const k: any[] = []
-	for (let i = 0; i < 10; i++) k.push(extRow())
+	for (let i = 0; i < 4; i++) k.push(extRow())
 	return card(k, false)
 }
 

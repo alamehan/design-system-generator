@@ -34,10 +34,28 @@ import Breadcrumbs from "./breadcrumb"
 import ContextMenuItemMaster from "./context-menu-item-master"
 import ContextMenuUsed from "./context-menu"
 import Tabs from "./tabs"
+// Fase C2 — the layout/asset tier the benchmark FULL PAGES are assembled from (design-system-master):
+import Avatar from "./avatar"
+import InfoBlock from "./info-block"
+import Pagination from "./pagination"
+import TableColumn from "./table-column"
+import TableRow from "./table-row"
+import PanelSection from "./panel-section"
+import Panel from "./panel"
+import Modal from "./modal"
+import AppBar from "./app-bar"
+import Sidebar from "./sidebar"
+import Stepper from "./stepper"
+import FilterField from "./filter-field"
+import CandidateCard from "./candidate-card"
 
+// C2 layout tier — dependency order: Avatar/InfoBlock before the cells & shells that nest them;
+// PanelSection before Panel/Modal; AppBar needs Avatar.
 export default [
 	Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast,
 	FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor,
 	FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs,
 	ContextMenuItemMaster, ContextMenuUsed, Tabs,
+	Avatar, InfoBlock, Pagination, TableColumn, TableRow, PanelSection, Panel, Modal, AppBar, Sidebar,
+	Stepper, FilterField, CandidateCard,
 ]

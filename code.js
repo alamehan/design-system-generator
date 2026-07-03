@@ -5,7 +5,7 @@
   var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
   var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __defNormalProp = (obj, key, value2) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value: value2 }) : obj[key] = value2;
   var __spreadValues = (a, b) => {
     for (var prop in b || (b = {}))
       if (__hasOwnProp.call(b, prop))
@@ -366,7 +366,7 @@
     if (w >= 500) return "Medium";
     return "Regular";
   }
-  async function txt(value, styleTok, colorTok, fallback) {
+  async function txt(value2, styleTok, colorTok, fallback) {
     const spec = TYPO.get(styleTok) || { family: "sans", weight: 400, size: 14, line: 20 };
     const fam = CFG[spec.family] || CFG.sans || "Inter";
     const style = weightToStyle(spec.weight);
@@ -384,7 +384,7 @@
     } catch (e) {
     }
     try {
-      t.characters = String(value);
+      t.characters = String(value2);
     } catch (e) {
     }
     try {
@@ -394,16 +394,6 @@
     setFillToken(t, colorTok, fallback);
     await applyTextStyle(t, styleTok);
     return t;
-  }
-  async function pill(text) {
-    const f = af("pill", "HORIZONTAL");
-    align(f, "CENTER", "CENTER");
-    pad(f, "space/3xs", "space/sm");
-    radius(f, "radius/full", 9999);
-    setFillToken(f, "neutral/pure-white", "#FFFFFF");
-    setStrokeToken(f, "brand/accent", "stroke/thin", "#A855F7", 1);
-    add(f, await txt(text, "label/sm-bold", "brand/accent-strong", "#7E22CE"));
-    return f;
   }
   async function axisLabel(text) {
     const f = af("axis-label", "HORIZONTAL");
@@ -421,8 +411,8 @@
   }
   function cellSize(entry) {
     let w = 40, h = 24;
-    for (const v7 of entry.variants || []) {
-      const c = v7.component;
+    for (const v8 of entry.variants || []) {
+      const c = v8.component;
       if (c) {
         if (typeof c.width === "number") w = Math.max(w, c.width);
         if (typeof c.height === "number") h = Math.max(h, c.height);
@@ -473,7 +463,7 @@
       } catch (e) {
       }
     };
-    const label = async (text, x, y) => {
+    const label2 = async (text, x, y) => {
       const l = await axisLabel(text);
       place(l, x, y);
     };
@@ -486,11 +476,11 @@
       for (const r of rows) rowLbl = Math.max(rowLbl, estW(`${rowKey}: ${r}`));
       const cwL = Math.max(cw, colLbl + 10);
       const rowW = Math.max(110, rowLbl + 12);
-      for (const v7 of entry.variants || []) {
-        const ci = cols.indexOf(String(v7.props[colKey])), ri = rows.indexOf(String(v7.props[rowKey]));
+      for (const v8 of entry.variants || []) {
+        const ci = cols.indexOf(String(v8.props[colKey])), ri = rows.indexOf(String(v8.props[rowKey]));
         if (ci >= 0 && ri >= 0) try {
-          v7.component.x = ci * cwL;
-          v7.component.y = ri * ch;
+          v8.component.x = ci * cwL;
+          v8.component.y = ri * ch;
         } catch (e) {
         }
       }
@@ -499,8 +489,8 @@
         set.resize(Math.max(1, cols.length * cwL), Math.max(1, rows.length * ch));
       } catch (e) {
       }
-      for (let i = 0; i < cols.length; i++) await label(`${colKey}: ${cols[i]}`, PAD + rowW + i * cwL, PAD);
-      for (let j = 0; j < rows.length; j++) await label(`${rowKey}: ${rows[j]}`, PAD, PAD + COL + j * ch);
+      for (let i = 0; i < cols.length; i++) await label2(`${colKey}: ${cols[i]}`, PAD + rowW + i * cwL, PAD);
+      for (let j = 0; j < rows.length; j++) await label2(`${rowKey}: ${rows[j]}`, PAD, PAD + COL + j * ch);
       try {
         block.resize(PAD * 2 + rowW + cols.length * cwL, PAD * 2 + COL + rows.length * ch);
       } catch (e) {
@@ -509,11 +499,11 @@
       const key = axes[0], vals = props[key] || [];
       if (vals.length > 12) {
         const K = Math.max(1, Math.min(6, Math.ceil(Math.sqrt(vals.length))));
-        for (const v7 of entry.variants || []) {
-          const idx = vals.indexOf(String(v7.props[key]));
+        for (const v8 of entry.variants || []) {
+          const idx = vals.indexOf(String(v8.props[key]));
           if (idx >= 0) try {
-            v7.component.x = idx % K * cw;
-            v7.component.y = Math.floor(idx / K) * ch;
+            v8.component.x = idx % K * cw;
+            v8.component.y = Math.floor(idx / K) * ch;
           } catch (e) {
           }
         }
@@ -536,15 +526,15 @@
         let yCur = 0;
         for (const val of vals) {
           ys.push(yCur);
-          const v7 = (entry.variants || []).find((vv) => String(vv.props[key]) === String(val));
-          const h = v7 && v7.component && typeof v7.component.height === "number" && v7.component.height > 0 ? v7.component.height : ch - ROWGAP;
+          const v8 = (entry.variants || []).find((vv) => String(vv.props[key]) === String(val));
+          const h = v8 && v8.component && typeof v8.component.height === "number" && v8.component.height > 0 ? v8.component.height : ch - ROWGAP;
           yCur += h + ROWGAP;
         }
-        for (const v7 of entry.variants || []) {
-          const ri = vals.indexOf(String(v7.props[key]));
+        for (const v8 of entry.variants || []) {
+          const ri = vals.indexOf(String(v8.props[key]));
           if (ri >= 0) try {
-            v7.component.x = 0;
-            v7.component.y = ys[ri];
+            v8.component.x = 0;
+            v8.component.y = ys[ri];
           } catch (e) {
           }
         }
@@ -553,7 +543,7 @@
           set.resize(Math.max(1, cw), Math.max(1, yCur));
         } catch (e) {
         }
-        for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + ys[j]);
+        for (let j = 0; j < vals.length; j++) await label2(`${key}: ${vals[j]}`, PAD, PAD + ys[j]);
         try {
           block.resize(PAD * 2 + rowW + cw, PAD * 2 + yCur);
         } catch (e) {
@@ -574,34 +564,27 @@
     const P = Array.isArray(comp.properties) ? comp.properties.length : axes.length;
     const firstNode = comp.variants && comp.variants[0] && comp.variants[0].node;
     const N = typeof comp.nested === "number" ? comp.nested : countInstances(firstNode);
-    const card2 = af("Showcase: " + comp.name, "VERTICAL");
-    setFillToken(card2, "neutral/pure-white", "#FFFFFF");
-    setStrokeToken(card2, "system/border-soft", "stroke/thin", "#E5E7EB", 1);
-    pad(card2, "space/lg", "space/lg");
-    gap(card2, "space/md", 12);
-    radius(card2, "radius/lg", 8);
+    const card4 = af("Showcase: " + comp.name, "VERTICAL");
+    setFillToken(card4, "neutral/pure-white", "#FFFFFF");
+    setStrokeToken(card4, "system/border-soft", "stroke/thin", "#E5E7EB", 1);
+    pad(card4, "space/xl", "space/xl");
+    gap(card4, "space/md", 10);
+    radius(card4, "radius/lg", 8);
     const header4 = af("header", "HORIZONTAL");
     align(header4, "SPACE_BETWEEN", "CENTER");
-    pad(header4, "space/sm", "space/lg");
     gap(header4, "space/md", 12);
-    radius(header4, "radius/md", 6);
-    setFillToken(header4, "brand/accent-surface-soft", "#F3E8FF");
-    add(header4, await txt(comp.name, "title/lg-bold", "brand/accent-strong", "#7E22CE"));
-    const pills = af("pills", "HORIZONTAL");
-    gap(pills, "space/sm", 8);
-    add(pills, await pill(`${V} Variants`));
-    add(pills, await pill(`${P} Properties`));
-    add(pills, await pill(`${N} Nested Instances`));
-    add(header4, pills);
-    add(card2, header4, { fillW: true });
-    if (comp.description || comp.usage) {
-      const descBlock = af("desc", "VERTICAL");
-      gap(descBlock, "space/3xs", 4);
-      if (comp.description)
-        add(descBlock, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true });
-      if (comp.usage)
-        add(descBlock, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
-      add(card2, descBlock, { fillW: true });
+    add(header4, await txt(comp.name, "title/lg-bold", "system/text-head", "#1F2937"));
+    add(header4, await txt(`${V} Variants \xB7 ${P} Properties \xB7 ${N} Nested Instances`, "body/sm", "system/text-mute", "#6B7280"));
+    add(card4, header4, { fillW: true });
+    if (comp.description)
+      add(card4, await txt(String(comp.description), "body/md", "system/text-body", "#475569"), { fillW: true });
+    if (comp.usage) {
+      const callout = af("usage", "HORIZONTAL");
+      pad(callout, "space/sm", "space/md");
+      radius(callout, "radius/md", 6);
+      setFillToken(callout, "system/surface-soft", "#F9FAFB");
+      add(callout, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
+      add(card4, callout, { fillW: true });
     }
     const rule2 = af("rule", "HORIZONTAL");
     try {
@@ -613,9 +596,9 @@
     } catch (e) {
     }
     setFillToken(rule2, "system/border-soft", "#E5E7EB");
-    add(card2, rule2, { fillW: true });
-    add(card2, await buildVariantBlock(comp, entry));
-    return card2;
+    add(card4, rule2, { fillW: true });
+    add(card4, await buildVariantBlock(comp, entry));
+    return card4;
   }
 
   // src/icons.generated.ts
@@ -649,7 +632,10 @@
     "eye": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>',
     "calendar": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M11 15h1" /><path d="M12 15v3" /></svg>',
     "lock": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></svg>',
-    "mail": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10" /><path d="M3 7l9 6l9 -6" /></svg>'
+    "mail": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10" /><path d="M3 7l9 6l9 -6" /></svg>',
+    "arrows-sort": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 9l4 -4l4 4m-4 -4v14" /><path d="M21 15l-4 4l-4 -4m4 4v-14" /></svg>',
+    "chevrons-left": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M11 7l-5 5l5 5" /><path d="M17 7l-5 5l5 5" /></svg>',
+    "chevrons-right": '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 7l5 5l-5 5" /><path d="M13 7l5 5l-5 5" /></svg>'
   };
 
   // src/icons.extra.ts
@@ -877,7 +863,7 @@
     }
     let entry = m.variants[0];
     if (node.props) {
-      const found = m.variants.find((v7) => propsMatch(v7.props, node.props));
+      const found = m.variants.find((v8) => propsMatch(v8.props, node.props));
       if (found) entry = found;
     }
     let inst6;
@@ -1043,17 +1029,17 @@
         }
       }
       MASTERS.set(comp.name, { node: masterNode, variants: built });
-      const card2 = await buildShowcaseCard(comp, MASTERS.get(comp.name));
+      const card4 = await buildShowcaseCard(comp, MASTERS.get(comp.name));
       try {
-        card2.setPluginData(CARD_TAG, comp.name);
+        card4.setPluginData(CARD_TAG, comp.name);
       } catch (e) {
       }
-      removeOldCards(page, comp.name, card2);
+      removeOldCards(page, comp.name, card4);
       try {
-        page.appendChild(card2);
+        page.appendChild(card4);
       } catch (e) {
       }
-      SHOWCASES.set(comp.name, { node: card2 });
+      SHOWCASES.set(comp.name, { node: card4 });
       names.push(comp.name);
     }
     layoutMastersOnPage(taggedCards(page));
@@ -1098,21 +1084,21 @@
     return "Regular";
   }
   async function localCollections() {
-    const v7 = typeof figma !== "undefined" && figma.variables;
-    if (!v7) return [];
+    const v8 = typeof figma !== "undefined" && figma.variables;
+    if (!v8) return [];
     try {
-      if (typeof v7.getLocalVariableCollectionsAsync === "function") return await v7.getLocalVariableCollectionsAsync();
-      if (typeof v7.getLocalVariableCollections === "function") return v7.getLocalVariableCollections();
+      if (typeof v8.getLocalVariableCollectionsAsync === "function") return await v8.getLocalVariableCollectionsAsync();
+      if (typeof v8.getLocalVariableCollections === "function") return v8.getLocalVariableCollections();
     } catch (e) {
     }
     return [];
   }
   async function localVariables() {
-    const v7 = typeof figma !== "undefined" && figma.variables;
-    if (!v7) return [];
+    const v8 = typeof figma !== "undefined" && figma.variables;
+    if (!v8) return [];
     try {
-      if (typeof v7.getLocalVariablesAsync === "function") return await v7.getLocalVariablesAsync();
-      if (typeof v7.getLocalVariables === "function") return v7.getLocalVariables();
+      if (typeof v8.getLocalVariablesAsync === "function") return await v8.getLocalVariablesAsync();
+      if (typeof v8.getLocalVariables === "function") return v8.getLocalVariables();
     } catch (e) {
     }
     return [];
@@ -1202,7 +1188,7 @@
     const exEffect = await localEffectStyles();
     const exPaint = await localPaintStyles();
     const reuseColl = (name) => exColls.find((c) => c && c.name === name);
-    const reuseVar = (name, coll) => exVars.find((v7) => v7 && v7.name === name && v7.variableCollectionId === coll.id);
+    const reuseVar = (name, coll) => exVars.find((v8) => v8 && v8.name === name && v8.variableCollectionId === coll.id);
     const reuseText = (name) => exText.find((s) => s && s.name === name);
     const reuseEffect = (name) => exEffect.find((s) => s && s.name === name);
     const reusePaint = (name) => exPaint.find((s) => s && s.name === name);
@@ -1214,32 +1200,32 @@
     }
     for (const [name, hex] of Object.entries(prims.color || {})) {
       if (primColl) {
-        const v7 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
+        const v8 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "COLOR");
         try {
-          v7.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v8.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         try {
-          v7.setValueForMode(baseMode, hexToRgb(String(hex)));
+          v8.setValueForMode(baseMode, hexToRgb(String(hex)));
         } catch (e) {
         }
-        primVar.set(name, v7);
-        REG.colors.set(name, { hex: String(hex), variable: v7 });
+        primVar.set(name, v8);
+        REG.colors.set(name, { hex: String(hex), variable: v8 });
       } else REG.colors.set(name, { hex: String(hex), variable: null });
     }
     for (const [name, val] of Object.entries(prims.number || {})) {
       if (primColl) {
-        const v7 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
+        const v8 = reuseVar(name, primColl) || figma.variables.createVariable(name, primColl, "FLOAT");
         try {
-          v7.scopes = numberScopes(name);
+          v8.scopes = numberScopes(name);
         } catch (e) {
         }
         try {
-          v7.setValueForMode(baseMode, Number(val));
+          v8.setValueForMode(baseMode, Number(val));
         } catch (e) {
         }
-        primVar.set(name, v7);
-        REG.numbers.set(name, { value: Number(val), variable: v7 });
+        primVar.set(name, v8);
+        REG.numbers.set(name, { value: Number(val), variable: v8 });
       } else REG.numbers.set(name, { value: Number(val), variable: null });
     }
     const themeModes = schema.meta.themeModes;
@@ -1253,21 +1239,21 @@
     for (const [name, byMode] of Object.entries(tokens.semantic || {})) {
       const fallbackHex = refHex(byMode[themeModes[0]]);
       if (themeColl) {
-        const v7 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
+        const v8 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
         try {
-          v7.scopes = ["ALL_FILLS", "STROKE_COLOR"];
+          v8.scopes = ["ALL_FILLS", "STROKE_COLOR"];
         } catch (e) {
         }
         themeModes.forEach((mode, i) => {
           const ref = byMode[mode];
           const tgt = primVar.get(ref);
           try {
-            if (tgt) v7.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
-            else v7.setValueForMode(themeModeIds[i], hexToRgb(refHex(ref)));
+            if (tgt) v8.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
+            else v8.setValueForMode(themeModeIds[i], hexToRgb(refHex(ref)));
           } catch (e) {
           }
         });
-        REG.colors.set(name, { hex: String(fallbackHex), variable: v7 });
+        REG.colors.set(name, { hex: String(fallbackHex), variable: v8 });
       } else REG.colors.set(name, { hex: String(fallbackHex), variable: null });
     }
     const densityModes = schema.meta.densityModes;
@@ -1280,18 +1266,18 @@
     for (const [name, byMode] of Object.entries(tokens.dimensions || {})) {
       const firstVal = Number(byMode[densityModes[0]]) || 0;
       if (dimColl) {
-        const v7 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
+        const v8 = reuseVar(name, dimColl) || figma.variables.createVariable(name, dimColl, "FLOAT");
         try {
-          v7.scopes = numberScopes(name);
+          v8.scopes = numberScopes(name);
         } catch (e) {
         }
         densityModes.forEach((mode, i) => {
           try {
-            v7.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
+            v8.setValueForMode(dimModeIds[i], Number(byMode[mode]) || 0);
           } catch (e) {
           }
         });
-        REG.numbers.set(name, { value: firstVal, variable: v7 });
+        REG.numbers.set(name, { value: firstVal, variable: v8 });
       } else REG.numbers.set(name, { value: firstVal, variable: null });
     }
     for (const [name, spec] of Object.entries(tokens.typography || {})) {
@@ -1381,8 +1367,8 @@
       if (!c.name) errors.push("a component is missing a name");
       if (!Array.isArray(c.variants) || !c.variants.length)
         errors.push("component " + (c.name || "?") + " has no variants");
-      for (const v7 of c.variants || [])
-        if (!v7.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
+      for (const v8 of c.variants || [])
+        if (!v8.node) errors.push("a variant of " + (c.name || "?") + " is missing node");
     }
     for (const p of s.pages || []) if (!p.node) errors.push("page " + (p.name || "?") + " is missing node");
     return { ok: errors.length === 0, errors };
@@ -1411,7 +1397,7 @@
       if (n.effect) effects.add(n.effect);
       for (const ch of n.children || []) walk(ch);
     };
-    for (const c of s.components || []) for (const v7 of c.variants || []) walk(v7.node);
+    for (const c of s.components || []) for (const v8 of c.variants || []) walk(v8.node);
     for (const p of s.pages || []) walk(p.node);
     return {
       colors: [...colors],
@@ -1434,10 +1420,10 @@
   }
   function mergeByName(base, overlay) {
     const out = [...base || []];
-    for (const item2 of overlay || []) {
-      const i = out.findIndex((x) => x && x.name === item2.name);
-      if (i >= 0) out[i] = item2;
-      else out.push(item2);
+    for (const item3 of overlay || []) {
+      const i = out.findIndex((x) => x && x.name === item3.name);
+      if (i >= 0) out[i] = item3;
+      else out.push(item3);
     }
     return out;
   }
@@ -1488,7 +1474,7 @@
         warnings.push(`${where}: empty width:"fill" frame (grow-spacer hack) \u2014 a childless frame can't hug in Figma (stays ~100px tall); use align ["SPACE_BETWEEN", \u2026] on the parent instead`);
       for (const ch of n.children || []) walkGrow(ch, where);
     };
-    for (const c of doc && doc.components || []) for (const v7 of c.variants || []) walkGrow(v7 && v7.node, `component "${c.name}"`);
+    for (const c of doc && doc.components || []) for (const v8 of c.variants || []) walkGrow(v8 && v8.node, `component "${c.name}"`);
     for (const pg of doc && doc.pages || []) walkGrow(pg && pg.node, `page "${pg.name || "?"}"`);
     const compNames = new Set((doc && doc.components || []).map((c) => c && c.name));
     const walkInstances = (n, page) => {
@@ -1581,7 +1567,7 @@
 
   // src/rehydrate.ts
   function rgbToHex(c) {
-    const to = (v7) => Math.round(Math.max(0, Math.min(1, Number(v7) || 0)) * 255).toString(16).padStart(2, "0");
+    const to = (v8) => Math.round(Math.max(0, Math.min(1, Number(v8) || 0)) * 255).toString(16).padStart(2, "0");
     return ("#" + to(c.r) + to(c.g) + to(c.b)).toUpperCase();
   }
   function styleToWeight(style) {
@@ -1597,8 +1583,8 @@
     } catch (e) {
     }
   }
-  function firstModeValue(v7, coll) {
-    const vals = v7.valuesByMode || {};
+  function firstModeValue(v8, coll) {
+    const vals = v8.valuesByMode || {};
     const modeId = coll && coll.modes && coll.modes[0] && coll.modes[0].modeId;
     if (modeId !== void 0 && vals[modeId] !== void 0) return vals[modeId];
     const keys = Object.keys(vals);
@@ -1617,33 +1603,33 @@
     CFG.sans = schema && schema.meta && schema.meta.fonts && schema.meta.fonts.sans || "Inter";
     CFG.mono = schema && schema.meta && schema.meta.fonts && schema.meta.fonts.mono || "Roboto Mono";
     const vars = await localVariables();
-    const inColl = (v7, coll) => !!coll && v7 && v7.variableCollectionId === coll.id;
+    const inColl = (v8, coll) => !!coll && v8 && v8.variableCollectionId === coll.id;
     const primHexById = /* @__PURE__ */ new Map();
-    for (const v7 of vars) {
-      if (!inColl(v7, prim)) continue;
+    for (const v8 of vars) {
+      if (!inColl(v8, prim)) continue;
       try {
-        const val = firstModeValue(v7, prim);
-        if (v7.resolvedType === "COLOR" && val && typeof val === "object" && !val.type) {
+        const val = firstModeValue(v8, prim);
+        if (v8.resolvedType === "COLOR" && val && typeof val === "object" && !val.type) {
           const hex = rgbToHex(val);
-          primHexById.set(v7.id, hex);
-          REG.colors.set(v7.name, { hex, variable: v7 });
-        } else if (v7.resolvedType === "FLOAT" && typeof val === "number") {
-          REG.numbers.set(v7.name, { value: val, variable: v7 });
+          primHexById.set(v8.id, hex);
+          REG.colors.set(v8.name, { hex, variable: v8 });
+        } else if (v8.resolvedType === "FLOAT" && typeof val === "number") {
+          REG.numbers.set(v8.name, { value: val, variable: v8 });
         }
       } catch (e) {
       }
     }
-    for (const v7 of vars) {
+    for (const v8 of vars) {
       try {
-        if (inColl(v7, theme)) {
-          const val = firstModeValue(v7, theme);
+        if (inColl(v8, theme)) {
+          const val = firstModeValue(v8, theme);
           let hex = "#000000";
           if (val && val.type === "VARIABLE_ALIAS") hex = primHexById.get(val.id) || "#000000";
           else if (val && typeof val === "object") hex = rgbToHex(val);
-          REG.colors.set(v7.name, { hex, variable: v7 });
-        } else if (inColl(v7, dims)) {
-          const val = firstModeValue(v7, dims);
-          if (typeof val === "number") REG.numbers.set(v7.name, { value: val, variable: v7 });
+          REG.colors.set(v8.name, { hex, variable: v8 });
+        } else if (inColl(v8, dims)) {
+          const val = firstModeValue(v8, dims);
+          if (typeof val === "number") REG.numbers.set(v8.name, { value: val, variable: v8 });
         }
       } catch (e) {
       }
@@ -1691,9 +1677,9 @@
     }
     return props;
   }
-  function findMasterIn(card2) {
+  function findMasterIn(card4) {
     let single2 = null;
-    const queue = [card2];
+    const queue = [card4];
     while (queue.length) {
       const n = queue.shift();
       if (!n) continue;
@@ -1717,27 +1703,27 @@
     }
     if (!page) return null;
     const names = [];
-    for (const card2 of page.children || []) {
+    for (const card4 of page.children || []) {
       let name = "";
       try {
-        name = typeof card2.getPluginData === "function" ? card2.getPluginData(CARD_TAG) : "";
+        name = typeof card4.getPluginData === "function" ? card4.getPluginData(CARD_TAG) : "";
       } catch (e) {
       }
       if (!name) continue;
-      const master = findMasterIn(card2);
+      const master = findMasterIn(card4);
       if (!master) continue;
-      let variants2;
+      let variants5;
       if (master.type === "COMPONENT_SET")
-        variants2 = (master.children || []).filter((ch) => ch && ch.type === "COMPONENT").map((ch) => ({ props: parseVariantProps(ch.name), component: ch }));
-      else variants2 = [{ props: parseVariantProps(master.name), component: master }];
-      if (!variants2.length) continue;
-      MASTERS.set(name, { node: master, variants: variants2 });
+        variants5 = (master.children || []).filter((ch) => ch && ch.type === "COMPONENT").map((ch) => ({ props: parseVariantProps(ch.name), component: ch }));
+      else variants5 = [{ props: parseVariantProps(master.name), component: master }];
+      if (!variants5.length) continue;
+      MASTERS.set(name, { node: master, variants: variants5 });
       names.push(name);
     }
     return names.length ? { built: names.length, names } : null;
   }
   function rgbaToHex(c) {
-    const to = (v7) => Math.round(Math.max(0, Math.min(1, Number(v7) || 0)) * 255).toString(16).padStart(2, "0");
+    const to = (v8) => Math.round(Math.max(0, Math.min(1, Number(v8) || 0)) * 255).toString(16).padStart(2, "0");
     const a = c && typeof c.a === "number" && c.a < 1 ? to(c.a) : "";
     return ("#" + to(c && c.r) + to(c && c.g) + to(c && c.b) + a).toUpperCase();
   }
@@ -1749,19 +1735,19 @@
     const dims = colls.find((c) => c && c.name === "3. Dimensions");
     if (!prim && !theme && !dims) return null;
     const vars = await localVariables();
-    const inColl = (v7, coll) => !!coll && v7 && v7.variableCollectionId === coll.id;
+    const inColl = (v8, coll) => !!coll && v8 && v8.variableCollectionId === coll.id;
     const out = {};
     const primColors = {};
     const primNumbers = {};
     const primNameById = /* @__PURE__ */ new Map();
-    for (const v7 of vars) {
-      if (!inColl(v7, prim)) continue;
+    for (const v8 of vars) {
+      if (!inColl(v8, prim)) continue;
       try {
-        const val = firstModeValue(v7, prim);
-        if (v7.resolvedType === "COLOR" && val && typeof val === "object" && !val.type) {
-          primColors[v7.name] = rgbToHex(val);
-          primNameById.set(v7.id, v7.name);
-        } else if (v7.resolvedType === "FLOAT" && typeof val === "number") primNumbers[v7.name] = val;
+        const val = firstModeValue(v8, prim);
+        if (v8.resolvedType === "COLOR" && val && typeof val === "object" && !val.type) {
+          primColors[v8.name] = rgbToHex(val);
+          primNameById.set(v8.id, v8.name);
+        } else if (v8.resolvedType === "FLOAT" && typeof val === "number") primNumbers[v8.name] = val;
       } catch (e) {
       }
     }
@@ -1772,16 +1758,16 @@
     }
     if (theme) {
       const semantic = {};
-      for (const v7 of vars) {
-        if (!inColl(v7, theme)) continue;
+      for (const v8 of vars) {
+        if (!inColl(v8, theme)) continue;
         try {
           const byMode = {};
           for (const m of theme.modes || []) {
-            const val = (v7.valuesByMode || {})[m.modeId];
+            const val = (v8.valuesByMode || {})[m.modeId];
             if (val && val.type === "VARIABLE_ALIAS") byMode[m.name] = primNameById.get(val.id) || "#000000";
             else if (val && typeof val === "object") byMode[m.name] = rgbToHex(val);
           }
-          if (Object.keys(byMode).length) semantic[v7.name] = byMode;
+          if (Object.keys(byMode).length) semantic[v8.name] = byMode;
         } catch (e) {
         }
       }
@@ -1789,15 +1775,15 @@
     }
     if (dims) {
       const dimensions = {};
-      for (const v7 of vars) {
-        if (!inColl(v7, dims)) continue;
+      for (const v8 of vars) {
+        if (!inColl(v8, dims)) continue;
         try {
           const byMode = {};
           for (const m of dims.modes || []) {
-            const val = (v7.valuesByMode || {})[m.modeId];
+            const val = (v8.valuesByMode || {})[m.modeId];
             if (typeof val === "number") byMode[m.name] = val;
           }
-          if (Object.keys(byMode).length) dimensions[v7.name] = byMode;
+          if (Object.keys(byMode).length) dimensions[v8.name] = byMode;
         } catch (e) {
         }
       }
@@ -2521,7 +2507,11 @@
     "list",
     "list-numbers",
     "link",
-    "unlink"
+    "unlink",
+    // Fase C2 (layout components): table-column sort glyph + first/last-page paginators.
+    "arrows-sort",
+    "chevrons-left",
+    "chevrons-right"
   ];
   var v = (glyph) => ({
     props: { glyph },
@@ -2898,7 +2888,7 @@
       bdg = badge(["brand/brand-surface-soft", "#DBEAFE"], ["neutral/pure-white", "stroke/regular", "#FFFFFF", 2], "brand/brand", t.glyph);
       bdg.effect = "shadow/base";
     }
-    const title = isOthers ? "Content Title" : t.title;
+    const title3 = isOthers ? "Content Title" : t.title;
     const subtitle = isOthers ? "Supporting line of text." : t.desc;
     const trailing = isOthers ? countPill() : actionBtn(t.color[0], [t.color[0], "stroke/thin", t.color[1], 1]);
     const node = {
@@ -2919,7 +2909,7 @@
           align: ["MIN", "MIN"],
           gap: ["space/3xs", 2],
           children: [
-            { kind: "text", value: title, style: "body/md-bold", color: head },
+            { kind: "text", value: title3, style: "body/md-bold", color: head },
             { kind: "text", value: subtitle, style: "body/sm", color: body, width: "fill" }
           ]
         },
@@ -3649,7 +3639,7 @@
   var SOFT = ["system/surface-soft", "#F9FAFB"];
   var BORDER = ["system/border-soft", "stroke/thin", "#E5E7EB", 1];
   var ic = (glyph, color, size = 18) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: color, iconSize: size });
-  var tx = (value, color, style = "body/md") => ({ kind: "text", value, style, color });
+  var tx = (value2, color, style = "body/md") => ({ kind: "text", value: value2, style, color });
   var gap2 = (size) => ({ kind: "spacer", size });
   var optionRow = (sel) => ({
     kind: "instance",
@@ -3707,39 +3697,33 @@
   };
   var general2 = () => {
     const k = [];
-    for (let g = 0; g < 5; g++) {
-      for (let i = 0; i < 5; i++) k.push(optionRow(g === 0 && i === 0));
-      if (g < 4) k.push(gap2(6));
+    for (let g = 0; g < 2; g++) {
+      for (let i = 0; i < 3; i++) k.push(optionRow(g === 0 && i === 0));
+      if (g < 1) k.push(gap2(6));
     }
     return card(k, false);
   };
   var checkbox2 = () => {
     const k = [search(), gap2(4)];
-    for (let g = 0; g < 3; g++) {
-      for (let i = 0; i < 5; i++) k.push(checkRow(g === 0 && i === 0));
-      if (g < 2) k.push(gap2(6));
-    }
+    for (let i = 0; i < 3; i++) k.push(checkRow(i === 0));
     return card(k, true);
   };
   var dropdown2 = () => {
     const k = [search(), gap2(4)];
-    for (let i = 0; i < 10; i++) k.push(plainRow(i === 0));
+    for (let i = 0; i < 4; i++) k.push(plainRow(i === 0));
     return card(k, true);
   };
   var dropdownG = () => {
     const k = [search(), gap2(4)];
     k.push(labelRow());
-    for (let i = 0; i < 3; i++) k.push(plainRow(i === 0));
+    for (let i = 0; i < 2; i++) k.push(plainRow(i === 0));
     k.push(labelRow());
-    for (let i = 0; i < 3; i++) k.push(plainRow(false));
-    k.push(labelRow());
-    k.push(labelRow());
-    k.push(labelRow());
+    for (let i = 0; i < 2; i++) k.push(plainRow(false));
     return card(k, true);
   };
   var extended = () => {
     const k = [];
-    for (let i = 0; i < 10; i++) k.push(extRow());
+    for (let i = 0; i < 4; i++) k.push(extRow());
     return card(k, false);
   };
   var context_menu_default = {
@@ -3764,7 +3748,7 @@
   var BRAND2 = "brand/brand";
   var TRACK = ["system/surface-strong", "#F3F4F6"];
   var ic2 = (g, c, s = 18) => ({ kind: "instance", component: "Icon", props: { glyph: g }, iconColor: c, iconSize: s });
-  var tx2 = (v7, c, st = "body/md") => ({ kind: "text", value: v7, style: st, color: c });
+  var tx2 = (v8, c, st = "body/md") => ({ kind: "text", value: v8, style: st, color: c });
   var replaceTab = () => ({ kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], gap: ["space/xs", 6], pad: ["space/xs", "space/sm"], radius: ["radius/md", 6], stroke: [BRAND2, "stroke/thin", "#3B82F6", 1], children: [ic2("layout-grid", BRAND2, 16), tx2("Replace Me", BRAND2, "body/sm-bold")] });
   var replaceRow = () => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children: [replaceTab(), replaceTab(), replaceTab(), replaceTab()] });
   var iconBtnTab = (active) => ({
@@ -3825,6 +3809,1165 @@
     ]
   };
 
+  // design/components/avatar.ts
+  var SIZES2 = [
+    { size: "XS", px: 24, glyph: 14 },
+    { size: "SM", px: 32, glyph: 18 },
+    { size: "MD", px: 40, glyph: 22 },
+    { size: "LG", px: 64, glyph: 36 },
+    { size: "XL", px: 128, glyph: 72 }
+  ];
+  var v7 = ({ size, px, glyph }) => ({
+    props: { size },
+    node: {
+      kind: "frame",
+      dir: "row",
+      width: px,
+      minHeight: px,
+      align: ["CENTER", "CENTER"],
+      radius: ["radius/full", 9999],
+      fill: ["system/surface-strong", "#F3F4F6"],
+      stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+      children: [
+        { kind: "instance", component: "Icon", props: { glyph: "user" }, iconColor: "system/text-mute", iconSize: glyph }
+      ]
+    }
+  });
+  var avatar_default = {
+    name: "Avatar",
+    section: "Foundations",
+    description: "Circular user picture at the five token sizes; the placeholder persona (user glyph) stands in for the reference's illustration assets.",
+    usage: "AppBar account area, table photo cells, member lists, cards and panels. Swap the instance image per user in Figma.",
+    props: { size: SIZES2.map((s) => s.size) },
+    properties: ["Size", "Variant"],
+    variants: SIZES2.map(v7)
+  };
+
+  // design/components/info-block.ts
+  var ico2 = (glyph, ink, size = 18) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var iconWrap = (glyph) => ({
+    kind: "frame",
+    dir: "row",
+    width: 36,
+    minHeight: 36,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/full", 9999],
+    fill: ["system/surface-strong", "#F3F4F6"],
+    children: [ico2(glyph, "system/text-body", 18)]
+  });
+  var label = (value2) => ({ kind: "text", value: value2, style: "body/sm-bold", color: "system/text-mute" });
+  var value = (v8) => ({ kind: "text", value: v8, style: "body/md", color: "system/text-head" });
+  var bodyMD = (valueChildren) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/sm", 8],
+    children: [
+      iconWrap("calendar"),
+      {
+        kind: "frame",
+        dir: "col",
+        width: "hug",
+        align: ["MIN", "MIN"],
+        gap: ["space/3xs", 2],
+        children: [label("Label"), ...valueChildren]
+      }
+    ]
+  });
+  var row4 = (children) => ({ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children });
+  var variants2 = [
+    {
+      props: { type: "TitleMD" },
+      node: row4([ico2("info-circle", "system/text-body", 20), { kind: "text", value: "Section Title", style: "title/md-bold", color: "system/text-head" }])
+    },
+    { props: { type: "BodyMD" }, node: bodyMD([value("Value text")]) },
+    {
+      props: { type: "BodyMDRichSingle1Text" },
+      node: bodyMD([row4([value("01 Jan 25 \u2013 31 Dec 25"), { kind: "text", value: "(Ongoing)", style: "body/md-bold", color: "semantic/success" }])])
+    },
+    {
+      props: { type: "BodyMDRichSingle1Chip" },
+      node: bodyMD([row4([{ kind: "instance", component: "StatusChip", props: { type: "Success" } }])])
+    },
+    {
+      props: { type: "BodyMDRichSingle2" },
+      node: bodyMD([value("Value text"), { kind: "text", value: "Secondary detail", style: "body/sm", color: "system/text-mute" }])
+    },
+    {
+      // icons hidden — compact text chips, same treatment as TableRow(ChipMulti)
+      props: { type: "BodyMDRichMulti" },
+      node: bodyMD([row4([
+        { kind: "instance", component: "Chip", props: { style: "Neutral", type: "SM-1" }, overrides: { text: "Chip" }, hide: ["Icon"] },
+        { kind: "instance", component: "Chip", props: { style: "Neutral", type: "SM-1" }, overrides: { text: "Chip" }, hide: ["Icon"] }
+      ])])
+    },
+    {
+      props: { type: "BodyMDPlusAction" },
+      node: row4([ico2("edit", "system/text-body"), value("Value text"), { kind: "text", value: "Edit", style: "body/md-bold", color: "brand/brand" }])
+    },
+    {
+      props: { type: "BodyMDPlusCounter" },
+      node: row4([
+        ico2("folder", "system/text-body"),
+        value("Value text"),
+        {
+          kind: "frame",
+          dir: "row",
+          width: "hug",
+          align: ["CENTER", "CENTER"],
+          pad: ["space/3xs", "space/sm"],
+          radius: ["radius/full", 9999],
+          fill: ["system/surface-strong", "#F3F4F6"],
+          children: [{ kind: "text", value: "12", style: "label/sm-bold", color: "system/text-body" }]
+        }
+      ])
+    },
+    {
+      props: { type: "BodySMPlusLabel" },
+      node: {
+        kind: "frame",
+        dir: "col",
+        width: "hug",
+        align: ["MIN", "MIN"],
+        gap: ["space/3xs", 2],
+        children: [
+          { kind: "text", value: "Label", style: "label/sm-bold", color: "system/text-mute" },
+          row4([ico2("calendar", "system/text-body", 16), { kind: "text", value: "Value text", style: "body/sm", color: "system/text-head" }])
+        ]
+      }
+    },
+    {
+      props: { type: "Experience" },
+      node: {
+        kind: "frame",
+        dir: "col",
+        width: "hug",
+        align: ["MIN", "MIN"],
+        gap: ["space/3xs", 2],
+        children: [
+          { kind: "text", value: "Position Title", style: "body/sm-bold", color: "system/text-head" },
+          { kind: "text", value: "Company Name \xB7 20XX\u2013Present", style: "label/sm", color: "system/text-body" }
+        ]
+      }
+    }
+  ];
+  var info_block_default = {
+    name: "InfoBlock",
+    section: "Data display",
+    description: "Flexible label/value display unit \u2014 section titles, icon+value rows with rich value forms, actions, counters and experience rows.",
+    usage: "Compose inside panels, cards and detail views (never standalone): TitleMD as section headers, BodySMPlusLabel for field-value pairs, Experience for work-history rows.",
+    props: { type: variants2.map((v8) => v8.props.type) },
+    properties: ["Type"],
+    variants: variants2
+  };
+
+  // design/components/pagination.ts
+  var ico3 = (glyph, ink, size = 16) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var pageBtn = (n, active = false) => __spreadProps(__spreadValues({
+    kind: "frame",
+    dir: "row",
+    width: 32,
+    minHeight: 32,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/md", 6]
+  }, active ? { fill: ["brand/brand", "#3B82F6"] } : {}), {
+    children: [{ kind: "text", value: n, style: active ? "body/md-bold" : "body/md", color: active ? "neutral/pure-white" : "system/text-body" }]
+  });
+  var navBtn = (glyph) => ({
+    kind: "frame",
+    dir: "row",
+    width: 32,
+    minHeight: 32,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/md", 6],
+    children: [ico3(glyph, "system/text-body", 16)]
+  });
+  var pager = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/3xs", 2],
+    children: [
+      navBtn("chevrons-left"),
+      navBtn("chevron-left"),
+      pageBtn("1"),
+      pageBtn("2", true),
+      pageBtn("3"),
+      pageBtn("4"),
+      pageBtn("5"),
+      navBtn("chevron-right"),
+      navBtn("chevrons-right")
+    ]
+  });
+  var pagination_default = {
+    name: "Pagination",
+    section: "Layout",
+    description: "Page navigation: result count, first/prev \xB7 numbered pages \xB7 next/last, and (Default) an items-per-page select.",
+    usage: "Default at the bottom of a DataTable; Compact inside toolbars and narrow panels.",
+    props: { type: ["Default", "Compact"] },
+    properties: ["Type", "Current Page", "Total Pages", "Items Per Page"],
+    variants: [
+      {
+        props: { type: "Default" },
+        node: {
+          kind: "frame",
+          dir: "row",
+          width: 880,
+          align: ["SPACE_BETWEEN", "CENTER"],
+          pad: ["space/sm", "space/xxl"],
+          fill: ["system/surface-strong", "#F3F4F6"],
+          stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+          children: [
+            { kind: "text", value: "Showing 1-7 of 20 Results", style: "body/md", color: "system/text-head" },
+            pager(),
+            {
+              kind: "frame",
+              dir: "row",
+              width: "hug",
+              align: ["MIN", "CENTER"],
+              gap: ["space/sm", 8],
+              children: [
+                {
+                  kind: "frame",
+                  dir: "row",
+                  width: "hug",
+                  align: ["MIN", "CENTER"],
+                  gap: ["space/sm", 8],
+                  pad: ["space/xs", "space/sm"],
+                  radius: ["radius/md", 6],
+                  fill: ["neutral/pure-white", "#FFFFFF"],
+                  stroke: ["system/border-medium", "stroke/thin", "#DBDEE3", 1],
+                  children: [
+                    { kind: "text", value: "7", style: "body/md", color: "system/text-head" },
+                    ico3("chevron-down", "system/text-mute", 16)
+                  ]
+                },
+                { kind: "text", value: "Items per page", style: "body/md", color: "system/text-mute" }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        props: { type: "Compact" },
+        node: {
+          kind: "frame",
+          dir: "row",
+          width: "hug",
+          align: ["MIN", "CENTER"],
+          gap: ["space/lg", 12],
+          pad: ["space/xs", "space/lg"],
+          radius: ["radius/md", 6],
+          fill: ["neutral/pure-white", "#FFFFFF"],
+          stroke: ["system/border-medium", "stroke/thin", "#DBDEE3", 1],
+          children: [
+            { kind: "text", value: "1 of 7 from 172 Results", style: "body/md", color: "system/text-head" },
+            pager()
+          ]
+        }
+      }
+    ]
+  };
+
+  // design/components/table-column.ts
+  var W3 = 160;
+  var ico4 = (glyph, ink, size = 14) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var title = (v8 = "Column") => ({ kind: "text", value: v8, style: "body/md-bold", color: "system/text-head" });
+  var sortRow = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["SPACE_BETWEEN", "CENTER"],
+    children: [title(), ico4("arrows-sort", "system/text-mute", 14)]
+  });
+  var mini = (placeholder2, leading, trailing) => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["SPACE_BETWEEN", "CENTER"],
+    gap: ["space/xs", 6],
+    pad: ["space/xs", "space/sm"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-medium", "stroke/thin", "#DBDEE3", 1],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MIN", "CENTER"],
+        gap: ["space/xs", 6],
+        children: [
+          ...leading ? [ico4(leading, "system/text-mute", 14)] : [],
+          { kind: "text", value: placeholder2, style: "body/sm", color: "system/text-mute" }
+        ]
+      },
+      ...trailing ? [ico4(trailing, "system/text-mute", 14)] : []
+    ]
+  });
+  var cell = (children, center = false) => ({
+    kind: "frame",
+    dir: "col",
+    width: W3,
+    align: [center ? "CENTER" : "MIN", center ? "CENTER" : "MIN"],
+    gap: ["space/sm", 8],
+    pad: ["space/sm", "space/sm"],
+    fill: ["system/surface-strong", "#F3F4F6"],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    children
+  });
+  var variants3 = [
+    { props: { type: "OnlyTitle" }, node: cell([title()]) },
+    { props: { type: "TitleAndSort" }, node: cell([sortRow()]) },
+    {
+      props: { type: "WithSubtitle" },
+      node: cell([title(), { kind: "text", value: "Subtitle", style: "label/sm", color: "system/text-mute" }])
+    },
+    {
+      props: { type: "OnlyCheckbox" },
+      node: cell([{ kind: "instance", component: "FormControlMaster", props: { type: "CheckboxUnselected", state: "Enabled" }, hide: ["TEXT"] }], true)
+    },
+    {
+      props: { type: "TitleWithIcon1" },
+      node: cell([{ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children: [title(), ico4("info-circle", "system/text-mute")] }])
+    },
+    {
+      props: { type: "TitleWithIcon2" },
+      node: cell([{ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children: [title(), ico4("settings", "system/text-mute")] }])
+    },
+    { props: { type: "FullSearch" }, node: cell([sortRow(), mini("Search items")]) },
+    { props: { type: "FullSearchWithIcon" }, node: cell([sortRow(), mini("Search items", "search")]) },
+    { props: { type: "FullSelect" }, node: cell([sortRow(), mini("Select an option", void 0, "chevron-down")]) },
+    { props: { type: "FullDatePicker" }, node: cell([sortRow(), mini("Select date", void 0, "calendar")]) },
+    {
+      props: { type: "ReplaceMe" },
+      node: {
+        kind: "frame",
+        dir: "col",
+        width: W3,
+        minHeight: 48,
+        align: ["CENTER", "CENTER"],
+        radius: ["radius/md", 6],
+        fill: ["brand/brand-surface-soft", "#DBEAFE"],
+        stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+        children: [{ kind: "text", value: "Replace Me", style: "body/md-bold", color: "brand/brand" }]
+      }
+    }
+  ];
+  var table_column_default = {
+    name: "TableColumn",
+    section: "Layout",
+    description: "Header-cell pattern for DataTable columns: titles, sort, select-all checkbox, and inline search/select/date filters.",
+    usage: "Compose side-by-side as a table's header band; pair filter cells (FullSearch/FullSelect) with matching row cells below.",
+    props: { type: variants3.map((v8) => v8.props.type) },
+    properties: ["Type", "Label", "Width", "Sort"],
+    variants: variants3
+  };
+
+  // design/components/table-row.ts
+  var W4 = 160;
+  var ico5 = (glyph, ink, size = 16) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var txt2 = (v8) => ({ kind: "text", value: v8, style: "body/md", color: "system/text-head" });
+  var link = (v8) => ({ kind: "text", value: v8, style: "body/md-bold", color: "brand/brand" });
+  var mute4 = (v8, style = "body/sm") => ({ kind: "text", value: v8, style, color: "system/text-mute" });
+  var cell2 = (children, center = false) => ({
+    kind: "frame",
+    dir: "row",
+    width: W4,
+    minHeight: 48,
+    align: [center ? "CENTER" : "MIN", "CENTER"],
+    gap: ["space/xs", 6],
+    pad: ["space/xs", "space/md"],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    children
+  });
+  var col = (children) => ({ kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2], children });
+  var actionBtn2 = (glyph, ink) => ({
+    kind: "frame",
+    dir: "row",
+    width: 32,
+    minHeight: 32,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+    children: [ico5(glyph, ink, 16)]
+  });
+  var variants4 = [
+    { props: { type: "TextOnly" }, node: cell2([txt2("Value")]) },
+    { props: { type: "TextLink" }, node: cell2([link("Value")]) },
+    { props: { type: "TextMulti" }, node: cell2([col([txt2("Value"), mute4("Secondary")])]) },
+    { props: { type: "TextMultiLink" }, node: cell2([col([link("Value"), mute4("Secondary")])]) },
+    {
+      props: { type: "TextIndicator" },
+      node: cell2([{ kind: "box", w: 8, h: 8, radius: ["radius/full", 9999], fill: ["semantic/success", "#22C55E"] }, txt2("Value")])
+    },
+    { props: { type: "TextCurrency1" }, node: cell2([txt2("IDR 12.000.000"), mute4("Gross", "label/sm")]) },
+    { props: { type: "TextCurrency2" }, node: cell2([col([txt2("IDR 15.000.000"), mute4("Net", "label/sm")])]) },
+    { props: { type: "ChipStatus" }, node: cell2([{ kind: "instance", component: "StatusChip", props: { type: "Success" } }]) },
+    {
+      // icons hidden so two chips FIT the 160px cell (full Chips overflowed the column edge)
+      props: { type: "ChipMulti" },
+      node: cell2([
+        { kind: "instance", component: "Chip", props: { style: "Neutral", type: "SM-1" }, overrides: { text: "Chip" }, hide: ["Icon"] },
+        { kind: "instance", component: "Chip", props: { style: "Neutral", type: "SM-1" }, overrides: { text: "Chip" }, hide: ["Icon"] }
+      ])
+    },
+    { props: { type: "ActionIcons" }, node: cell2([actionBtn2("edit", "brand/brand"), actionBtn2("trash", "semantic/error")]) },
+    {
+      props: { type: "ActionDropdown" },
+      node: cell2([{
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MIN", "CENTER"],
+        gap: ["space/sm", 8],
+        pad: ["space/xs", "space/sm"],
+        radius: ["radius/md", 6],
+        fill: ["neutral/pure-white", "#FFFFFF"],
+        stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+        children: [
+          { kind: "text", value: "Action", style: "body/md-bold", color: "brand/brand" },
+          ico5("chevron-down", "brand/brand", 16)
+        ]
+      }])
+    },
+    {
+      props: { type: "OnlyCheckbox" },
+      node: cell2([{ kind: "instance", component: "FormControlMaster", props: { type: "CheckboxUnselected", state: "Enabled" }, hide: ["TEXT"] }], true)
+    },
+    { props: { type: "OnlyPhoto" }, node: cell2([{ kind: "instance", component: "Avatar", props: { size: "SM" } }], true) },
+    {
+      props: { type: "ChooseBox" },
+      node: cell2([{ kind: "instance", component: "FormControlMaster", props: { type: "CheckboxSelected", state: "Enabled" }, hide: ["TEXT"] }], true)
+    },
+    {
+      props: { type: "ChooseRadio" },
+      node: cell2([{ kind: "instance", component: "FormControlMaster", props: { type: "RadioSelected", state: "Enabled" }, hide: ["TEXT"] }], true)
+    },
+    { props: { type: "EmptyValue" }, node: cell2([mute4("\u2014", "body/md")]) },
+    {
+      props: { type: "ReplaceMe" },
+      node: {
+        kind: "frame",
+        dir: "row",
+        width: W4,
+        minHeight: 56,
+        align: ["CENTER", "CENTER"],
+        radius: ["radius/md", 6],
+        fill: ["brand/brand-surface-soft", "#DBEAFE"],
+        stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+        children: [{ kind: "text", value: "Replace Me", style: "body/md-bold", color: "brand/brand" }]
+      }
+    }
+  ];
+  var table_row_default = {
+    name: "TableRow",
+    section: "Layout",
+    description: "Data-cell pattern for DataTable rows: text/link/multi, indicator, currency, chips, actions, pickers, photo and empty value.",
+    usage: "Compose per column under a TableColumn header; mix types across one visual row (checkbox \xB7 photo \xB7 link \xB7 chip \xB7 actions).",
+    props: { type: variants4.map((v8) => v8.props.type) },
+    properties: ["Type", "Value", "Selected"],
+    variants: variants4
+  };
+
+  // design/components/panel-section.ts
+  var W5 = 480;
+  var closeBtn = () => ({ kind: "instance", component: "Icon", props: { glyph: "x" }, iconColor: "system/text-mute", iconSize: 20 });
+  var title2 = () => ({ kind: "text", value: "Panel Title", style: "title/md-bold", color: "system/text-head" });
+  var zone = (padV, children) => ({
+    kind: "frame",
+    dir: "row",
+    width: W5,
+    align: ["SPACE_BETWEEN", "CENTER"],
+    gap: ["space/sm", 8],
+    pad: [padV, "space/xxl"],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    children
+  });
+  var panel_section_default = {
+    name: "PanelSection",
+    section: "Layout",
+    description: "The header / sub-header / footer zones that Panels and Modals are assembled from.",
+    usage: "Compose inside Panel, Modal or DataTable shells \u2014 never standalone: HeaderTitle for titles, SubHeader for tabs, FooterDefault for Cancel/Save.",
+    props: { type: ["HeaderTitle", "HeaderOption", "SubHeader", "FooterDefault"] },
+    properties: ["Type"],
+    variants: [
+      { props: { type: "HeaderTitle" }, node: zone("space/xl", [title2(), closeBtn()]) },
+      {
+        props: { type: "HeaderOption" },
+        node: zone("space/xl", [
+          title2(),
+          {
+            kind: "frame",
+            dir: "row",
+            width: "hug",
+            align: ["MIN", "CENTER"],
+            gap: ["space/sm", 8],
+            children: [
+              { kind: "instance", component: "Button", props: { type: "Outlined", state: "Default" }, overrides: { text: "Action" }, hide: ["Icon"] },
+              closeBtn()
+            ]
+          }
+        ])
+      },
+      {
+        props: { type: "SubHeader" },
+        node: zone("space/sm", [{ kind: "instance", component: "Tabs", props: { type: "Basic Text Only" } }])
+      },
+      {
+        props: { type: "FooterDefault" },
+        node: zone("space/sm", [
+          { kind: "instance", component: "Button", props: { type: "Outlined", state: "Default" }, overrides: { text: "Cancel" }, hide: ["Icon"] },
+          { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Save" }, hide: ["Icon"] }
+        ])
+      }
+    ]
+  };
+
+  // design/components/panel.ts
+  var W6 = 480;
+  var infoRow = (type) => ({ kind: "instance", component: "InfoBlock", props: { type } });
+  var card2 = (children) => ({
+    kind: "frame",
+    dir: "col",
+    width: "fill",
+    align: ["MIN", "MIN"],
+    gap: ["space/lg", 12],
+    pad: ["space/xxl", "space/xxl"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    children
+  });
+  var shell2 = (bodyChildren) => ({
+    kind: "frame",
+    dir: "col",
+    width: W6,
+    align: ["MIN", "MIN"],
+    radius: ["radius/lg", 10],
+    stroke: ["system/border-strong", "stroke/thin", "#9CA3AF", 1],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    children: [
+      { kind: "instance", component: "PanelSection", props: { type: "HeaderTitle" }, width: "fill" },
+      {
+        kind: "frame",
+        dir: "col",
+        width: "fill",
+        align: ["MIN", "MIN"],
+        gap: ["space/lg", 12],
+        pad: ["space/lg", "space/xxl"],
+        fill: ["system/surface-strong", "#F3F4F6"],
+        children: bodyChildren
+      },
+      { kind: "instance", component: "PanelSection", props: { type: "FooterDefault" }, width: "fill" }
+    ]
+  });
+  var panel_default = {
+    name: "Panel",
+    section: "Layout",
+    description: "Slide-in side panel: PanelSection header/footer around a surface-strong body holding white content cards of InfoBlocks.",
+    usage: "Detail views beside the main screen \u2014 SingleCard for one form/detail card, MultiCard for stacked groups. Blocking actions belong in a Modal instead.",
+    props: { type: ["SingleCard", "MultiCard"] },
+    properties: ["Type", "Title", "Width"],
+    variants: [
+      {
+        props: { type: "SingleCard" },
+        node: shell2([
+          card2([infoRow("TitleMD"), infoRow("BodySMPlusLabel"), infoRow("BodyMD"), infoRow("BodyMDRichSingle1Chip")])
+        ])
+      },
+      {
+        props: { type: "MultiCard" },
+        node: shell2([
+          card2([infoRow("TitleMD"), infoRow("BodySMPlusLabel")]),
+          card2([infoRow("TitleMD"), infoRow("Experience"), infoRow("Experience")])
+        ])
+      }
+    ]
+  };
+
+  // design/components/modal.ts
+  var W7 = 560;
+  var placeholder = () => ({
+    kind: "text",
+    value: "Modal body content \u2014 replace with form fields, a document preview, or any composed blocks.",
+    style: "body/md",
+    color: "system/text-body",
+    width: "fill"
+  });
+  var shell3 = (body3) => ({
+    kind: "frame",
+    dir: "col",
+    width: W7,
+    align: ["MIN", "MIN"],
+    radius: ["radius/lg", 10],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    effect: "shadow/md",
+    children: [
+      { kind: "instance", component: "PanelSection", props: { type: "HeaderTitle" }, width: "fill" },
+      body3,
+      { kind: "instance", component: "PanelSection", props: { type: "FooterDefault" }, width: "fill" }
+    ]
+  });
+  var modal_default = {
+    name: "Modal",
+    section: "Layout",
+    description: "Overlay dialog shell: PanelSection header/footer around a System (surface + white card) or Browser (plain white) body.",
+    usage: "DefaultSystem for confirmations and forms; DefaultBrowser for file/document previews. Complex detail views belong in a Panel instead.",
+    props: { type: ["DefaultSystem", "DefaultBrowser"] },
+    properties: ["Type", "Title", "Size"],
+    variants: [
+      {
+        props: { type: "DefaultSystem" },
+        node: shell3({
+          kind: "frame",
+          dir: "col",
+          width: "fill",
+          align: ["MIN", "MIN"],
+          gap: ["space/lg", 12],
+          pad: ["space/lg", "space/xxl"],
+          fill: ["system/surface-strong", "#F3F4F6"],
+          children: [
+            {
+              kind: "frame",
+              dir: "col",
+              width: "fill",
+              align: ["MIN", "MIN"],
+              gap: ["space/lg", 12],
+              pad: ["space/xxl", "space/xxl"],
+              radius: ["radius/md", 6],
+              fill: ["neutral/pure-white", "#FFFFFF"],
+              children: [placeholder()]
+            }
+          ]
+        })
+      },
+      {
+        props: { type: "DefaultBrowser" },
+        node: shell3({
+          kind: "frame",
+          dir: "col",
+          width: "fill",
+          align: ["MIN", "MIN"],
+          gap: ["space/lg", 12],
+          pad: ["space/lg", "space/xxl"],
+          fill: ["neutral/pure-white", "#FFFFFF"],
+          children: [placeholder()]
+        })
+      }
+    ]
+  };
+
+  // design/components/app-bar.ts
+  var ico6 = (glyph, ink, size = 20) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var chip4 = (child) => ({
+    kind: "frame",
+    dir: "row",
+    width: 40,
+    minHeight: 40,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/lg", 10],
+    fill: ["system/surface-strong", "#F3F4F6"],
+    children: [child]
+  });
+  var app_bar_default = {
+    name: "AppBar",
+    section: "Layout",
+    description: "Top navigation bar: brand wordmark left; locale, notifications and the account area (avatar + name/role) right.",
+    usage: "Render once at the top of every full page. Page-specific actions belong in Panel headers, not here.",
+    props: {},
+    properties: ["Type"],
+    variants: [
+      {
+        props: {},
+        node: {
+          kind: "frame",
+          dir: "col",
+          width: 1200,
+          align: ["MIN", "MIN"],
+          fill: ["neutral/pure-white", "#FFFFFF"],
+          children: [
+            {
+              kind: "frame",
+              dir: "row",
+              width: "fill",
+              align: ["SPACE_BETWEEN", "CENTER"],
+              pad: ["space/md", "space/xxl"],
+              children: [
+                // brand wordmark (text + orange accent mark)
+                {
+                  kind: "frame",
+                  dir: "row",
+                  width: "hug",
+                  align: ["MIN", "CENTER"],
+                  gap: ["space/3xs", 2],
+                  children: [
+                    { kind: "text", value: "Elabram", style: "title/lg-bold", color: "brand/elabram-blue" },
+                    { kind: "box", w: 14, h: 4, radius: ["radius/full", 9999], fill: ["brand/elabram-orange", "#F97316"] }
+                  ]
+                },
+                // action cluster
+                {
+                  kind: "frame",
+                  dir: "row",
+                  width: "hug",
+                  align: ["MIN", "CENTER"],
+                  gap: ["space/md", 10],
+                  children: [
+                    chip4({ kind: "box", w: 20, h: 20, radius: ["radius/full", 9999], fill: ["component/flag-id-red", "#EF4444"] }),
+                    chip4(ico6("bell", "brand/brand", 20)),
+                    {
+                      kind: "frame",
+                      dir: "row",
+                      width: "hug",
+                      align: ["MIN", "CENTER"],
+                      gap: ["space/sm", 8],
+                      children: [
+                        { kind: "instance", component: "Avatar", props: { size: "MD" } },
+                        {
+                          kind: "frame",
+                          dir: "col",
+                          width: "hug",
+                          align: ["MIN", "MIN"],
+                          gap: ["space/3xs", 2],
+                          children: [
+                            { kind: "text", value: "Raihan Allaam", style: "body/md-bold", color: "system/text-head" },
+                            { kind: "text", value: "Key Account", style: "body/sm", color: "system/text-mute" }
+                          ]
+                        },
+                        ico6("chevron-down", "brand/brand", 18)
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            { kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" }
+          ]
+        }
+      }
+    ]
+  };
+
+  // design/components/sidebar.ts
+  var item2 = (glyph, active = false) => __spreadProps(__spreadValues({
+    kind: "frame",
+    dir: "row",
+    width: 40,
+    minHeight: 40,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/md", 6]
+  }, active ? { fill: ["component/sidebar-active", "#1E3A8A"] } : {}), {
+    children: [{ kind: "instance", component: "Icon", props: { glyph }, iconColor: "neutral/pure-white", iconSize: 20 }]
+  });
+  var group2 = (children) => ({
+    kind: "frame",
+    dir: "col",
+    width: "hug",
+    align: ["MIN", "MIN"],
+    gap: ["space/xxs", 4],
+    pad: ["space/xxs", "space/xxs"],
+    radius: ["radius/md", 6],
+    fill: ["component/sidebar-background", "#172554"],
+    children
+  });
+  var sidebar_default = {
+    name: "Sidebar",
+    section: "Layout",
+    description: "Dark icon-only navigation rail: grouped menu items on the sidebar background, active item highlighted.",
+    usage: "Fixed to the left edge of every full page; keep \u22645 items per group and mark the current route as active.",
+    props: {},
+    properties: ["State"],
+    variants: [
+      {
+        props: {},
+        node: {
+          kind: "frame",
+          dir: "col",
+          width: "hug",
+          align: ["MIN", "MIN"],
+          gap: ["space/xs", 6],
+          pad: ["space/xs", "space/xs"],
+          radius: ["radius/lg", 10],
+          fill: ["neutral/pure-black", "#000000"],
+          children: [
+            group2([item2("layout-grid", true), item2("user"), item2("folder"), item2("mail"), item2("calendar")]),
+            group2([item2("search"), item2("bolt"), item2("eye")]),
+            group2([item2("settings"), item2("lock")])
+          ]
+        }
+      }
+    ]
+  };
+
+  // design/components/stepper.ts
+  var ico7 = (glyph, ink, size = 16) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var dot = (n, state, px = 24) => ({
+    kind: "frame",
+    dir: "row",
+    width: px,
+    minHeight: px,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/full", 9999],
+    fill: state === "next" ? ["system/surface-strong", "#F3F4F6"] : state === "done" ? ["brand/brand-surface-soft", "#DBEAFE"] : ["brand/brand", "#3B82F6"],
+    children: [{
+      kind: "text",
+      value: n,
+      style: "label/sm-bold",
+      color: state === "active" ? "neutral/pure-white" : state === "done" ? "brand/brand-strong" : "system/text-mute"
+    }]
+  });
+  var connector = (done) => ({
+    kind: "frame",
+    dir: "col",
+    width: "hug",
+    minHeight: 24,
+    align: ["CENTER", "CENTER"],
+    children: [{ kind: "box", w: 32, h: 2, radius: ["radius/full", 9999], fill: done ? ["brand/brand", "#3B82F6"] : ["system/border-medium", "#DBDEE3"] }]
+  });
+  var hStep = (n, label2, state) => ({
+    kind: "frame",
+    dir: "col",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    gap: ["space/3xs", 2],
+    children: [
+      dot(n, state),
+      { kind: "text", value: label2, style: "label/sm-bold", color: state === "active" ? "brand/brand" : "system/text-mute" }
+    ]
+  });
+  var vStep = (n, label2, state) => __spreadProps(__spreadValues({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["MIN", "CENTER"],
+    gap: ["space/sm", 8],
+    pad: ["space/xs", "space/sm"],
+    radius: ["radius/md", 6]
+  }, state === "active" ? { fill: ["system/surface-strong", "#F3F4F6"] } : {}), {
+    children: [
+      dot(n, state, 28),
+      { kind: "text", value: label2, style: "body/md-bold", color: state === "next" ? "system/text-mute" : "system/text-head" }
+    ]
+  });
+  var segment = (onCount, i) => ({
+    kind: "box",
+    w: 44,
+    h: 6,
+    radius: ["radius/full", 9999],
+    fill: i < onCount ? ["brand/brand", "#3B82F6"] : ["system/surface-strong", "#F3F4F6"]
+  });
+  var stage = (count, label2, active = false) => __spreadProps(__spreadValues({
+    kind: "frame",
+    dir: "col",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    gap: ["space/3xs", 2],
+    pad: ["space/sm", "space/lg"],
+    radius: ["radius/md", 6]
+  }, active ? { fill: ["brand/brand-surface-soft", "#DBEAFE"] } : {}), {
+    children: [
+      { kind: "text", value: count, style: "title/md-bold", color: active ? "brand/brand-strong" : "system/text-head" },
+      { kind: "text", value: label2, style: "body/sm", color: active ? "brand/brand" : "system/text-mute" }
+    ]
+  });
+  var sep2 = () => ico7("chevron-right", "system/text-mute", 16);
+  var stepper_default = {
+    name: "Stepper",
+    section: "Navigation",
+    description: "Step progress in three shapes: horizontal numbered dots (journeys), a vertical wizard step list, and a pipeline stage bar with counts.",
+    usage: "Horizontal above detail tabs (approval journeys); Vertical as a wizard's left column; Stages as a pipeline header over a table.",
+    props: { type: ["Horizontal", "Vertical", "Stages"] },
+    properties: ["Type", "Current Step"],
+    variants: [
+      {
+        props: { type: "Horizontal" },
+        node: {
+          kind: "frame",
+          dir: "row",
+          width: "hug",
+          align: ["MIN", "MIN"],
+          gap: ["space/3xs", 2],
+          children: [
+            hStep("1", "REVIEW", "done"),
+            connector(true),
+            hStep("2", "APPROVAL", "active"),
+            connector(false),
+            hStep("3", "SEND", "next"),
+            connector(false),
+            hStep("4", "ACTIVE", "next")
+          ]
+        }
+      },
+      {
+        props: { type: "Vertical" },
+        node: {
+          kind: "frame",
+          dir: "col",
+          width: 280,
+          align: ["MIN", "MIN"],
+          gap: ["space/sm", 8],
+          pad: ["space/lg", "space/lg"],
+          radius: ["radius/lg", 8],
+          fill: ["neutral/pure-white", "#FFFFFF"],
+          stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+          children: [
+            {
+              kind: "frame",
+              dir: "row",
+              width: "hug",
+              align: ["MIN", "CENTER"],
+              gap: ["space/3xs", 2],
+              children: [segment(2, 0), segment(2, 1), segment(2, 2), segment(2, 3), segment(2, 4)]
+            },
+            vStep("1", "Offer Setup", "done"),
+            vStep("2", "Salary & Income", "active"),
+            vStep("3", "Offer Terms", "next"),
+            vStep("4", "Preview Offer", "next"),
+            vStep("5", "Send Offer", "next")
+          ]
+        }
+      },
+      {
+        props: { type: "Stages" },
+        node: {
+          kind: "frame",
+          dir: "row",
+          width: "hug",
+          align: ["MIN", "CENTER"],
+          gap: ["space/3xs", 2],
+          children: [
+            stage("172", "All Candidates", true),
+            sep2(),
+            stage("25", "Applied"),
+            sep2(),
+            stage("10", "Interviewed"),
+            sep2(),
+            stage("4", "Hired"),
+            sep2(),
+            stage("5", "Rejected")
+          ]
+        }
+      }
+    ]
+  };
+
+  // design/components/filter-field.ts
+  var W8 = 320;
+  var input = (type) => ({ kind: "instance", component: "FormInputUsed", props: { type, state: "Inactive" }, width: "fill" });
+  var countPill2 = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    gap: ["space/3xs", 2],
+    pad: ["space/3xs", "space/sm"],
+    radius: ["radius/full", 9999],
+    fill: ["brand/brand-surface-soft", "#DBEAFE"],
+    stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+    children: [
+      { kind: "text", value: "99", style: "label/sm-bold", color: "brand/brand-strong" },
+      { kind: "instance", component: "Icon", props: { glyph: "circle-x" }, iconColor: "brand/brand", iconSize: 12 }
+    ]
+  });
+  var shell4 = (body3) => ({
+    kind: "frame",
+    dir: "col",
+    width: W8,
+    align: ["MIN", "MIN"],
+    gap: ["space/sm", 8],
+    pad: ["space/lg", "space/xxl"],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    children: [
+      {
+        kind: "frame",
+        dir: "row",
+        width: "fill",
+        align: ["SPACE_BETWEEN", "CENTER"],
+        children: [
+          { kind: "instance", component: "InfoBlock", props: { type: "TitleMD" }, overrides: { text: "Filter Name" } },
+          countPill2()
+        ]
+      },
+      ...body3
+    ]
+  });
+  var filter_field_default = {
+    name: "FilterField",
+    section: "Forms",
+    description: "One filter row for the FilterPanel: labelled header with an active-count pill over a text/date/phone/min-max/slider control.",
+    usage: "Stack vertically inside the directory's left filter panel; General for keywords, Date/Slider for ranges.",
+    props: { type: ["General", "Date", "Phone", "MaxMin", "Slider"] },
+    properties: ["Type", "Label", "Count"],
+    variants: [
+      { props: { type: "General" }, node: shell4([input("Basic")]) },
+      { props: { type: "Date" }, node: shell4([input("Date Picker")]) },
+      {
+        props: { type: "Phone" },
+        node: shell4([{
+          kind: "frame",
+          dir: "row",
+          width: "fill",
+          align: ["MIN", "CENTER"],
+          gap: ["space/sm", 8],
+          children: [
+            {
+              kind: "frame",
+              dir: "row",
+              width: "hug",
+              align: ["MIN", "CENTER"],
+              gap: ["space/xs", 6],
+              pad: ["space/sm", "space/sm"],
+              radius: ["radius/md", 6],
+              fill: ["neutral/pure-white", "#FFFFFF"],
+              stroke: ["system/border-medium", "stroke/thin", "#DBDEE3", 1],
+              children: [
+                { kind: "text", value: "+62", style: "body/md", color: "system/text-head" },
+                { kind: "instance", component: "Icon", props: { glyph: "chevron-down" }, iconColor: "system/text-mute", iconSize: 14 }
+              ]
+            },
+            input("Number")
+          ]
+        }])
+      },
+      {
+        props: { type: "MaxMin" },
+        node: shell4([{
+          kind: "frame",
+          dir: "row",
+          width: "fill",
+          align: ["MIN", "CENTER"],
+          gap: ["space/sm", 8],
+          children: [input("Basic"), input("Basic")]
+        }])
+      },
+      { props: { type: "Slider" }, node: shell4([{ kind: "instance", component: "RangeSlider", props: { state: "Enabled" }, width: "fill" }]) }
+    ]
+  };
+
+  // design/components/candidate-card.ts
+  var ico8 = (glyph, ink, size = 16) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var mutedRow = (glyph, v8) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/xs", 6],
+    children: [ico8(glyph, "system/text-body", 16), { kind: "text", value: v8, style: "body/sm", color: "system/text-head" }]
+  });
+  var pill = (v8, fillTok, inkTok, strokeTok) => __spreadProps(__spreadValues({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["CENTER", "CENTER"],
+    pad: ["space/3xs", "space/sm"],
+    radius: ["radius/md", 4],
+    fill: fillTok
+  }, strokeTok ? { stroke: strokeTok } : {}), {
+    children: [{ kind: "text", value: v8, style: "label/sm-bold", color: inkTok }]
+  });
+  var divider = () => ({ kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" });
+  var exp = () => ({ kind: "instance", component: "InfoBlock", props: { type: "Experience" } });
+  var card3 = (name1, name2, match, phone, email) => ({
+    kind: "frame",
+    dir: "col",
+    width: 320,
+    align: ["MIN", "MIN"],
+    gap: ["space/lg", 12],
+    pad: ["space/lg", "space/xxl"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-strong", "stroke/thin", "#9CA3AF", 1],
+    effect: "shadow/smooth",
+    children: [
+      // profile head: avatar LEFT, two-line name link + chips RIGHT
+      {
+        kind: "frame",
+        dir: "row",
+        width: "fill",
+        align: ["MIN", "MIN"],
+        gap: ["space/sm", 8],
+        children: [
+          { kind: "instance", component: "Avatar", props: { size: "LG" } },
+          {
+            kind: "frame",
+            dir: "col",
+            width: "hug",
+            align: ["MIN", "MIN"],
+            gap: ["space/3xs", 2],
+            children: [
+              { kind: "text", value: name1, style: "body/md-bold", color: "brand/brand" },
+              { kind: "text", value: name2, style: "body/md-bold", color: "brand/brand" },
+              {
+                kind: "frame",
+                dir: "row",
+                width: "hug",
+                align: ["MIN", "CENTER"],
+                gap: ["space/xs", 6],
+                children: [
+                  pill(match, ["semantic/warning-surface-soft", "#FEF3C7"], "semantic/warning-strong"),
+                  pill("in 1,2k", ["brand/brand-surface-soft", "#DBEAFE"], "brand/brand-strong")
+                ]
+              },
+              pill("Internship Hunt", ["semantic/success-surface-soft", "#DCFCE7"], "semantic/success-strong", ["semantic/success", "stroke/thin", "#22C55E", 1])
+            ]
+          }
+        ]
+      },
+      divider(),
+      // contact + salary info rows
+      {
+        kind: "frame",
+        dir: "col",
+        width: "hug",
+        align: ["MIN", "MIN"],
+        gap: ["space/xs", 6],
+        children: [mutedRow("user", phone), mutedRow("mail", email), mutedRow("calendar", "IDR 12.000.000 \xB7 Gross")]
+      },
+      divider(),
+      // work experience (InfoBlock Experience rows) + education
+      {
+        kind: "frame",
+        dir: "col",
+        width: "hug",
+        align: ["MIN", "MIN"],
+        gap: ["space/sm", 8],
+        children: [exp(), exp(), { kind: "text", value: "See More", style: "body/sm-bold", color: "brand/brand" }]
+      },
+      divider(),
+      // result tags
+      {
+        kind: "frame",
+        dir: "row",
+        width: "hug",
+        align: ["MIN", "CENTER"],
+        gap: ["space/xs", 6],
+        children: [
+          pill("Result Tag", ["semantic/warning-surface-strong", "#FDE68A"], "system/text-head"),
+          pill("Result Tag", ["semantic/warning-surface-strong", "#FDE68A"], "system/text-head")
+        ]
+      }
+    ]
+  });
+  var candidate_card_default = {
+    name: "CandidateCard",
+    section: "Data display",
+    description: "Candidate summary card for grid/list views: avatar, two-line name link, match/social chips, contact rows, experience and result tags.",
+    usage: "Render in the directory grid or a panel body; keep at most 5 info rows visible and fold the rest behind See More.",
+    props: { type: ["Default", "Example"] },
+    properties: ["Type", "Selected"],
+    variants: [
+      { props: { type: "Default" }, node: card3("Fully Candidate Name", "(Max 2 Line)", "PC", "Phone Number", "Email") },
+      { props: { type: "Example" }, node: card3("Christopher Aditya", "Rama Walker Sant...", "72%", "(+62) 813-5678-1234", "christopher_aditya@mail.c...") }
+    ]
+  };
+
   // design/components/index.ts
   var components_default = [
     icon_default,
@@ -3846,7 +4989,20 @@
     breadcrumb_default,
     context_menu_item_master_default,
     context_menu_default,
-    tabs_default
+    tabs_default,
+    avatar_default,
+    info_block_default,
+    pagination_default,
+    table_column_default,
+    table_row_default,
+    panel_section_default,
+    panel_default,
+    modal_default,
+    app_bar_default,
+    sidebar_default,
+    stepper_default,
+    filter_field_default,
+    candidate_card_default
   ];
 
   // design/pages/sample.ts
@@ -4211,13 +5367,13 @@
   // src/main.ts
   figma.showUI(__html__, { width: 420, height: 640 });
   console.log("hello from DSG plugin");
-  function summarizeReport(report, stage) {
+  function summarizeReport(report, stage2) {
     const t = report.tokens;
     const parts = [];
     if (t) parts.push(`tokens(colors=${t.colors}, numbers=${t.numbers}, text=${t.textStyles}, effects=${t.effectStyles})`);
     if (report.components) parts.push(`components=${report.components.built} [${report.components.names.join(", ")}]`);
     if (report.pages) parts.push(`pages=${report.pages.built}, instances=${report.pages.instancesResolved}`);
-    return `stage "${stage}" \u2713 \u2014 ` + parts.join(" | ");
+    return `stage "${stage2}" \u2713 \u2014 ` + parts.join(" | ");
   }
   figma.ui.onmessage = async (msg) => {
     if (!msg || typeof msg.type !== "string") return;
@@ -4292,26 +5448,26 @@
         figma.notify("DSG: can't run \u2014 fix the structural errors first (see panel)");
         return;
       }
-      const stage = msg.stage || "all";
+      const stage2 = msg.stage || "all";
       const kind = msg.kind === "custom" ? "custom" : "base";
       const layers = overlayLayers(overlay);
-      if (kind === "custom" && stage === "document" && !layers.tokens && !layers.components && !layers.pages) {
-        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, kind, errors: ["Document is empty \u2014 add tokens, components, or pages first (or switch scope to All to regenerate everything)."], warnings: [] });
+      if (kind === "custom" && stage2 === "document" && !layers.tokens && !layers.components && !layers.pages) {
+        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage: stage2, kind, errors: ["Document is empty \u2014 add tokens, components, or pages first (or switch scope to All to regenerate everything)."], warnings: [] });
         figma.notify("DSG: document is empty \u2014 nothing to generate");
         return;
       }
       try {
         let report;
         if (kind === "custom") {
-          if (stage === "foundations") report = await runCustomFoundations(design_default, overlay);
-          else if (stage === "components") report = await runCustomComponents(design_default, overlay);
-          else if (stage === "pages") report = await runCustomPages(design_default, overlay);
-          else if (stage === "document") report = await runCustomDocument(design_default, overlay);
+          if (stage2 === "foundations") report = await runCustomFoundations(design_default, overlay);
+          else if (stage2 === "components") report = await runCustomComponents(design_default, overlay);
+          else if (stage2 === "pages") report = await runCustomPages(design_default, overlay);
+          else if (stage2 === "document") report = await runCustomDocument(design_default, overlay);
           else report = await runAll(merged);
         } else {
-          if (stage === "foundations") report = await runFoundations(design_default);
-          else if (stage === "components") report = await runComponents(design_default);
-          else if (stage === "pages") report = await runPages(design_default);
+          if (stage2 === "foundations") report = await runFoundations(design_default);
+          else if (stage2 === "components") report = await runComponents(design_default);
+          else if (stage2 === "pages") report = await runPages(design_default);
           else report = await runAll(design_default);
         }
         let canvasTokens = null;
@@ -4319,11 +5475,11 @@
           canvasTokens = await liveTokensOverlay(design_default);
         } catch (e) {
         }
-        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, canvasTokens, message: summarizeReport(report, stage), warnings: check.warnings });
-        figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done \u2713`);
+        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage: stage2, kind, layers, canvasTokens, message: summarizeReport(report, stage2), warnings: check.warnings });
+        figma.notify(`DSG: ${stage2}${kind === "custom" ? " (custom)" : ""} done \u2713`);
       } catch (e) {
         const message = String(e && e.message || e);
-        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, kind, errors: [message], warnings: check.warnings });
+        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage: stage2, kind, errors: [message], warnings: check.warnings });
         figma.notify("DSG error: " + message);
       }
     }

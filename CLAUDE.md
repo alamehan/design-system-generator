@@ -13,10 +13,14 @@ stroke/size/text *bound* to a variable), and **pages** (composed from component 
 **Current status (full E-Systems system — post-P6):** the engine is proven and `design/` now authors the
 **full** system. The real product is the **`design/`** folder — the E-Systems design system as a **modular TS
 document** (pure data, no logic): `design/index.ts` composes `{ meta, tokens, components, pages }` from
-per-foundation / per-component / per-page files. It yields **20 components** (Icon, Button, IconButton,
-CustomButton, SplitButton, Chip, StatusChip, Toast, the FormInput chain, TextArea, RichTextEditor, the
-FormControl chain, RangeSlider, Breadcrumbs, the ContextMenu chain, Tabs) — many **composed from one another
-via instances** — plus Figma pages. `examples/toy.json` is a minimal second schema in **pure JSON**, kept to
+per-foundation / per-component / per-page files. It yields **33 components** — the atomic tier (Icon,
+Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, the FormInput chain, TextArea,
+RichTextEditor, the FormControl chain, RangeSlider, Breadcrumbs, the ContextMenu chain, Tabs) plus the
+**Fase C2 layout tier** for full pages (Avatar, InfoBlock, Pagination, TableColumn, TableRow,
+PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard) — many **composed
+from one another via instances** — plus Figma pages. **`design-system-master/`** (attached reference package: per-component JSON specs, catalog,
+foundations.json, and the 12 full-page benchmark screenshots in `screenshot_benchmark/`) is the
+grounding source for the C2+ tiers — read it, never extend it. `examples/toy.json` is a minimal second schema in **pure JSON**, kept to
 prove universality (the harness runs both — TS-authored AND raw JSON). Authoring guide: **`design/README.md`**.
 **Live status / inventory / handoff: `docs/08-coverage-map.md`** (THE current tracker; `docs/06-roadmap.md` +
 `docs/MEMORY-AND-PLAN.md` are earlier history).

@@ -19,6 +19,8 @@ const GLYPHS = [
 	"eye-off", "arrow-back-up", "arrow-forward-up", "bold", "italic", "underline",
 	"align-left", "align-center", "align-right", "align-justified",
 	"indent-increase", "indent-decrease", "list", "list-numbers", "link", "unlink",
+	// Fase C2 (layout components): table-column sort glyph + first/last-page paginators.
+	"arrows-sort", "chevrons-left", "chevrons-right",
 ]
 
 const v = (glyph: string) => ({

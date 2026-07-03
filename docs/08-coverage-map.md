@@ -49,6 +49,74 @@
   cek titik-identik → **cek overlap bounding-box** (fault-injected: yCur+=1 → red overlap).
 - Stub fidelity: (dari sesi sebelumnya) `visible` masuk SCALAR_KEYS deepClone.
 
+**FULL AUDIT FIX PRA-FULL-PAGES (3 Jul, putaran 7) ✅ harness DONE, eyeball PENDING:**
+- **Temuan user (result_1/2) — semua fix:**
+  · **ContextMenuUsed kebanyakan item** (25 row!) → jumlah realistis: General 2×3, Checkbox search+3,
+    Dropdown search+4, Grouped search+2×(label+2), Extended 4 row.
+  · **TableRow overflow + terlalu tinggi** → cell dikompak (minHeight 56→48, pad y sm→xs) dan
+    **ChipMulti overflow** fix: Chip di-`hide:["Icon"]` (chip teks kompak, muat di kolom 160px).
+    Perlakuan sama di InfoBlock(BodyMDRichMulti).
+- **Showcase dirombak NOTION-LIKE** (`src/render/showcase.ts`): banner ungu + 3 pill DIHAPUS → judul
+  bold polos + SATU baris meta muted `"N Variants · N Properties · N Nested Instances"` (frasa persis
+  dipertahankan — `assert-showcase` grep verbatim, fault-injected: "Vars/Props" → merah), deskripsi
+  1 baris, "When to use —" jadi callout tipis di surface-soft, divider, grid varian tetap.
+- **Audit kelengkapan vs 12 benchmark → 3 komponen pelengkap (30 → 33; variants 291; bindings 4485):**
+  · **Stepper** (Navigation; catalog TIDAK punya stepper atom — DSG-authored, grounded ke benchmark):
+    Horizontal (journey dots 1→4 + connector), Vertical (wizard: segmented progress + 5 step row),
+    Stages (pipeline: sel count+label aktif brand-surface + pemisah chevron — pengganti banner chevron).
+  · **FilterField** (composite-04, 5 tipe persis spec): header = instance InfoBlock(TitleMD) override +
+    count-pill; body General/Date/Phone/MaxMin = instance FormInputUsed (Basic/Date Picker/Number),
+    Slider = instance RangeSlider — komposisi persis anatomy spec.
+  · **CandidateCard** (composite-08, Default+Example): Avatar LG + nama-link 2 baris + pill match/in/
+    headline + rows kontak + InfoBlock(Experience)×2 + See More + result tags; border-strong +
+    shadow/smooth per spec.
+- **Verdict kesiapan full pages:** dengan 33 komponen ini seluruh 12 benchmark bisa dirakit sebagai
+  komposisi page (journey-cell Index-2, option-card wizard, resume preview = komposisi frame+InfoBlock
+  di level page — by design, seperti reference). Deferred tetap: DataTable master, ScrollBar,
+  HeaderDocViewer/VideoPlayer/TextEditor zones, InteractiveFlow (26 overlay), NotificationCard dkk.
+- `npm run check` hijau. **Eyeball checklist:** ContextMenuUsed ringkas; TableRow 48px tanpa overflow;
+  showcase card baru (judul + meta text + callout); Stepper 3 bentuk; FilterField 5 tipe (slider &
+  min-max); CandidateCard 2 varian mirip benchmark Index-3.
+
+**FASE C2 — LAYOUT TIER UNTUK FULL PAGES (3 Jul, putaran 6) ✅ harness DONE, eyeball PENDING:**
+- **Grounding baru:** user melampirkan **`design-system-master/`** (paket referensi lengkap: catalog +
+  spec JSON per komponen `src/components/*.json` + foundations.json + **12 screenshot benchmark full
+  pages** di `screenshot_benchmark/`). Analisis: benchmark = Index pages (AppBar + Sidebar + pipeline +
+  toolbar + DataTable + Pagination), Form Wizard, Full-Screen Modal (Builder/Bulk), Side-Panel Detail.
+- **Kesimpulan analisis: FOUNDATIONS SUDAH CUKUP** (mirror penuh — `component/sidebar-background`,
+  `component/sidebar-active`, `component/flag-id-*`, shadow/ring lengkap; FormInputUsed sudah punya type
+  Dropdown/Search/Date Picker). Gap murni di KOMPONEN layout/asset. Tambahan kecil: 3 glyph Tabler baru
+  (`arrows-sort`, `chevrons-left`, `chevrons-right`) via gen-icons (33 total), masuk GLYPHS Icon (49).
+- **10 komponen baru (20 → 30; variants 223 → 281; bindings 4150), semua grounded ke spec catalog:**
+  · **Avatar** (asset-01) — 5 size token (XS24…XL128), placeholder persona (glyph user) — ilustrasi asli
+    = aset gambar, di-swap per instance di Figma. Trik lingkaran: width + `minHeight` + CENTER.
+  · **InfoBlock** (composite-01) — 10 type persis spec (TitleMD…Experience), unit label/value panel.
+  · **Pagination** (layout-03) — Default (strip footer table: count + pager + items-per-page) & Compact
+    (pill toolbar); tombol aktif brand+putih; pakai glyph chevrons-left/right utk first/last.
+  · **TableColumn** (layout-10) — 11 type persis spec (OnlyTitle…FullDatePicker, ReplaceMe) — header cell
+    160px surface-strong; filter mini-input/select/date inline; checkbox = FormControlMaster hide TEXT.
+  · **TableRow** (layout-11) — 17 type persis spec (TextOnly…ReplaceMe): link brand, multi-line, indicator,
+    currency, ChipStatus/ChipMulti (instance StatusChip/Chip), ActionIcons/Dropdown, checkbox/radio picker
+    (FormControlMaster), OnlyPhoto (Avatar), EmptyValue.
+  · **PanelSection** (layout-06) — 4 zone: HeaderTitle/HeaderOption/SubHeader(Tabs instance)/FooterDefault
+    (Button instances, hide Icon). (HeaderDocViewer/BarVideoPlayer/TextEditor → deferred, milik embed viewer.)
+  · **Panel** (layout-05) — SingleCard/MultiCard: shell border-strong, body surface-strong berisi card putih
+    ber-InfoBlock, header+footer = instance PanelSection.
+  · **Modal** (layout-07) — DefaultSystem (body surface + card putih) / DefaultBrowser (body putih), shell
+    shadow/md + zone PanelSection. (Full-screen & side-panel benchmark = komposisi PAGE dari zone ini.)
+  · **AppBar** (layout-01) — wordmark teks "Elabram" + accent mark orange (logo asli = aset gambar), chip
+    flag (component/flag-id-red) + chip bell + Avatar MD + nama/role + chevron; bottom rule divider.
+  · **Sidebar** (layout-02) — rail ikon di shell pure-black, grup ber-bg component/sidebar-background,
+    item aktif component/sidebar-active, glyph putih. (State Hover/expanded → deferred.)
+- **Deferred (dicatat sadar):** DataTable master terkomposisi (layout-09 — page akan mengkomposisi
+  TableColumn+TableRow+Pagination langsung), Stepper/pipeline chevron & interactive-flow (composite-16),
+  ScrollBar (layout-04), CandidateCard (composite-08), FilterField/FilterPanel — target ronde full-pages.
+- Registry order: layout tier SETELAH atomic (Avatar/InfoBlock sebelum cell & shell; PanelSection sebelum
+  Panel/Modal; AppBar setelah Avatar). `npm run check` HIJAU (harness+staged+preview+toy+build).
+- **Eyeball checklist:** page "DSG · Components" — 10 card baru; Avatar 5 lingkaran presisi; AppBar rule
+  bawah + cluster kanan; Sidebar navy + item aktif; Pagination 2 bentuk; TableColumn filter mini rapi;
+  TableRow 17 cell (chip/aksi/picker/foto); PanelSection 4 zone; Panel body abu + card putih; Modal shadow.
+
 **PROGRESSIVE DISCLOSURE + PRESET CURATION (3 Jul, putaran 5) ✅ — "Advanced masih super ramai":**
 - **Prinsip Progressive Disclosure diterapkan penuh.** Default surface Advanced kini MINIM: satu toolbar
   (**+ Add ▾** · scope My changes/Everything · zoom · **{} JSON** · **📖 Guide** · **⚡ Generate**) +
