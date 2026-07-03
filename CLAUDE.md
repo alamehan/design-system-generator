@@ -30,12 +30,13 @@ the 5 sins of the old DSG) → `01-architecture` → `02-schema` → `03-specnod
 | Command | What it does |
 |---|---|
 | `npm install` | Once. Needs internet (esbuild/tsx/typescript). `node_modules` is not committed. |
-| `npm run check` | **The gate.** typecheck + harness vs `design/` + `test:staged` + harness vs toy + build. Run before declaring done. |
+| `npm run check` | **The gate.** typecheck + harness vs `design/` + `test:staged` + `test:preview` + harness vs toy + build. Run before declaring done. |
 | `npm test` | Headless harness vs **`design/`** (the real product, composed by `design/index.ts`; no Figma). |
-| `npm run test:staged` | Tests the UI feature: overlay `mergeDoc`, `checkDoc`, staged-run isolation, every preset's validity, overlay end-to-end (`test/staged.ts`). |
+| `npm run test:staged` | Tests the UI feature: overlay `mergeDoc`/`mergeOverlays`, `checkDoc`, staged-run isolation, every preset's validity, overlay end-to-end (`test/staged.ts`). |
+| `npm run test:preview` | Tests the Advanced tab's preview model (`src/preview/*`): flex mapping, engine-resolved paints, overrides/icons/hide/rescale, scope filtering, determinism (`test/preview.ts`). |
 | `npm run test:toy` | Harness vs `examples/toy.json` (minimal pure-JSON universality smoke). |
 | `npm test -- path/to/x.json` | Harness vs any schema — how you "run one case". |
-| `npm run build` | Bundle `src/main.ts` → `code.js` (the file Figma loads). |
+| `npm run build` | `build:main` (bundle `src/main.ts` → `code.js`) + `build:ui` (bundle `src/ui-preview.ts` and inject it into `ui.html` between the `DSG:PREVIEW-BUNDLE` markers — in place, idempotent). |
 | `npm run typecheck` | `tsc --noEmit` (lint gate only; esbuild does the real compile). |
 
 No test framework — "tests" are assertions in `test/harness.ts` + `test/assert-*.ts`, run as one pass
@@ -90,19 +91,56 @@ validate(schema)
   `align`, `pad`, `gap`, `radius`, `setFillToken`, `setStrokeToken`, `bindNum`, …). **The renderer never
   touches nodes directly** — the helpers encode the Figma gotchas.
 
-### Staged runs & the overlay input (the UI)
+### Staged runs, the Advanced tab & the overlay input (the UI)
 
-The plugin UI (`ui.html`) is **layer-tabbed** — `Foundations · Components · Pages` (+ header
-`⚡ Generate all` and an `ⓘ` about-modal: author/desc/how-to). Each tab leads with a plain **▸ Run [Layer]**
-(regenerate that layer from the base design system) and hides customization in a collapsed **Advanced**
-accordion: a layer-**scoped preset**, a textarea, **✓ Check** / **Clear**, a validation readout, and a
-**separate ▸ Run [Layer] with custom**. `ui.html` parses its three textareas (Foundations = tokens object,
-Components = components array, Pages = pages array — each may be wrapped, e.g. `{ "components": […] }`),
-assembles one `overlay` `{ tokens?, components?, pages? }`, and posts `{ type, stage, kind, overlay }`
-(`kind` = `base` | `custom`) to `src/main.ts`. UX baked in: **gating** (Components locked until a base
-Foundations run; Pages until a base Components run — a **custom** run does NOT unlock the next layer since
-it doesn't build the base library; `⚡ Generate all` bypasses), a **confirmation modal** before every run,
-and **English** throughout. Wiring: `src/main.ts` (handler) + these helpers:
+The plugin UI (`ui.html`) has **two tabs** — **`Core`** (the base system: three ordered action cards
+`1 Foundations · 2 Components · 3 Pages`, each with a short description + **▸ Run** + gating hint +
+status + a "✓ generated" badge, and **⚡ Generate all** as the fourth card at the bottom) and
+**`Advanced`** — Builder | Editor | Preview in one screen (the window auto-resizes to 1120×760 via a
+`resize` message → `figma.ui.resize`; back to 420×640 on Core):
+
+- **Editor**: ONE combined JSON document `{ tokens?, components?, pages? }` (hand-rolled: line numbers,
+  no-wrap, syntax highlight, auto-indent, auto-close pairs, Tab/Shift-Tab, Format/Ctrl+S; persisted to
+  localStorage **and** mirrored to `figma.clientStorage` via `saveDraft` — the draft comes back in the
+  `init` message). Live validation: broken JSON → line:col (click to jump); valid → token/component/page
+  counts + full `checkDoc` (blocking vs warnings), computed locally by the preview bundle. A **📖 Guide**
+  button opens the authoring-reference modal (schema, SpecNode grammar, instance overrides, golden rules,
+  full example, LIVE base-library inventory built from the `init` base doc) with **⧉ Copy for AI** — a
+  plain-text export of the whole contract + complete inventory (every component's prop values, every
+  token name, every Icon glyph) meant to be pasted into any AI so it can author valid documents.
+- **Preview** (never touches the canvas): `scripts/build-ui.mjs` bundles **`src/ui-preview.ts`**
+  (pipeline + passes + render + schema + **figma-stub**) and injects it into `ui.html` between the
+  `DSG:PREVIEW-BUNDLE` markers. In the iframe, the REAL pipeline runs `mergeDoc(base ⊕ overlay)` against
+  a fresh stub (`src/preview/model.ts`; base doc arrives from `main.ts` in `init` — one source), and the
+  resulting node tree is serialized by `src/preview/view.ts` into pure **ViewNode** data (auto-layout →
+  flexbox 1:1; INSIDE strokes → inset box-shadow; effects → box-shadow; gradients → linear-gradient) →
+  DOM. **Zero renderer re-implementation** — binding/instances/overrides/recolor/hide/iconSize all happen
+  in `src/render/*`. `src/preview/stub-extras.ts` adds `createNodeFromSvg` + `rescale` onto the preview's
+  stub INSTANCE only (the shared harness stub is untouched; glyphs are recovered from the `icon:<glyph>`
+  node name since `deepClone` copies only scalars; `rescale` bakes the scale into the tree so it survives
+  instancing). Scope control = **Document · All**: **Document (default) mirrors the user's JSON across
+  all three layers at once** — its tokens (engine-resolved, filtered by name), its components, its pages;
+  exactly what ⚡ Generate commits ("I typed it, I see it"). **All** = the whole merged system (base ⊕
+  document). The preview re-renders live on edit (debounced) + **▸ Run preview** (Ctrl+Enter) vs the
+  separate **⚡ Generate to Figma**.
+- **Builder**: paste-ready snippets — mode *Insert* (SpecNode blocks / component / page items → multi-line
+  at the cursor, indent- and comma-aware, auto-Format when the result parses) and mode *Merge* (presets +
+  token snippets → `mergeOverlays` in `src/schema.ts`: mergeDoc semantics on two PARTIAL docs).
+
+The UI posts `{ type:"run", stage, kind, overlay }` (`kind` = `base` | `custom`) to `src/main.ts`.
+Advanced Generate sends `stage:"document"` → `runCustomDocument` in `src/pipeline.ts` (commit exactly
+the layers the doc contains, in pipeline order, each via the additive `runCustom*`; `overlayLayers`
+decides what "contains" means — **the editor skeleton `tokens:{}` counts as ABSENT**, else an empty doc
+would silently rebuild all base foundations; main.ts refuses an effectively-empty document run; the
+reply carries `layers` so the UI unlocks gates truthfully — a doc with REAL tokens marks foundations
+generated) or `stage:"all"` (scope All → `runAll(mergeDoc(base, overlay))`, the deliberate full
+regenerate). UX baked in: **gating** (Core: Components locked until a base Foundations run; Pages until
+a base Components run. Advanced Generate is gated by what the DOCUMENT needs, precisely: components/
+pages need foundations UNLESS the doc carries its own tokens — a document run rebuilds foundations
+first; the base component library is required ONLY when an instance references a component not defined
+in the doc itself — self-references always resolve since the doc's components build before its pages),
+a **confirmation modal** before every run (Esc closes modals), and **English** throughout. Wiring:
+`src/main.ts` (handler: `init`/`saveDraft`/`resize`/`run`) + these helpers:
 
 - **Base runs** (`src/pipeline.ts`): `runFoundations` = `buildTokens` only · `runComponents` =
   `buildComponents` only · `runPages` = `buildPages` only. **Each touches EXACTLY its own layer and does
@@ -115,25 +153,28 @@ and **English** throughout. Wiring: `src/main.ts` (handler) + these helpers:
 - **Custom runs** (`src/pipeline.ts`): `runCustomFoundations` (apply the token overlay over base —
   idempotent reuse, recolors live), `runCustomComponents` (build ONLY `overlay.components` against the
   CURRENT foundations in REG), `runCustomPages` (build ONLY `overlay.pages` against the CURRENT components
-  in MASTERS). Same single-layer rule — Components/Pages custom runs do **not** touch tokens. Additive
-  reuse-by-name (base + other customs preserved). This is what makes "add just my Badge" and "tweak
-  brand→green without other runs reverting it" both work (the bugs this design fixed).
+  in MASTERS), and `runCustomDocument` (= the Advanced Generate: `overlayLayers(overlay)` → run the
+  present layers in order). Same single-layer rule — Components/Pages custom runs do **not** touch tokens.
+  Additive reuse-by-name (base + other customs preserved). This is what makes "add just my Badge" and
+  "tweak brand→green without other runs reverting it" both work (the bugs this design fixed).
 - **Overlay merge** (`src/schema.ts` `mergeDoc`): used by Check and to complete foundations — objects
   (meta/tokens) deep-merge (overlay wins); arrays (components/pages) merge **by name** (same name overrides,
-  new appends). Empty overlay → base unchanged.
+  new appends). Empty overlay → base unchanged. **`mergeOverlays(a, b)`** applies the same semantics to two
+  PARTIAL docs (result stays partial) — the Advanced Builder uses it to merge presets into the editor doc.
 - **Check** (`src/schema.ts` `checkDoc`): validates the effective (merged) doc. Returns **blocking**
   structural errors (from `validate`, refuse Run) separately from **warnings** (Run proceeds, degrading):
   unbound token refs (a component using an undefined variable/style → would fall back to a raw value),
   unknown instance components, and **foundation hygiene** — a number token without a scope prefix
   (`stroke/`/`radius/`/`space/`), a semantic/dimension token missing a value for some mode, or a name
   without a `/` group. All messages are English (they surface in the UI).
-- **Presets** (`examples/presets.ts`): sample overlays, each **scoped** to one layer (`scope:
-  foundations|components|pages`) so it only appears in that tab's dropdown; shipped to the UI by `main.ts`.
-  Input is **JSON** (the Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes
-  `checkDoc` so a broken sample can never ship.
+- **Presets** (`examples/presets.ts`): sample overlays, shipped to the UI by `main.ts` (as `doc` objects
+  in `init`) and listed in the Advanced Builder's "Presets (merge into doc)" group. Input is **JSON** (the
+  Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes `checkDoc` so a broken
+  sample can never ship. (The `scope` field remains as metadata.)
 
 > When you change anything here (merge semantics, a stage, a preset, the check), add/extend an assertion
-> in `test/staged.ts` and prove it by fault-injection — same discipline as the main harness.
+> in `test/staged.ts` and prove it by fault-injection — same discipline as the main harness. Preview
+> changes (`src/preview/*`, `src/ui-preview.ts`) get the same treatment in `test/preview.ts`.
 
 ### The dual-runtime constraint (most important non-obvious invariant)
 
@@ -143,12 +184,17 @@ The same `src/` runs in **two** environments: real Figma and the in-memory `src/
 reference `figma` as a global; **feature-detect** every API (`typeof figma.variables !== "undefined"`);
 and wrap every mutation in `try { … } catch {}` so it's a safe no-op under the stub.
 
-`figma-stub.ts` is **test-only, never bundled** (only `src/main.ts` is). The stub deliberately models
-real-Figma invariants that have bitten us. **When a real-Figma bug slips past a green harness, fix it on
-BOTH sides**: raise stub fidelity so the harness reproduces it (red), then fix the code (green). Examples
-already modelled: page-membership for `combineAsVariants`; default white fills; `resize()` resetting
-sizing modes; **font must be loaded before writing `characters`** (incl. instance overrides);
-`getLocal*Async` for idempotent token reuse; FILL/text wrapping.
+`figma-stub.ts` is **never bundled into `code.js`** (the plugin sandbox — only `src/main.ts` is). It IS
+bundled into `ui.html`'s preview bundle (`src/ui-preview.ts`), which runs in the UI **iframe** — a third
+environment where the same rule holds: the preview installs a fresh stub as `globalThis.figma` before
+running the pipeline. The stub deliberately models real-Figma invariants that have bitten us. **When a
+real-Figma bug slips past a green harness, fix it on BOTH sides**: raise stub fidelity so the harness
+reproduces it (red), then fix the code (green). Examples already modelled: page-membership for
+`combineAsVariants`; default white fills; `resize()` resetting sizing modes; **font must be loaded before
+writing `characters`** (incl. instance overrides); `getLocal*Async` for idempotent token reuse; FILL/text
+wrapping; clones preserving `visible` (hide overrides survive instancing). Preview-only APIs
+(`createNodeFromSvg`, `rescale`) live in `src/preview/stub-extras.ts` and are added onto the preview's
+stub instance — never onto the shared stub the harness uses.
 
 ## SpecNode authoring reference
 
@@ -175,7 +221,9 @@ instance { component, props?, overrides?, iconColor?, iconSize?, recolor?, hide?
 - `frame.minHeight`: `<number>` — a height FLOOR on a hug frame (grows with content; replaces spacer hacks)
 - `instance.overrides`: `{ text }` replaces the instance's first text node
 - **Instance composition overrides** (one master serves many uses — see `makeInstance`):
-  - `iconColor`: color token — recolor EVERY icon in the instance (recursive)
+  - `iconColor`: color token — recolor every icon GLYPH in the instance (recursive, but ONLY subtrees
+    named `icon`/`icon:<glyph>` — never the instance's own filled root; recoloring wider was the real
+    Tabs bug where the active Elevated tab's white pill turned ink-colored)
   - `iconSize`: `<number>` — rescale the instance (Icon master renders @20px → any size)
   - `recolor`: `{ fill?:[tok,hex], stroke?:[tok,wTok,hex,wFallback], text?:[tok,hex] }` — re-bind the instance root's fill/stroke/first-text to new tokens (e.g. StatusChip = a recolored Chip)
   - `hide`: `(number|string)[]` — hide children: a NUMBER = direct child by index; a STRING = every descendant whose name OR type matches (e.g. `"Icon"`, `"TEXT"`)
@@ -184,6 +232,11 @@ instance { component, props?, overrides?, iconColor?, iconSize?, recolor?, hide?
 **Text that should wrap** (long body/description) MUST set `width:"fill"`. A hug text uses
 `textAutoResize=WIDTH_AND_HEIGHT` and runs off a fixed-width parent; `width:"fill"` makes `add()` switch
 it to `HEIGHT` (wrap). Same for dividers spanning a card: `width:"fill"`.
+
+**Never use an empty `width:"fill"` frame as a "grow" spacer** (push-things-apart hack): in real Figma a
+childless auto-layout frame cannot hug — it keeps its ~100px default and silently blows up the row height
+(the ContextMenuUsed label/extended-row bug). Use `align: ["SPACE_BETWEEN", …]` on the parent instead;
+`checkDoc` warns on the pattern.
 
 ## Invariants the harness enforces (the rules)
 
@@ -243,11 +296,15 @@ re-authored into `src/`, so those files were deleted — recoverable via `git lo
 - `design/` (the real product, pure-data TS): `index.ts` (master compose) · `meta.ts` ·
   `foundations/{primitives,semantic,dimensions,typography,effects}.ts` + `index.ts` ·
   `components/<name>.ts` + `index.ts` (registry) · `pages/<name>.ts` + `index.ts` · `README.md` (authoring).
-- `src/` (the engine): `main.ts` (entry: UI message handler — Check/Run-stage + overlay merge) ·
-  `pipeline.ts` (base `runAll`/`runFoundations`/`runComponents`/`runPages` + additive `runCustomFoundations`/`runCustomComponents`/`runCustomPages`) · `schema.ts`
-  (validate + collectTokenRefs + `mergeDoc` + `checkDoc`) · `registry.ts` (REG/CFG/TYPO/MASTERS/PAGES) ·
-  `figma-stub.ts` (test-only) · `render/{color,layout,specnode}.ts` · `passes/{tokens,components,pages}.ts`.
+- `src/` (the engine): `main.ts` (entry: UI message handler — init/saveDraft/resize/Run-stage + overlay
+  merge) · `pipeline.ts` (base `runAll`/`runFoundations`/`runComponents`/`runPages` + additive `runCustomFoundations`/`runCustomComponents`/`runCustomPages`) · `schema.ts`
+  (validate + collectTokenRefs + `mergeDoc` + `mergeOverlays` + `checkDoc`) · `registry.ts` (REG/CFG/TYPO/MASTERS/PAGES) ·
+  `figma-stub.ts` (harness + UI-preview only; never in code.js) · `render/{color,layout,specnode}.ts` ·
+  `passes/{tokens,components,pages}.ts` · `preview/{stub-extras,view,model}.ts` (Advanced-tab preview:
+  augmented stub → ViewNode serializer → model) · `ui-preview.ts` (iframe bundle entry, global `DSGPreview`).
+- `ui.html`: hand-edited EXCEPT the block between the `DSG:PREVIEW-BUNDLE` markers, which
+  `scripts/build-ui.mjs` (re)generates on `npm run build`.
 - `test/`: `harness.ts` + `assert-{tokens,bindings,variant-layout,component-layout,paints,pages,text}.ts`
-  + `staged.ts` (overlay merge / check / staged-run / preset-validity).
+  + `staged.ts` (overlay merge / check / staged-run / preset-validity) + `preview.ts` (Advanced preview model).
 - `examples/`: `toy.json` (pure-JSON universality smoke) · `presets.ts` (UI sample overlays). `docs/`:
   `00`–`06` + `MEMORY-AND-PLAN.md`. `reference/`: `e-systems-tokens.json` (provenance, read-only).

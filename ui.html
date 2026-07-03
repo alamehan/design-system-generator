@@ -7,15 +7,17 @@
 				--fg: #1f2937; --mut: #6b7280; --line: #e5e7eb; --bg: #f9fafb; --panel: #fff;
 				--brand: #3b82f6; --brand-d: #2563eb; --ok: #15803d; --okbg: #dcfce7;
 				--err: #b91c1c; --errbg: #fee2e2; --warn: #b45309; --warnbg: #fef3c7;
+				--mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 			}
 			* { box-sizing: border-box; }
+			html, body { height: 100%; }
 			body { font-family: Inter, -apple-system, sans-serif; margin: 0; padding: 13px 14px 12px; color: var(--fg); font-size: 12px; }
 			h1 { font-size: 13px; margin: 0; }
 			.sub { font-size: 10.5px; color: var(--mut); margin: 2px 0 0; }
 			.row { display: flex; gap: 8px; align-items: center; }
-			.between { justify-content: space-between; }
 			.cap { font-size: 11px; font-weight: 600; color: var(--mut); }
 			.muted { color: var(--mut); }
+			.grow { flex: 1; }
 
 			.hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 			.hdr-r { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
@@ -27,15 +29,12 @@
 			.ghost { background: transparent; color: var(--mut); border-color: var(--line); }
 			.ghost:hover:not(:disabled) { color: var(--fg); }
 			.mini { font-size: 11px; padding: 5px 9px; }
-			#genAll { white-space: nowrap; }
 			.iconbtn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border-color: var(--line); background: #fff; color: var(--mut); font-style: italic; font-weight: 700; }
 			.iconbtn:hover { color: var(--brand-d); border-color: var(--brand); }
 
 			.tabbar { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 11px; }
 			.tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 7px 10px; color: var(--mut); font-weight: 600; }
 			.tab.active { color: var(--brand-d); border-bottom-color: var(--brand); }
-			.tab .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--line); margin-left: 5px; vertical-align: middle; }
-			.tab.done .dot { background: var(--ok); }
 
 			.panel { display: none; }
 			.panel.active { display: block; }
@@ -44,25 +43,20 @@
 			.hint { font-size: 10px; color: var(--warn); margin-top: 6px; min-height: 0; }
 			.hint:empty { display: none; }
 
-			details.adv { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; }
-			details.adv > summary { cursor: pointer; padding: 9px 11px; font-weight: 600; color: var(--mut); list-style: none; user-select: none; }
-			details.adv > summary::-webkit-details-marker { display: none; }
-			details.adv > summary::before { content: "▸ "; }
-			details.adv[open] > summary::before { content: "▾ "; }
-			details.adv[open] > summary { border-bottom: 1px solid var(--line); }
-			.adv-body { padding: 10px 11px 11px; }
-			textarea {
-				width: 100%; height: 132px; margin: 6px 0; padding: 8px; resize: vertical;
-				font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
-				border: 1px solid var(--line); border-radius: 6px; color: var(--fg); background: var(--panel);
-			}
-			select { font-size: 11px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; max-width: 230px; }
-
 			.status { margin-top: 7px; padding: 8px 9px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font-size: 10.5px; white-space: pre-wrap; line-height: 1.45; }
 			.status:empty { display: none; }
 			.ok { color: var(--ok); } .err { color: var(--err); } .warn { color: var(--warn); }
 			.tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-weight: 600; font-size: 10px; }
 			.tag.ok { background: var(--okbg); } .tag.err { background: var(--errbg); } .tag.warn { background: var(--warnbg); }
+
+			/* ─── Core tab: the three layer actions + Generate all ─────────────────────── */
+			.core-act { border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; margin-bottom: 10px; background: #fff; }
+			.core-act h3 { font-size: 12px; margin: 0 0 3px; display: flex; gap: 7px; align-items: center; }
+			.core-act h3 .stepno { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); color: var(--mut); font-size: 10px; flex: 0 0 auto; }
+			.core-act p { font-size: 10.5px; color: var(--mut); margin: 0 0 8px; line-height: 1.5; }
+			.core-all { border-color: #bfdbfe; background: #eff6ff; }
+			.done-badge { font-size: 9.5px; color: var(--ok); background: var(--okbg); border-radius: 999px; padding: 1px 7px; display: none; }
+			.done-badge.show { display: inline-block; }
 
 			.modal { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 10; }
 			.modal.show { display: flex; }
@@ -72,97 +66,177 @@
 			.card ul { font-size: 11px; color: var(--mut); margin: 0 0 10px; padding-left: 16px; line-height: 1.55; }
 			.card .actions { display: flex; gap: 8px; justify-content: flex-end; }
 			.card a { color: var(--brand-d); }
+			.card.guide { max-width: 720px; width: 92%; }
+			.card.guide h3 { font-size: 12px; margin: 14px 0 4px; }
+			.card.guide h3:first-of-type { margin-top: 6px; }
+			.card.guide p, .card.guide li { font-size: 11px; color: var(--fg); line-height: 1.55; }
+			.card.guide ul { color: var(--fg); }
+			.card.guide pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font: 10.5px/15px var(--mono); overflow: auto; white-space: pre; margin: 6px 0 10px; }
+			.card.guide code { font-family: var(--mono); font-size: 10.5px; background: var(--bg); border-radius: 3px; padding: 0 3px; }
+			.guide-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+			.guide-head h2 { margin: 0; }
+
+			/* ─── Advanced tab: Builder | Editor | Preview ─────────────────────────────── */
+			.adv3 { display: flex; gap: 10px; height: calc(100vh - 142px); min-height: 360px; }
+
+			.bl { width: 196px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow-y: auto; padding: 8px 9px; }
+			.bl h4 { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin: 8px 0 4px; }
+			.bl h4:first-child { margin-top: 0; }
+			.bl-item { display: flex; align-items: center; gap: 5px; padding: 2px 0; }
+			.bl-item span { flex: 1; font-size: 11px; line-height: 1.3; }
+			.bl-item button { font-size: 10px; padding: 2px 7px; flex: 0 0 auto; }
+
+			.edc, .pvc { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+			.edc { flex: 1.1 1 0; min-width: 250px; }
+			.pvc { flex: 1.45 1 0; min-width: 280px; }
+			.colbar { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex: 0 0 auto; flex-wrap: wrap; }
+
+			.ed-frame { display: flex; flex: 1 1 0; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
+			.ed-gutter { width: 44px; flex: 0 0 auto; background: #f3f4f6; border-right: 1px solid var(--line); overflow: hidden; position: relative; }
+			.ed-gutter > div { position: absolute; top: 0; right: 0; padding: 8px 6px 8px 0; font: 11px/16px var(--mono); color: #9ca3af; text-align: right; white-space: pre; }
+			.ed-host { position: relative; flex: 1 1 0; min-width: 0; }
+			#edHl, #edTa { position: absolute; inset: 0; margin: 0; border: 0; padding: 8px; font: 11px/16px var(--mono); letter-spacing: normal; white-space: pre; tab-size: 2; overflow: auto; }
+			#edHl { pointer-events: none; color: #334155; overflow: hidden; }
+			#edTa { background: transparent; color: transparent; caret-color: #111827; resize: none; outline: none; }
+			#edTa::selection { background: rgba(59,130,246,.22); color: transparent; }
+			.j-key { color: #1d4ed8; } .j-str { color: #047857; } .j-num { color: #b45309; } .j-lit { color: #7c3aed; }
+			.ed-status { flex: 0 0 auto; max-height: 128px; overflow-y: auto; margin-top: 6px; }
+			.jumpline { text-decoration: underline; cursor: pointer; }
+
+			.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex: 0 0 auto; }
+			.seg button { border: 0; border-radius: 0; padding: 4px 9px; font-size: 10.5px; background: #fff; color: var(--mut); }
+			.seg button.on { background: var(--brand); color: #fff; }
+			.zoom { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+			.zoom button { padding: 2px 7px; font-size: 11px; border-color: var(--line); background: #fff; color: var(--mut); }
+			.zoom span { font-size: 10px; color: var(--mut); min-width: 34px; text-align: center; }
+
+			.pv-canvas { flex: 1 1 0; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc; }
+			#pvContent { padding: 12px; width: max-content; min-width: 100%; }
+			.pv-hintline { flex: 0 0 auto; font-size: 10px; color: var(--mut); margin-top: 5px; min-height: 13px; }
+			#advRunStatus { flex: 0 0 auto; max-height: 110px; overflow-y: auto; }
+
+			/* preview content chrome (elements the preview bundle emits) */
+			.pvr { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; color: #1f2937; }
+			.pv-h { font-size: 11px; margin: 2px 0 0; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; }
+			.pv-empty { color: var(--mut); font-size: 11px; padding: 6px 2px; max-width: 420px; line-height: 1.5; }
+			.pv-comp { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 10px; max-width: 100%; }
+			.pv-comp-h { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 11.5px; }
+			.pv-tag { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; font-size: 10px; color: var(--mut); }
+			.pv-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+			.pv-cell { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+			.pv-cell figcaption { font-size: 9.5px; color: var(--mut); font-family: var(--mono); }
+			.pv-stage { padding: 8px; width: max-content; max-width: 100%; border: 1px dashed #e2e8f0; border-radius: 6px;
+				background: conic-gradient(#ffffff 0 25%, #f1f5f9 0 50%, #ffffff 0 75%, #f1f5f9 0) 0 0/16px 16px; }
+			.pv-stage svg { display: block; }
+			.pv-tokens { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+			.pv-group { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px 10px; }
+			.pv-group summary { cursor: pointer; font-size: 11px; font-weight: 600; color: var(--mut); user-select: none; }
+			.pv-swatches { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 4px; max-width: 640px; }
+			.pv-swatch { display: flex; gap: 5px; align-items: center; font-size: 9.5px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px 2px 3px; background: #fff; }
+			.pv-swatch code { font-family: var(--mono); color: #475569; }
+			.pv-chip { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); display: inline-block; flex: 0 0 auto; }
+			.pv-chip-fx { background: #fff; }
+			.pv-num { font-weight: 700; padding: 0 3px; }
+			.pv-typelist { display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; }
+			.pv-type { display: flex; align-items: baseline; gap: 10px; }
+			.pv-type code { font-family: var(--mono); font-size: 9.5px; color: var(--mut); }
 		</style>
 	</head>
 	<body>
 		<div class="hdr">
 			<div>
 				<h1>DSG — Design System → Figma</h1>
-				<p class="sub">Run a layer, or generate everything.</p>
+				<p class="sub">Core: run the base system. Advanced: author &amp; preview your own JSON.</p>
 			</div>
 			<div class="hdr-r">
-				<button id="genAll" class="primary mini">⚡ Generate all</button>
 				<button id="info" class="iconbtn" title="About this plugin">i</button>
 			</div>
 		</div>
 
 		<div class="tabbar">
-			<button class="tab active" data-tab="foundations">Foundations <span class="dot"></span></button>
-			<button class="tab" data-tab="components">Components <span class="dot"></span></button>
-			<button class="tab" data-tab="pages">Pages <span class="dot"></span></button>
+			<button class="tab active" data-tab="core">Core</button>
+			<button class="tab" data-tab="advanced">Advanced</button>
 		</div>
 
-		<!-- FOUNDATIONS -->
-		<div class="panel active" data-panel="foundations">
-			<p class="desc"><b>Foundations</b> = variables (colors &amp; numbers) + text/effect styles — the base everything binds to. Running this changes <b>only</b> the variables/styles; components &amp; pages are not rebuilt (they recolor live via the variables).</p>
-			<button class="primary runbtn" data-runbase="foundations">▸ Run Foundations</button>
-			<div class="hint" data-hint="foundations"></div>
-			<div class="status" data-status-base="foundations"></div>
-			<details class="adv">
-				<summary>Advanced — custom token overlay</summary>
-				<div class="adv-body">
-					<div class="row between"><span class="cap">Preset</span><select data-preset="foundations"><option value="">— none —</option></select></div>
-					<textarea data-input="foundations" placeholder='Optional tokens object, merged over the base, e.g.:
-{
-  "semantic": {
-    "color/brand": { "Light": "green/500", "Dark": "green/400" }
-  }
-}'></textarea>
-					<div class="row"><button class="ghost mini" data-check="foundations">✓ Check</button><button class="ghost mini" data-clear="foundations">Clear</button></div>
-					<div class="status" data-status-custom="foundations"></div>
-					<button class="primary runbtn" data-runcustom="foundations" style="margin-top:8px;">▸ Run Foundations with custom</button>
-				</div>
-			</details>
+		<!-- CORE — the three layer actions, in order, plus Generate all at the bottom -->
+		<div class="panel active" data-panel="core">
+			<p class="desc">The base E-Systems design system, rendered in three ordered layers. Run them top to bottom — each run touches <b>only</b> its own layer and is idempotent (re-running never duplicates).</p>
+
+			<div class="core-act">
+				<h3><span class="stepno">1</span> Foundations <span class="done-badge" data-done="foundations">✓ generated</span></h3>
+				<p>Variables (colors &amp; numbers) + text/effect styles — the base everything binds to. Only variables/styles change; existing components &amp; pages recolor live.</p>
+				<button class="primary runbtn" data-runbase="foundations">▸ Run Foundations</button>
+				<div class="hint" data-hint="foundations"></div>
+				<div class="status" data-status-base="foundations"></div>
+			</div>
+
+			<div class="core-act">
+				<h3><span class="stepno">2</span> Components <span class="done-badge" data-done="components">✓ generated</span></h3>
+				<p>Builds the component masters on “DSG · Components”, bound to your <b>current</b> foundations. Foundations &amp; pages are not touched; custom components you added stay.</p>
+				<button class="primary runbtn" data-runbase="components">▸ Run Components</button>
+				<div class="hint" data-hint="components"></div>
+				<div class="status" data-status-base="components"></div>
+			</div>
+
+			<div class="core-act">
+				<h3><span class="stepno">3</span> Pages <span class="done-badge" data-done="pages">✓ generated</span></h3>
+				<p>Builds the sample page(s) from your <b>current</b> component instances. Foundations &amp; components are not touched.</p>
+				<button class="primary runbtn" data-runbase="pages">▸ Run Pages</button>
+				<div class="hint" data-hint="pages"></div>
+				<div class="status" data-status-base="pages"></div>
+			</div>
+
+			<div class="core-act core-all">
+				<h3>⚡ Generate all</h3>
+				<p>One click = Foundations → Components → Pages from the BASE design system. ⚠️ Resets custom token tweaks back to base (custom components/pages you added stay).</p>
+				<button class="primary runbtn" id="genAll">⚡ Generate all</button>
+				<div class="status" data-status-base="all"></div>
+			</div>
 		</div>
 
-		<!-- COMPONENTS -->
-		<div class="panel" data-panel="components">
-			<p class="desc"><b>Components</b> = masters on “DSG · Components”, bound to your <b>current</b> foundations. Running this builds <b>only</b> components — it never changes your foundations or pages. Run Foundations first.</p>
-			<button class="primary runbtn" data-runbase="components">▸ Run Components</button>
-			<div class="hint" data-hint="components"></div>
-			<div class="status" data-status-base="components"></div>
-			<details class="adv">
-				<summary>Advanced — custom components</summary>
-				<div class="adv-body">
-					<div class="row between"><span class="cap">Preset</span><select data-preset="components"><option value="">— none —</option></select></div>
-					<textarea data-input="components" placeholder='Optional array of components, merged over the base (same name = override), e.g.:
-[
-  { "name": "Badge", "section": "Data display", "props": {},
-    "variants": [ { "props": {}, "node": {
-      "kind": "frame", "dir": "row", "pad": ["space/3xs","space/sm"],
-      "radius": ["radius/full",9999], "fill": ["color/error","#EF4444"],
-      "children": [ { "kind":"text","value":"9+","style":"label/sm-bold","color":"color/pure-white" } ] } } ] }
-]'></textarea>
-					<div class="row"><button class="ghost mini" data-check="components">✓ Check</button><button class="ghost mini" data-clear="components">Clear</button></div>
-					<div class="status" data-status-custom="components"></div>
-					<button class="primary runbtn" data-runcustom="components" style="margin-top:8px;">▸ Run Components with custom</button>
-				</div>
-			</details>
-		</div>
+		<!-- ADVANCED — one combined document: editor + live preview + builder -->
+		<div class="panel" data-panel="advanced">
+			<p class="desc"><b>Advanced</b> — author one JSON document <code>{ "tokens": {…}, "components": […], "pages": […] }</code>, merged additively over the base (same name overrides, new appends). The <b>preview mirrors your document live</b> (real engine, canvas untouched); <b>⚡ Generate to Figma</b> commits it. New here? Open the <b>📖 Guide</b>.</p>
+			<div class="adv3">
+				<!-- BUILDER -->
+				<aside class="bl" id="blList"></aside>
 
-		<!-- PAGES -->
-		<div class="panel" data-panel="pages">
-			<p class="desc"><b>Pages</b> = screens composed from your <b>current</b> component instances. Running this builds <b>only</b> pages — foundations &amp; components are not touched. Run Components first. (A custom page may use existing + custom components.)</p>
-			<button class="primary runbtn" data-runbase="pages">▸ Run Pages</button>
-			<div class="hint" data-hint="pages"></div>
-			<div class="status" data-status-base="pages"></div>
-			<details class="adv">
-				<summary>Advanced — custom pages</summary>
-				<div class="adv-body">
-					<div class="row between"><span class="cap">Preset</span><select data-preset="pages"><option value="">— none —</option></select></div>
-					<textarea data-input="pages" placeholder='Optional array of pages { name, node }, e.g.:
-[
-  { "name": "Dashboard", "node": {
-    "kind": "frame", "dir": "col", "pad": ["space/xxl","space/xxl"], "gap": ["space/lg",12],
-    "fill": ["color/surface-soft","#F9FAFB"], "children": [
-      { "kind":"instance","component":"Button","props":{"type":"Filled"},"overrides":{"text":"New report"} }
-    ] } }
-]'></textarea>
-					<div class="row"><button class="ghost mini" data-check="pages">✓ Check</button><button class="ghost mini" data-clear="pages">Clear</button></div>
-					<div class="status" data-status-custom="pages"></div>
-					<button class="primary runbtn" data-runcustom="pages" style="margin-top:8px;">▸ Run Pages with custom</button>
-				</div>
-			</details>
+				<!-- EDITOR -->
+				<section class="edc">
+					<div class="colbar">
+						<span class="cap">Document JSON</span>
+						<button id="guideBtn" class="ghost mini" title="How to author this JSON (and copy the guide for an AI)">📖 Guide</button>
+						<span class="grow"></span>
+						<button id="edFormat" class="ghost mini" title="Pretty-print (2-space). Ctrl+S">Format</button>
+						<button id="edClear" class="ghost mini" title="Empty the editor (and the saved draft)">Clear</button>
+					</div>
+					<div class="ed-frame">
+						<div class="ed-gutter"><div id="edGutter">1</div></div>
+						<div class="ed-host">
+							<pre id="edHl" aria-hidden="true"></pre>
+							<textarea id="edTa" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+						</div>
+					</div>
+					<div class="status ed-status" id="edStatus"></div>
+				</section>
+
+				<!-- PREVIEW -->
+				<section class="pvc">
+					<div class="colbar">
+						<div class="seg" id="scopeSeg" title="Document = only what your JSON contains (what Generate commits). All = the whole system, base ⊕ document.">
+							<button data-scope="document" class="on">Document</button>
+							<button data-scope="all">All</button>
+						</div>
+						<button id="pvRun" class="ghost mini" title="Re-render the preview (Ctrl+Enter in the editor)">▸ Run preview</button>
+						<span class="grow"></span>
+						<div class="zoom"><button id="zOut" title="Zoom out">−</button><span id="zVal">100%</span><button id="zIn" title="Zoom in">+</button></div>
+						<button id="pvGen" class="primary mini" title="Commit to the Figma canvas">⚡ Generate to Figma</button>
+					</div>
+					<div class="pv-canvas"><div id="pvContent"></div></div>
+					<div class="pv-hintline" id="pvHint"></div>
+					<div class="status" id="advRunStatus"></div>
+				</section>
+			</div>
 		</div>
 
 		<!-- confirm modal -->
@@ -188,163 +262,242 @@
 				</ul>
 				<p class="cap" style="color:var(--fg)">How to use</p>
 				<ul>
-					<li><b>Foundations → Components → Pages</b>: Run each in turn (or hit <b>⚡ Generate all</b>).</li>
-					<li><b>Advanced</b> (per tab): paste custom JSON, <b>Check</b>, then <b>Run with custom</b>. It merges over the base, so it stays bound to your foundations.</li>
+					<li><b>Core</b> tab: run Foundations → Components → Pages in order, or hit <b>⚡ Generate all</b>.</li>
+					<li><b>Advanced</b> tab: write one JSON document (tokens + components + pages), insert Builder snippets, watch the <b>live preview</b> (real engine, canvas untouched), then <b>⚡ Generate to Figma</b>. Open <b>📖 Guide</b> for the full authoring reference (copyable for an AI).</li>
 				</ul>
 				<p>Author: <b>@alamehan</b> · <a href="https://alamehan.github.io/" target="_blank" rel="noopener">alamehan.github.io</a></p>
 				<div class="actions"><button id="infoClose" class="primary">Close</button></div>
 			</div>
 		</div>
 
+		<!-- JSON authoring guide modal (Advanced tab) -->
+		<div id="guideModal" class="modal">
+			<div class="card guide">
+				<div class="guide-head">
+					<h2>📖 JSON authoring guide</h2>
+					<span class="grow"></span>
+					<button id="guideCopy" class="ghost mini" title="Copy the FULL guide (rules + live inventory + example) as text — paste it to any AI and ask it to write tokens/components/pages JSON for you">⧉ Copy for AI</button>
+					<button id="guideClose" class="ghost mini">Close</button>
+				</div>
+				<p class="muted" style="font-size:10.5px">Everything the Advanced editor accepts, with the rules the engine enforces. The <b>Copy for AI</b> button exports this guide (plus the live base-library inventory) so any AI can generate valid documents for you.</p>
+
+				<h3>1 · The document</h3>
+				<p>One JSON object; every key optional. It is merged <b>additively</b> over the base system: <code>tokens</code> deep-merge (yours win), <code>components</code>/<code>pages</code> merge <b>by name</b> (same name overrides the base one, new names append). Nothing you omit is touched.</p>
+				<pre>{ "tokens": { … }, "components": [ … ], "pages": [ … ] }</pre>
+
+				<h3>2 · Tokens</h3>
+				<pre>"tokens": {
+  "primitives": {
+    "color":  { "mint/500": "#2FBF9B" },          // literal hex, Base mode
+    "number": { "radius/pill": 999 }              // prefix = Figma scope: stroke/ radius/ space/
+  },
+  "semantic":   { "brand/my-color": { "Light": "blue/500", "Dark": "blue/400" } },  // per THEME mode, values = primitive color NAMES
+  "dimensions": { "space/hero": { "Standard": 48, "Compact": 32 } },                // per DENSITY mode, numbers
+  "typography": { "display/xl": { "family": "sans", "weight": 700, "size": 28, "line": 34 } },
+  "effects":    { "shadow/pop": [ { "type": "DROP_SHADOW", "color": "#0F172A22", "x": 0, "y": 6, "blur": 16, "spread": -2 } ] }
+}</pre>
+				<ul>
+					<li>Every token name is <code>group/name</code> (the slash nests it in a Figma folder).</li>
+					<li>Number/dimension names need a scope prefix: <code>stroke/</code>, <code>radius/</code>, or <code>space/</code>.</li>
+					<li>Semantic colors need a value for <b>every</b> theme mode; dimensions for every density mode.</li>
+					<li><code>family</code> is <code>"sans"</code> or <code>"mono"</code> (resolved via the system's fonts).</li>
+				</ul>
+
+				<h3>3 · Components</h3>
+				<pre>{ "name": "MyTag", "section": "Custom",
+  "props": { "type": ["Solid", "Soft"] },        // axes → a real Figma variant set
+  "variants": [
+    { "props": { "type": "Solid" }, "node": { …SpecNode… } },
+    { "props": { "type": "Soft"  }, "node": { …SpecNode… } }
+  ] }</pre>
+				<ul>
+					<li>Provide one variant per combination of <code>props</code> values.</li>
+					<li>A variant's <code>node</code> root must be a <code>frame</code> — never a bare <code>instance</code> (wrap it).</li>
+				</ul>
+
+				<h3>4 · SpecNode — the building blocks</h3>
+				<pre>frame    { "kind":"frame", "dir":"row"|"col", "width"?, "align"?, "pad"?, "gap"?, "radius"?, "fill"?, "stroke"?, "effect"?, "minHeight"?, "children":[…] }
+text     { "kind":"text", "value":"…", "style":"body/md", "color":"system/text-body", "width"? }
+box      { "kind":"box", "w":16, "h":16, "radius"?, "fill"?, "stroke"? }              // fixed-size atom
+divider  { "kind":"divider", "fill":["system/border-soft","#E5E7EB"], "width":"fill" } // 1px line
+spacer   { "kind":"spacer", "size":8 }                                                 // fixed gap
+instance { "kind":"instance", "component":"Button", "props"?, "overrides"?, "iconColor"?, "iconSize"?, "recolor"?, "hide"? }</pre>
+				<ul>
+					<li><code>width</code>: <code>"hug"</code> (default) · <code>"fill"</code> (fill the parent) · a number (fixed px).</li>
+					<li><code>align</code>: <code>[primary, counter]</code>, each <code>"MIN"|"CENTER"|"MAX"|"SPACE_BETWEEN"</code>.</li>
+					<li><code>pad</code>: <code>[vToken, hToken]</code> · <code>gap</code>/<code>radius</code>: <code>[token, pxFallback]</code>.</li>
+					<li><code>fill</code>: <code>[colorToken, "#hexFallback"]</code> · <code>stroke</code>: <code>[colorToken, weightToken, "#hex", weightPx]</code>.</li>
+					<li>Long text that should wrap MUST set <code>"width":"fill"</code>; same for a divider spanning a card.</li>
+					<li>Never add an empty <code>width:"fill"</code> frame as a spacer — use <code>align ["SPACE_BETWEEN", …]</code> (Check warns).</li>
+				</ul>
+
+				<h3>5 · Composing with instances (the preferred way)</h3>
+				<ul>
+					<li><code>props</code> picks the master's variant (subset match, e.g. <code>{"type":"Filled"}</code>).</li>
+					<li><code>overrides.text</code> replaces the instance's first text node.</li>
+					<li><code>iconColor</code> recolors the icon glyphs inside (only glyphs — never the instance's own fill).</li>
+					<li><code>iconSize</code> rescales an Icon instance (master glyph is 20px → any size).</li>
+					<li><code>recolor</code>: <code>{ "fill": [tok,"#hex"], "stroke": [tok,wTok,"#hex",w], "text": [tok,"#hex"] }</code> re-binds the instance root.</li>
+					<li><code>hide</code>: array — a number hides that direct child by index; a string hides every descendant whose name or type matches (e.g. <code>"Icon"</code>, <code>"TEXT"</code>).</li>
+				</ul>
+
+				<h3>6 · Golden rules</h3>
+				<ul>
+					<li>Every color/size value carries a <b>literal fallback</b> beside its token — a missing token degrades instead of crashing.</li>
+					<li>Reference only tokens that exist (base foundations or your own <code>tokens</code>) — Check warns on unknowns.</li>
+					<li>Page <code>instance</code> nodes may use base components AND components from the same document.</li>
+					<li>Validate (automatic) → Preview in <b>Document</b> scope → ⚡ Generate. Generate is additive and idempotent.</li>
+				</ul>
+
+				<h3>7 · Full example (tokens + component + page)</h3>
+				<pre id="guideExample"></pre>
+
+				<h3>8 · Base library you can reference (live)</h3>
+				<div id="guideInv"><p class="muted">Loading…</p></div>
+
+				<div class="actions" style="margin-top:12px"><button id="guideClose2" class="primary">Close</button></div>
+			</div>
+		</div>
+
+		<!--DSG:PREVIEW-BUNDLE:BEGIN (generated by scripts/build-ui.mjs — do not edit by hand)-->
+<script>
+var DSGPreview=(()=>{var nt=Object.defineProperty,Me=Object.defineProperties,Ae=Object.getOwnPropertyDescriptor,Ce=Object.getOwnPropertyDescriptors,Oe=Object.getOwnPropertyNames,Ht=Object.getOwnPropertySymbols;var $t=Object.prototype.hasOwnProperty,Te=Object.prototype.propertyIsEnumerable;var Vt=(t,e,n)=>e in t?nt(t,e,{enumerable:!0,configurable:!0,writable:!0,value:n}):t[e]=n,W=(t,e)=>{for(var n in e||(e={}))$t.call(e,n)&&Vt(t,n,e[n]);if(Ht)for(var n of Ht(e))Te.call(e,n)&&Vt(t,n,e[n]);return t},Bt=(t,e)=>Me(t,Ce(e));var Ie=(t,e)=>{for(var n in e)nt(t,n,{get:e[n],enumerable:!0})},Ee=(t,e,n,o)=>{if(e&&typeof e=="object"||typeof e=="function")for(let r of Oe(e))!$t.call(t,r)&&r!==n&&nt(t,r,{get:()=>e[r],enumerable:!(o=Ae(e,r))||o.enumerable});return t};var Re=t=>Ee(nt({},"__esModule",{value:!0}),t);var yn={};Ie(yn,{buildPreview:()=>un,check:()=>gn,mergeOverlays:()=>Zt});var Pe=0,V=t=>`${t}_${++Pe}`,yt=0,mt=new Map;function wt(t){return t&&typeof t=="object"?`${t.family}|${t.style}`:"?"}function _t(t){Object.defineProperty(t,"characters",{configurable:!0,enumerable:!0,get(){return this._characters||""},set(e){let n=mt.get(wt(this.fontName));if(!(n!==void 0&&(!this._cloneTick||n>this._cloneTick)))throw new Error(`Cannot write to node: font "${wt(this.fontName)}" is not loaded`);this._characters=String(e)}})}var Ne=["name","visible","layoutMode","primaryAxisSizingMode","counterAxisSizingMode","primaryAxisAlignItems","counterAxisAlignItems","width","height","cornerRadius","itemSpacing","paddingTop","paddingRight","paddingBottom","paddingLeft","clipsContent","layoutGrow","layoutSizingHorizontal","layoutSizingVertical","strokeWeight","strokeAlign","primaryAxisAlignItems","counterAxisAlignItems","characters","fontSize","textAutoResize","textStyleId","effectStyleId"];function Dt(t){let e=t;for(;e;){if(e.type==="PAGE")return e;e=e._parent}return null}function H(t){return{id:V(t.toLowerCase()),type:t,name:"",children:[],_parent:null,_plugin:{},fills:[],strokes:[],dashPattern:[],effects:[],boundVariables:{},layoutMode:"NONE",primaryAxisSizingMode:"AUTO",counterAxisSizingMode:"AUTO",primaryAxisAlignItems:"MIN",counterAxisAlignItems:"MIN",width:10,height:10,x:0,y:0,cornerRadius:0,itemSpacing:0,paddingTop:0,paddingRight:0,paddingBottom:0,paddingLeft:0,appendChild(n){if(n._parent){let o=n._parent.children.indexOf(n);o>=0&&n._parent.children.splice(o,1)}this.children.push(n),n._parent=this},resize(n,o){this.width=n,this.height=o,this.primaryAxisSizingMode="FIXED",this.counterAxisSizingMode="FIXED"},setPluginData(n,o){this._plugin[n]=o},getPluginData(n){return this._plugin[n]||""},setBoundVariable(n,o){this.boundVariables[n]={type:"VARIABLE_ALIAS",id:o&&o.id}},async setTextStyleIdAsync(n){this.textStyleId=n},async setEffectStyleIdAsync(n){this.effectStyleId=n},async setFillStyleIdAsync(n){this.fillStyleId=n},remove(){if(this._parent){let n=this._parent.children.indexOf(this);n>=0&&this._parent.children.splice(n,1),this._parent=null}}}}function Gt(t){let e=H(t.type);for(let n of Ne)n!=="characters"&&t[n]!==void 0&&(e[n]=t[n]);e.fills=JSON.parse(JSON.stringify(t.fills||[])),e.strokes=JSON.parse(JSON.stringify(t.strokes||[])),e.effects=JSON.parse(JSON.stringify(t.effects||[])),e.boundVariables=JSON.parse(JSON.stringify(t.boundVariables||{})),t.fontName&&(e.fontName=t.fontName),t.type==="TEXT"&&(e._characters=t._characters||"",e._cloneTick=yt,_t(e));for(let n of t.children||[])e.appendChild(Gt(n));return e}function ze(){let t=H("COMPONENT");return t.createInstance=()=>{let e=Gt(t);return e.type="INSTANCE",e.mainComponent=t,e},t}function Le(){let t=H("TEXT");return t._characters="",t.fontName={family:"Inter",style:"Regular"},t.fontSize=14,t.textAutoResize="NONE",_t(t),t}function je(t){return{createVariableCollection(e){let n={id:V("coll"),name:e,modes:[{modeId:V("mode"),name:"Mode 1"}],defaultModeId:"",addMode(o){let r={modeId:V("mode"),name:o};return this.modes.push(r),r.modeId},renameMode(o,r){let i=this.modes.find(c=>c.modeId===o);i&&(i.name=r)}};return n.defaultModeId=n.modes[0].modeId,t.collections.push(n),n},createVariable(e,n,o){let r={id:V("var"),name:e,resolvedType:o,scopes:[],valuesByMode:{},_collection:n,variableCollectionId:n.id,setValueForMode(i,c){this.valuesByMode[i]=c}};return t.variables.push(r),r},createVariableAlias(e){return{type:"VARIABLE_ALIAS",id:e&&e.id}},async getLocalVariableCollectionsAsync(){return t.collections},async getLocalVariablesAsync(){return t.variables},setBoundVariableForPaint(e,n,o){return Bt(W({},e),{boundVariables:{[n]:{type:"VARIABLE_ALIAS",id:o&&o.id}}})}}}function Wt(){yt=0,mt.clear();let t={collections:[],variables:[],textStyles:[],effectStyles:[],paintStyles:[]},e={type:"DOCUMENT",children:[],appendChild(r){this.children.includes(r)||this.children.push(r),r._parent=this}},n=H("PAGE");return n.name="Page 1",e.appendChild(n),{_created:t,root:e,currentPage:n,createFrame(){let r=H("FRAME");return r.fills=[{type:"SOLID",visible:!0,color:{r:1,g:1,b:1}}],this.currentPage.appendChild(r),r},createText(){let r=Le();return this.currentPage.appendChild(r),r},createComponent(){let r=ze();return r.fills=[{type:"SOLID",visible:!0,color:{r:1,g:1,b:1}}],this.currentPage.appendChild(r),r},createRectangle(){let r=H("RECTANGLE");return this.currentPage.appendChild(r),r},createPage(){return H("PAGE")},async setCurrentPageAsync(r){this.currentPage=r},combineAsVariants(r,i){let c=i&&i.type==="PAGE"?i:Dt(i);for(let s of r)if(Dt(s)!==c)throw new Error("in combineAsVariants: Grouped nodes must be in the same page as the parent");let a=H("COMPONENT_SET");i&&typeof i.appendChild=="function"&&i.appendChild(a);for(let s of r)a.appendChild(s);return a},createTextStyle(){let r={id:V("tstyle"),name:"",fontName:{family:"Inter",style:"Regular"},fontSize:14,lineHeight:{unit:"AUTO"}};return t.textStyles.push(r),r},createEffectStyle(){let r={id:V("estyle"),name:"",effects:[]};return t.effectStyles.push(r),r},createPaintStyle(){let r={id:V("pstyle"),name:"",paints:[]};return t.paintStyles.push(r),r},variables:je(t),async loadFontAsync(r){mt.set(wt(r),++yt)},async loadAllPagesAsync(){},async getLocalTextStylesAsync(){return t.textStyles},async getLocalEffectStylesAsync(){return t.effectStyles},async getLocalPaintStylesAsync(){return t.paintStyles},showUI(){},ui:{onmessage:null,postMessage(){}},notify(){}}}function Xt(t){let e=[];if(!t||typeof t!="object")return e.push("schema is not an object"),{ok:!1,errors:e};(!t.meta||!t.meta.name)&&e.push("meta.name missing"),(!t.meta||!Array.isArray(t.meta.themeModes)||!t.meta.themeModes.length)&&e.push("meta.themeModes must be a non-empty array"),(!t.meta||!Array.isArray(t.meta.densityModes)||!t.meta.densityModes.length)&&e.push("meta.densityModes must be a non-empty array"),(!t.tokens||typeof t.tokens!="object")&&e.push("tokens missing"),Array.isArray(t.components)||e.push("components must be an array"),Array.isArray(t.pages)||e.push("pages must be an array");for(let n of t.components||[]){n.name||e.push("a component is missing a name"),(!Array.isArray(n.variants)||!n.variants.length)&&e.push("component "+(n.name||"?")+" has no variants");for(let o of n.variants||[])o.node||e.push("a variant of "+(n.name||"?")+" is missing node")}for(let n of t.pages||[])n.node||e.push("page "+(n.name||"?")+" is missing node");return{ok:e.length===0,errors:e}}function Fe(t){let e=new Set,n=new Set,o=new Set,r=new Set,i=new Set,c=a=>{if(!(!a||typeof a!="object")){a.gradient&&i.add(a.gradient),a.fill&&a.fill[0]&&e.add(a.fill[0]),a.stroke&&a.stroke[0]&&e.add(a.stroke[0]),a.stroke&&a.stroke[1]&&n.add(a.stroke[1]),a.color&&e.add(a.color),a.iconColor&&e.add(a.iconColor),a.pad&&(a.pad[0]&&n.add(a.pad[0]),a.pad[1]&&n.add(a.pad[1])),a.gap&&a.gap[0]&&n.add(a.gap[0]),a.radius&&a.radius[0]&&n.add(a.radius[0]),a.kind==="text"&&a.style&&o.add(a.style),a.effect&&r.add(a.effect);for(let s of a.children||[])c(s)}};for(let a of t.components||[])for(let s of a.variants||[])c(s.node);for(let a of t.pages||[])c(a.node);return{colors:[...e],numbers:[...n],textStyles:[...o],effects:[...r],gradients:[...i]}}function ot(t){return!!t&&typeof t=="object"&&!Array.isArray(t)}function K(t,e){if(e===void 0)return t;if(!ot(t)||!ot(e))return e;let n=W({},t);for(let o of Object.keys(e))n[o]=ot(t[o])&&ot(e[o])?K(t[o],e[o]):e[o];return n}function rt(t,e){let n=[...t||[]];for(let o of e||[]){let r=n.findIndex(i=>i&&i.name===o.name);r>=0?n[r]=o:n.push(o)}return n}function Y(t,e){return!e||typeof e!="object"?t:{meta:K(t.meta,e.meta),tokens:K(t.tokens,e.tokens),components:rt(t.components||[],e.components||[]),pages:rt(t.pages||[],e.pages||[])}}function Zt(t,e){let n=t&&typeof t=="object"?t:{},o=e&&typeof e=="object"?e:{},r={};return(n.meta||o.meta)&&(r.meta=K(n.meta,o.meta)),(n.tokens||o.tokens)&&(r.tokens=K(n.tokens,o.tokens)),(n.components||o.components)&&(r.components=rt(n.components||[],o.components||[])),(n.pages||o.pages)&&(r.pages=rt(n.pages||[],o.pages||[])),r}function it(t){let{errors:e}=Xt(t),n=[],o=t&&t.tokens||{},r=o.primitives||{},i=new Set([...Object.keys(r.color||{}),...Object.keys(o.semantic||{})]),c=new Set([...Object.keys(r.number||{}),...Object.keys(o.dimensions||{})]),a=new Set(Object.keys(o.typography||{})),s=new Set(Object.keys(o.effects||{})),f=Fe(t||{});for(let l of f.colors)i.has(l)||n.push(`unknown color token "${l}" \u2014 not defined in foundations (would fall back to a raw value)`);for(let l of f.numbers)c.has(l)||n.push(`unknown number token "${l}" \u2014 not defined in foundations`);for(let l of f.textStyles)a.has(l)||n.push(`unknown text style "${l}" \u2014 not defined in foundations`);for(let l of f.effects)s.has(l)||n.push(`unknown effect style "${l}" \u2014 not defined in foundations`);let p=new Set((o.paintStyles||[]).map(l=>l&&l.name));for(let l of f.gradients)p.has(l)||n.push(`unknown gradient "${l}" \u2014 not defined in foundations paint-styles`);let h=l=>/^(stroke|radius|space)\//.test(l);for(let l of Object.keys(r.number||{}))h(l)||n.push(`number token "${l}" has no scope prefix (use stroke/ , radius/ , or space/) \u2014 its Figma scope would be imprecise`);for(let l of Object.keys(o.dimensions||{}))h(l)||n.push(`dimension "${l}" has no scope prefix (use space/) \u2014 its Figma scope would be imprecise`);let w=t&&t.meta&&t.meta.themeModes||[];for(let[l,M]of Object.entries(o.semantic||{}))for(let x of w)(!M||M[x]===void 0)&&n.push(`semantic color "${l}" is missing a value for theme mode "${x}"`);let u=t&&t.meta&&t.meta.densityModes||[];for(let[l,M]of Object.entries(o.dimensions||{}))for(let x of u)(!M||M[x]===void 0)&&n.push(`dimension "${l}" is missing a value for density mode "${x}"`);let v=[...Object.keys(r.color||{}),...Object.keys(r.number||{}),...Object.keys(o.semantic||{}),...Object.keys(o.dimensions||{}),...Object.keys(o.typography||{}),...Object.keys(o.effects||{})];for(let l of v)l.indexOf("/")<0&&n.push(`token "${l}" has no "/" group \u2014 it won't nest in a Figma folder`);let g=(l,M)=>{if(!(!l||typeof l!="object")){l.kind==="frame"&&l.width==="fill"&&(!l.children||!l.children.length)&&!l.fill&&!l.gradient&&n.push(`${M}: empty width:"fill" frame (grow-spacer hack) \u2014 a childless frame can't hug in Figma (stays ~100px tall); use align ["SPACE_BETWEEN", \u2026] on the parent instead`);for(let x of l.children||[])g(x,M)}};for(let l of t&&t.components||[])for(let M of l.variants||[])g(M&&M.node,`component "${l.name}"`);for(let l of t&&t.pages||[])g(l&&l.node,`page "${l.name||"?"}"`);let A=new Set((t&&t.components||[]).map(l=>l&&l.name)),O=(l,M)=>{if(!(!l||typeof l!="object")){l.kind==="instance"&&l.component&&!A.has(l.component)&&n.push(`page "${M}": instance references unknown component "${l.component}"`);for(let x of l.children||[])O(x,M)}};for(let l of t&&t.pages||[])O(l.node,l.name||"?");return{ok:e.length===0&&n.length===0,blocking:e.length>0,errors:e,warnings:n,summary:{colors:i.size,numbers:c.size,textStyles:a.size,effects:s.size,components:(t&&t.components||[]).length,pages:(t&&t.pages||[]).length}}}var S={colors:new Map,numbers:new Map,textStyles:new Map,effectStyles:new Map,paintStyles:new Map,reset(){this.colors.clear(),this.numbers.clear(),this.textStyles.clear(),this.effectStyles.clear(),this.paintStyles.clear()}},E={sans:"Inter",mono:"Roboto Mono"},L=new Map,$=new Map,U=new Map,at=new Map;function q(t){let e=(t||"").replace("#",""),n=e.length===3?e.split("").map(c=>c+c).join(""):e,o=parseInt(n.slice(0,2),16)/255,r=parseInt(n.slice(2,4),16)/255,i=parseInt(n.slice(4,6),16)/255;return{r:o||0,g:r||0,b:i||0}}function st(t){let e=(t||"").replace("#",""),n=e.length===3?e.split("").map(a=>a+a).join(""):e,{r:o,g:r,b:i}=q(t),c=n.length>=8?parseInt(n.slice(6,8),16)/255:1;return{r:o,g:r,b:i,a:isNaN(c)?1:c}}function ct(t){return{type:"SOLID",color:q(t)}}function Ut(t){return{type:"GRADIENT_LINEAR",gradientTransform:[[1,0,0],[0,1,0]],gradientStops:t}}var Jt="dsg";function lt(){return typeof figma!="undefined"&&!!figma.variables}function I(t,e){let n=figma.createFrame();n.name=t,n.layoutMode=e,n.primaryAxisSizingMode="AUTO",n.counterAxisSizingMode="AUTO",n.fills=[];try{n.clipsContent=!0}catch(o){}return n}function P(t,e,n){if(t.appendChild(e),n){if(n.grow!=null)try{e.layoutGrow=n.grow}catch(o){}if(n.fillW){if(e.type==="TEXT")try{e.textAutoResize="HEIGHT"}catch(o){}try{e.layoutSizingHorizontal="FILL"}catch(o){}}if(n.fillH)try{e.layoutSizingVertical="FILL"}catch(o){}}return e}function Q(t,e,n){try{t.primaryAxisAlignItems=e}catch(o){}try{t.counterAxisAlignItems=n}catch(o){}}function Kt(t,e){try{t.resize(Math.max(1,e),Math.max(1,t.height||10))}catch(n){}try{t.layoutMode==="VERTICAL"?(t.counterAxisSizingMode="FIXED",t.primaryAxisSizingMode="AUTO"):(t.primaryAxisSizingMode="FIXED",t.counterAxisSizingMode="AUTO")}catch(n){}}function Yt(t){try{t.layoutMode="NONE"}catch(e){}try{t.fills=[]}catch(e){}}function qt(t){let n=0;for(let o of t){try{o.x=n}catch(i){}try{o.y=0}catch(i){}let r=typeof o.width=="number"&&o.width>0?o.width:320;n+=r+64}}function R(t,e,n){let o=S.colors.get(e),r=ct(o?o.hex:n);if(o&&o.variable&&lt())try{t.fills=[figma.variables.setBoundVariableForPaint(r,"color",o.variable)];return}catch(i){}try{t.fills=[r]}catch(i){}}function Qt(t){let e=(t&&t.stops||[]).map(n=>{let o=n.token?S.colors.get(n.token):null,r=o&&o.hex||n.hex||"#000000",i={position:typeof n.position=="number"?n.position:0,color:st(r)};return o&&o.variable&&lt()&&(i.boundVariables={color:{type:"VARIABLE_ALIAS",id:o.variable.id}}),i});return Ut(e)}async function vt(t,e){let n=S.paintStyles.get(e);if(!n){try{t.fills=[]}catch(o){}return}if(n.paint)try{t.fills=[n.paint]}catch(o){}if(n.id){try{if(typeof t.setFillStyleIdAsync=="function"){await t.setFillStyleIdAsync(n.id);return}}catch(o){}try{t.fillStyleId=n.id}catch(o){}}}function B(t,e,n,o,r){let i=S.colors.get(e),c=ct(i?i.hex:o);if(i&&i.variable&&lt())try{t.strokes=[figma.variables.setBoundVariableForPaint(c,"color",i.variable)]}catch(a){try{t.strokes=[c]}catch(s){}}else try{t.strokes=[c]}catch(a){}J(t,"strokeWeight",n,r);try{t.strokeAlign="INSIDE"}catch(a){}}function J(t,e,n,o){let r=S.numbers.get(n),i=r?r.value:o;try{t[e]=i}catch(c){}if(r&&r.variable&&typeof t.setBoundVariable=="function")try{t.setBoundVariable(e,r.variable)}catch(c){}}function bt(t,e,n){let o=S.colors.get(e),r=ct(o?o.hex:n);if(o&&o.variable&&lt())try{t.strokes=[figma.variables.setBoundVariableForPaint(r,"color",o.variable)];return}catch(i){}try{t.strokes=[r]}catch(i){}}function X(t,e,n){J(t,"paddingTop",e,8),J(t,"paddingBottom",e,8),J(t,"paddingLeft",n,12),J(t,"paddingRight",n,12)}function Z(t,e,n){J(t,"itemSpacing",e,n)}function D(t,e,n){let o=S.numbers.get(e),r=o?o.value:n;try{t.cornerRadius=r}catch(i){}if(o&&o.variable&&typeof t.setBoundVariable=="function")try{t.setBoundVariable("topLeftRadius",o.variable),t.setBoundVariable("topRightRadius",o.variable),t.setBoundVariable("bottomLeftRadius",o.variable),t.setBoundVariable("bottomRightRadius",o.variable)}catch(i){}}async function te(t,e){let n=S.effectStyles.get(e);if(n){if(typeof t.setEffectStyleIdAsync=="function")try{await t.setEffectStyleIdAsync(n);return}catch(o){}try{t.effectStyleId=n}catch(o){}}}async function ft(t,e){let n=S.textStyles.get(e);if(n){if(typeof t.setTextStyleIdAsync=="function")try{await t.setTextStyleIdAsync(n);return}catch(o){}try{t.textStyleId=n}catch(o){}}}function kt(t){try{for(let n of figma.root.children)if(n.name===t&&n.getPluginData(Jt)==="1")return n}catch(n){}let e=figma.createPage();e.name=t;try{e.setPluginData(Jt,"1")}catch(n){}try{figma.root&&Array.isArray(figma.root.children)&&!figma.root.children.includes(e)&&typeof figma.root.appendChild=="function"&&figma.root.appendChild(e)}catch(n){}return e}function ee(t){let e=kt(t);try{for(let n of[...e.children])n.remove()}catch(n){}return e}function He(t){return t>=700?"Bold":t>=600?"Semi Bold":t>=500?"Medium":"Regular"}async function tt(t,e,n,o){let r=L.get(e)||{family:"sans",weight:400,size:14,line:20},i=E[r.family]||E.sans||"Inter",c=He(r.weight);try{await figma.loadFontAsync({family:i,style:c})}catch(s){}let a=figma.createText();try{a.fontName={family:i,style:c}}catch(s){}try{a.textAutoResize="WIDTH_AND_HEIGHT"}catch(s){}try{a.characters=String(t)}catch(s){}try{a.fontSize=r.size}catch(s){}return R(a,n,o),await ft(a,e),a}async function xt(t){let e=I("pill","HORIZONTAL");return Q(e,"CENTER","CENTER"),X(e,"space/3xs","space/sm"),D(e,"radius/full",9999),R(e,"neutral/pure-white","#FFFFFF"),B(e,"brand/accent","stroke/thin","#A855F7",1),P(e,await tt(t,"label/sm-bold","brand/accent-strong","#7E22CE")),e}async function Ve(t){let e=I("axis-label","HORIZONTAL");return X(e,"space/3xs","space/xs"),D(e,"radius/md",4),R(e,"yellow/200","#FEF08A"),P(e,await tt(t,"body/sm-bold","system/text-head","#1F2937")),e}function ne(t){if(!t||typeof t!="object")return 0;let e=t.kind==="instance"?1:0;for(let n of t.children||[])e+=ne(n);return e}function $e(t){let e=40,n=24;for(let o of t.variants||[]){let r=o.component;r&&(typeof r.width=="number"&&(e=Math.max(e,r.width)),typeof r.height=="number"&&(n=Math.max(n,r.height)))}return{cw:e+28,ch:n+20}}async function Be(t,e){let n=t.props||{},o=Object.keys(n),r=e.node,{cw:i,ch:c}=$e(e),a=38,s=18,f=u=>Math.ceil(String(u).length*6.6)+20;if(r.type==="COMPONENT_SET"){try{r.fills=[]}catch(u){}try{r.layoutMode="NONE"}catch(u){}}let p=I("variants","HORIZONTAL");try{p.layoutMode="NONE"}catch(u){}try{p.clipsContent=!1}catch(u){}B(p,"brand/brand","stroke/thin","#3B82F6",1);try{p.strokeAlign="INSIDE"}catch(u){}try{p.dashPattern=[6,4]}catch(u){}let h=(u,v,g)=>{try{p.appendChild(u),u.x=v,u.y=g}catch(A){}},w=async(u,v,g)=>{let A=await Ve(u);h(A,v,g)};if(o.length>=2){let u=o[0],v=o[1],g=n[u]||[],A=n[v]||[],O=0;for(let b of g)O=Math.max(O,f(`${u}: ${b}`));let l=0;for(let b of A)l=Math.max(l,f(`${v}: ${b}`));let M=Math.max(i,O+10),x=Math.max(110,l+12);for(let b of e.variants||[]){let j=g.indexOf(String(b.props[u])),G=A.indexOf(String(b.props[v]));if(j>=0&&G>=0)try{b.component.x=j*M,b.component.y=G*c}catch(ut){}}h(r,s+x,s+a);try{r.resize(Math.max(1,g.length*M),Math.max(1,A.length*c))}catch(b){}for(let b=0;b<g.length;b++)await w(`${u}: ${g[b]}`,s+x+b*M,s);for(let b=0;b<A.length;b++)await w(`${v}: ${A[b]}`,s,s+a+b*c);try{p.resize(s*2+x+g.length*M,s*2+a+A.length*c)}catch(b){}}else if(o.length===1){let u=o[0],v=n[u]||[];if(v.length>12){let g=Math.max(1,Math.min(6,Math.ceil(Math.sqrt(v.length))));for(let O of e.variants||[]){let l=v.indexOf(String(O.props[u]));if(l>=0)try{O.component.x=l%g*i,O.component.y=Math.floor(l/g)*c}catch(M){}}let A=Math.ceil(v.length/g);h(r,s,s);try{r.resize(Math.max(1,g*i),Math.max(1,A*c))}catch(O){}try{p.resize(s*2+g*i,s*2+A*c)}catch(O){}}else{let g=0;for(let x of v)g=Math.max(g,f(`${u}: ${x}`));let A=Math.max(110,g+12),O=20,l=[],M=0;for(let x of v){l.push(M);let b=(e.variants||[]).find(G=>String(G.props[u])===String(x)),j=b&&b.component&&typeof b.component.height=="number"&&b.component.height>0?b.component.height:c-O;M+=j+O}for(let x of e.variants||[]){let b=v.indexOf(String(x.props[u]));if(b>=0)try{x.component.x=0,x.component.y=l[b]}catch(j){}}h(r,s+A,s);try{r.resize(Math.max(1,i),Math.max(1,M))}catch(x){}for(let x=0;x<v.length;x++)await w(`${u}: ${v[x]}`,s,s+l[x]);try{p.resize(s*2+A+i,s*2+M)}catch(x){}}}else{h(r,s,s);try{p.resize(s*2+i,s*2+c)}catch(u){}}return p}async function oe(t,e){let n=(e.variants||[]).length,o=Object.keys(t.props||{}),r=Array.isArray(t.properties)?t.properties.length:o.length,i=t.variants&&t.variants[0]&&t.variants[0].node,c=typeof t.nested=="number"?t.nested:ne(i),a=I("Showcase: "+t.name,"VERTICAL");R(a,"neutral/pure-white","#FFFFFF"),B(a,"system/border-soft","stroke/thin","#E5E7EB",1),X(a,"space/lg","space/lg"),Z(a,"space/md",12),D(a,"radius/lg",8);let s=I("header","HORIZONTAL");Q(s,"SPACE_BETWEEN","CENTER"),X(s,"space/sm","space/lg"),Z(s,"space/md",12),D(s,"radius/md",6),R(s,"brand/accent-surface-soft","#F3E8FF"),P(s,await tt(t.name,"title/lg-bold","brand/accent-strong","#7E22CE"));let f=I("pills","HORIZONTAL");if(Z(f,"space/sm",8),P(f,await xt(`${n} Variants`)),P(f,await xt(`${r} Properties`)),P(f,await xt(`${c} Nested Instances`)),P(s,f),P(a,s,{fillW:!0}),t.description||t.usage){let h=I("desc","VERTICAL");Z(h,"space/3xs",4),t.description&&P(h,await tt(String(t.description),"body/md","system/text-body","#475569"),{fillW:!0}),t.usage&&P(h,await tt("When to use \u2014 "+String(t.usage),"body/sm","system/text-mute","#6B7280"),{fillW:!0}),P(a,h,{fillW:!0})}let p=I("rule","HORIZONTAL");try{p.resize(100,1)}catch(h){}try{p.counterAxisSizingMode="FIXED"}catch(h){}return R(p,"system/border-soft","#E5E7EB"),P(a,p,{fillW:!0}),P(a,await Be(t,e)),a}var re={plus:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>',minus:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l14 0" /></svg>',x:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>',check:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l5 5l10 -10" /></svg>',"chevron-down":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6 9l6 6l6 -6" /></svg>',"chevron-up":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M6 15l6 -6l6 6" /></svg>',"chevron-left":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M15 6l-6 6l6 6" /></svg>',"chevron-right":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M9 6l6 6l-6 6" /></svg>',folder:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" /></svg>',search:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>',settings:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>',user:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg>',bell:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /></svg>',edit:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>',trash:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>',dots:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></svg>',"dots-vertical":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></svg>',"info-circle":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M12 9h.01" /><path d="M11 12h1v4h1" /></svg>',"circle-check":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M9 12l2 2l4 -4" /></svg>',"circle-x":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M10 10l4 4m0 -4l-4 4" /></svg>',"circle-plus":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M9 12h6" /><path d="M12 9v6" /></svg>',"alert-triangle":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 9v4" /><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /><path d="M12 16h.01" /></svg>',"layout-grid":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /><path d="M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4" /></svg>',bolt:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" /></svg>',"loader-2":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M12 3a9 9 0 1 0 9 9" /></svg>',"arrow-right":'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 12l14 0" /><path d="M13 18l6 -6" /><path d="M13 6l6 6" /></svg>',eye:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>',calendar:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M11 15h1" /><path d="M12 15v3" /></svg>',lock:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6" /><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M8 11v-4a4 4 0 1 1 8 0v4" /></svg>',mail:'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10" /><path d="M3 7l9 6l9 -6" /></svg>'};var N=t=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none" />${t}</svg>`,ie={"arrow-back-up":N('<path d="M9 14l-4 -4l4 -4" /><path d="M5 10h11a4 4 0 1 1 0 8h-1" />'),"arrow-forward-up":N('<path d="M15 14l4 -4l-4 -4" /><path d="M19 10h-11a4 4 0 1 0 0 8h1" />'),bold:N('<path d="M7 5h6a3.5 3.5 0 0 1 0 7h-6z" /><path d="M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7" />'),italic:N('<path d="M11 5l6 0" /><path d="M7 19l6 0" /><path d="M14 5l-4 14" />'),underline:N('<path d="M7 5v5a5 5 0 0 0 10 0v-5" /><path d="M5 19h14" />'),"align-left":N('<path d="M4 6l16 0" /><path d="M4 12l10 0" /><path d="M4 18l14 0" />'),"align-center":N('<path d="M4 6l16 0" /><path d="M8 12l8 0" /><path d="M6 18l12 0" />'),"align-right":N('<path d="M4 6l16 0" /><path d="M10 12l10 0" /><path d="M6 18l14 0" />'),"align-justified":N('<path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l12 0" />'),"indent-increase":N('<path d="M20 6l-11 0" /><path d="M20 12l-7 0" /><path d="M20 18l-11 0" /><path d="M4 8l4 4l-4 4" />'),"indent-decrease":N('<path d="M20 6l-11 0" /><path d="M20 12l-9 0" /><path d="M20 18l-11 0" /><path d="M8 8l-4 4l4 4" />'),list:N('<path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" />'),"list-numbers":N('<path d="M11 6h9" /><path d="M11 12h9" /><path d="M12 18h8" /><path d="M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4" /><path d="M6 10v-6l-2 2" />'),link:N('<path d="M9 15l6 -6" /><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464" /><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463" />'),unlink:N('<path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" /><path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" /><path d="M16 21v-2" /><path d="M19 16h2" /><path d="M3 8h2" /><path d="M8 3v2" />'),"eye-off":N('<path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" /><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" /><path d="M3 3l18 18" />')};var pt=W(W({},re),ie);var _={resolved:0,unresolved:[]};function ae(){_.resolved=0,_.unresolved=[]}function De(t){return t>=700?"Bold":t>=600?"Semi Bold":t>=500?"Medium":"Regular"}function _e(t,e){for(let n of Object.keys(e))if(String(t[n])!==String(e[n]))return!1;return!0}function St(t){if(!t)return null;if(t.type==="TEXT")return t;for(let e of t.children||[]){let n=St(e);if(n)return n}return null}async function se(t,e){if(t.layoutMode=e.dir==="col"?"VERTICAL":"HORIZONTAL",t.primaryAxisSizingMode="AUTO",t.counterAxisSizingMode="AUTO",e.align&&Q(t,e.align[0],e.align[1]),e.pad&&X(t,e.pad[0],e.pad[1]),e.gap&&Z(t,e.gap[0],e.gap[1]),e.radius&&D(t,e.radius[0],e.radius[1]),e.gradient)await vt(t,e.gradient);else if(e.fill)R(t,e.fill[0],e.fill[1]);else try{t.fills=[]}catch(n){}e.stroke&&B(t,e.stroke[0],e.stroke[1],e.stroke[2],e.stroke[3]),e.effect&&await te(t,e.effect);for(let n of e.children||[]){let o=await Mt(n);if(!o)continue;let r={};n.width==="fill"&&(r.fillW=!0),n.grow!=null&&(r.grow=n.grow),P(t,o,r)}if(typeof e.width=="number"&&Kt(t,e.width),typeof e.minHeight=="number")try{t.minHeight=e.minHeight}catch(n){}}async function ce(t,e){await se(t,e)}async function Ge(t){let e=L.get(t.style)||{family:"sans",weight:400,size:14,line:20},n=E[e.family]||E.sans||"Inter",o=De(e.weight);try{await figma.loadFontAsync({family:n,style:o})}catch(i){}let r=figma.createText();try{r.fontName={family:n,style:o}}catch(i){}try{r.textAutoResize="WIDTH_AND_HEIGHT"}catch(i){}try{r.characters=t.value!=null?String(t.value):""}catch(i){}try{r.fontSize=e.size}catch(i){}return t.color&&R(r,t.color,"#0f172a"),await ft(r,t.style),r}async function We(t){let e=I("box","HORIZONTAL");try{e.resize(t.w||8,t.h||8)}catch(n){}try{e.primaryAxisSizingMode="FIXED",e.counterAxisSizingMode="FIXED"}catch(n){}return t.radius&&D(e,t.radius[0],t.radius[1]),t.gradient?await vt(e,t.gradient):t.fill&&R(e,t.fill[0],t.fill[1]),t.stroke&&B(e,t.stroke[0],t.stroke[1],t.stroke[2],t.stroke[3]),e}function le(t,e,n){try{Array.isArray(t.strokes)&&t.strokes.length&&bt(t,e,n)}catch(o){}for(let o of t.children||[])le(o,e,n)}function Xe(t){let e=typeof t.size=="number"?t.size:16,n=t.glyph,o=n?pt[n]:null;if(o&&typeof figma!="undefined"&&typeof figma.createNodeFromSvg=="function")try{let i=o.replace('width="24"',`width="${e}"`).replace('height="24"',`height="${e}"`),c=figma.createNodeFromSvg(i);try{c.name="icon:"+n}catch(a){}try{c.fills=[]}catch(a){}return t.color&&le(c,t.color,"#0f172a"),c}catch(i){}let r=I("icon"+(n?":"+n:""),"HORIZONTAL");try{r.resize(e,e)}catch(i){}try{r.primaryAxisSizingMode="FIXED",r.counterAxisSizingMode="FIXED"}catch(i){}return t.color&&R(r,t.color,"#0f172a"),r}function Ze(t){let e=I("divider","HORIZONTAL");try{e.resize(t.length||100,1)}catch(n){}try{e.counterAxisSizingMode="FIXED"}catch(n){}return t.fill?R(e,t.fill[0],t.fill[1]):t.color&&R(e,t.color,"#e5e7eb"),e}function Ue(t){let e=I("spacer","HORIZONTAL");if(typeof t.size=="number"){try{e.resize(t.size,t.size)}catch(n){}try{e.primaryAxisSizingMode="FIXED",e.counterAxisSizingMode="FIXED"}catch(n){}}return e}function fe(t,e){let n=typeof t.name=="string"?t.name:"";if(n==="icon"||n.indexOf("icon:")===0){pe(t,e);return}for(let o of t.children||[])fe(o,e)}function pe(t,e){try{Array.isArray(t.fills)&&t.fills.length&&R(t,e,"#0f172a")}catch(n){}try{Array.isArray(t.strokes)&&t.strokes.length&&bt(t,e,"#0f172a")}catch(n){}for(let n of t.children||[])pe(n,e)}async function Je(t){let e=$.get(t.component);if(!e)return _.unresolved.push(t.component),I("missing:"+t.component,"HORIZONTAL");let n=e.variants[0];if(t.props){let r=e.variants.find(i=>_e(i.props,t.props));r&&(n=r)}let o;try{o=n.component.createInstance()}catch(r){return _.unresolved.push(t.component),I("missing:"+t.component,"HORIZONTAL")}try{o.name=t.component}catch(r){}if(t.overrides&&t.overrides.text!=null){let r=St(o);if(r){try{r.fontName&&typeof r.fontName=="object"&&await figma.loadFontAsync(r.fontName)}catch(i){}try{r.characters=String(t.overrides.text)}catch(i){}}}if(t.iconColor&&fe(o,t.iconColor),typeof t.iconSize=="number"&&t.iconSize>0)try{typeof o.rescale=="function"&&o.rescale(t.iconSize/20)}catch(r){}if(t.recolor){let r=t.recolor;if(r.fill)try{R(o,r.fill[0],r.fill[1])}catch(i){}if(r.stroke)try{B(o,r.stroke[0],r.stroke[1],r.stroke[2],r.stroke[3])}catch(i){}if(r.text){let i=St(o);if(i)try{R(i,r.text[0],r.text[1])}catch(c){}}}if(Array.isArray(t.hide)&&t.hide.length){let r=new Set(t.hide.filter(i=>typeof i=="string"));for(let i of t.hide)if(typeof i=="number"){let c=o.children&&o.children[i];if(c)try{c.visible=!1}catch(a){}}if(r.size){let i=c=>{if(r.has(c.name)||r.has(c.type))try{c.visible=!1}catch(a){}for(let a of c.children||[])i(a)};try{for(let c of o.children||[])i(c)}catch(c){}}}return _.resolved++,o}async function Mt(t){if(!t||!t.kind)return null;switch(t.kind){case"frame":{let e=I(t.name||"frame",t.dir==="col"?"VERTICAL":"HORIZONTAL");return await se(e,t),e}case"text":return Ge(t);case"box":return await We(t);case"icon":return Xe(t);case"divider":return Ze(t);case"spacer":return Ue(t);case"instance":return Je(t);default:return I("unknown:"+t.kind,"HORIZONTAL")}}var At="dsgComp";function Ke(t,e){return!t||!Object.keys(t).length?e:Object.keys(t).map(n=>`${n}=${t[n]}`).join(", ")}function Ye(t,e,n){for(let o of[...t.children||[]]){if(o===n)continue;let r="";try{r=o.getPluginData?o.getPluginData(At):""}catch(i){}if(r===e)try{o.remove()}catch(i){}}}function qe(t){return(t.children||[]).filter(e=>{try{return e.getPluginData&&e.getPluginData(At)}catch(n){return!1}})}async function Ct(t){let e=kt("DSG \xB7 Components"),n=[];for(let o of t.components||[]){let r=[];for(let a of o.variants||[]){let s=figma.createComponent();s.name=Ke(a.props,o.name),await ce(s,a.node);try{e.appendChild(s)}catch(f){}r.push({props:a.props||{},component:s})}if(!r.length)continue;let i;if(r.length>1&&typeof figma.combineAsVariants=="function")i=figma.combineAsVariants(r.map(a=>a.component),e),i.name=o.name,Yt(i);else{i=r[0].component,i.name=o.name;try{e.appendChild(i)}catch(a){}}$.set(o.name,{node:i,variants:r});let c=await oe(o,$.get(o.name));try{c.setPluginData(At,o.name)}catch(a){}Ye(e,o.name,c);try{e.appendChild(c)}catch(a){}at.set(o.name,{node:c}),n.push(o.name)}return qt(qe(e)),{built:n.length,names:n}}async function he(t){ae(),U.clear();let e=0;for(let n of t.pages||[]){let o=ee("DSG \xB7 "+n.name),r=await Mt(n.node);if(r){try{o.appendChild(r)}catch(i){}U.set(n.name,{node:r})}e++}return{built:e,instancesResolved:_.resolved,unresolved:[..._.unresolved]}}function de(t){return t.indexOf("stroke/")===0?["STROKE_FLOAT"]:t.indexOf("radius/")===0?["CORNER_RADIUS"]:t.indexOf("space/")===0?["GAP","WIDTH_HEIGHT"]:["GAP","WIDTH_HEIGHT","CORNER_RADIUS"]}function Qe(t){return t>=700?"Bold":t>=600?"Semi Bold":t>=500?"Medium":"Regular"}async function tn(){let t=typeof figma!="undefined"&&figma.variables;if(!t)return[];try{if(typeof t.getLocalVariableCollectionsAsync=="function")return await t.getLocalVariableCollectionsAsync();if(typeof t.getLocalVariableCollections=="function")return t.getLocalVariableCollections()}catch(e){}return[]}async function en(){let t=typeof figma!="undefined"&&figma.variables;if(!t)return[];try{if(typeof t.getLocalVariablesAsync=="function")return await t.getLocalVariablesAsync();if(typeof t.getLocalVariables=="function")return t.getLocalVariables()}catch(e){}return[]}async function nn(){try{if(typeof figma.getLocalTextStylesAsync=="function")return await figma.getLocalTextStylesAsync();if(typeof figma.getLocalTextStyles=="function")return figma.getLocalTextStyles()}catch(t){}return[]}async function on(){try{if(typeof figma.getLocalEffectStylesAsync=="function")return await figma.getLocalEffectStylesAsync();if(typeof figma.getLocalEffectStyles=="function")return figma.getLocalEffectStyles()}catch(t){}return[]}async function rn(){try{if(typeof figma.getLocalPaintStylesAsync=="function")return await figma.getLocalPaintStylesAsync();if(typeof figma.getLocalPaintStyles=="function")return figma.getLocalPaintStyles()}catch(t){}return[]}function Ot(t,e){let n=[];try{if(t.modes&&t.modes[0])try{t.renameMode(t.modes[0].modeId,e[0])}catch(o){}for(let o of e){let r=(t.modes||[]).find(i=>i.name===o);if(!r){let i=t.addMode(o);r=(t.modes||[]).find(c=>c.modeId===i)||{modeId:i}}n.push(r.modeId)}}catch(o){}return n}async function an(t){var o,r,i,c;let e=[((r=(o=t.meta)==null?void 0:o.fonts)==null?void 0:r.sans)||"Inter",((c=(i=t.meta)==null?void 0:i.fonts)==null?void 0:c.mono)||"Roboto Mono"],n=["Regular","Medium","Semi Bold","Bold"];for(let a of e)for(let s of n)try{await figma.loadFontAsync({family:a,style:s})}catch(f){}}function sn(t){return{type:t.type||"DROP_SHADOW",color:st(t.color||"#00000020"),offset:{x:t.x||0,y:t.y||0},radius:t.blur||0,spread:t.spread||0,visible:!0,blendMode:"NORMAL"}}async function Tt(t){var G,ut,zt,Lt;S.reset(),L.clear(),E.sans=((ut=(G=t.meta)==null?void 0:G.fonts)==null?void 0:ut.sans)||"Inter",E.mono=((Lt=(zt=t.meta)==null?void 0:zt.fonts)==null?void 0:Lt.mono)||"Roboto Mono",await an(t);let e=typeof figma!="undefined"&&!!figma.variables,n=t.tokens||{},o=n.primitives||{},r=new Map,i=e?await tn():[],c=e?await en():[],a=await nn(),s=await on(),f=await rn(),p=d=>i.find(y=>y&&y.name===d),h=(d,y)=>c.find(k=>k&&k.name===d&&k.variableCollectionId===y.id),w=d=>a.find(y=>y&&y.name===d),u=d=>s.find(y=>y&&y.name===d),v=d=>f.find(y=>y&&y.name===d),g=null,A=null;e&&(g=p("1. Primitives")||figma.variables.createVariableCollection("1. Primitives"),A=Ot(g,["Base"])[0]||g.defaultModeId);for(let[d,y]of Object.entries(o.color||{}))if(g){let k=h(d,g)||figma.variables.createVariable(d,g,"COLOR");try{k.scopes=["ALL_FILLS","STROKE_COLOR"]}catch(T){}try{k.setValueForMode(A,q(String(y)))}catch(T){}r.set(d,k),S.colors.set(d,{hex:String(y),variable:k})}else S.colors.set(d,{hex:String(y),variable:null});for(let[d,y]of Object.entries(o.number||{}))if(g){let k=h(d,g)||figma.variables.createVariable(d,g,"FLOAT");try{k.scopes=de(d)}catch(T){}try{k.setValueForMode(A,Number(y))}catch(T){}r.set(d,k),S.numbers.set(d,{value:Number(y),variable:k})}else S.numbers.set(d,{value:Number(y),variable:null});let O=t.meta.themeModes,l=null,M=[];e&&(l=p("2. Theme")||figma.variables.createVariableCollection("2. Theme"),M=Ot(l,O));for(let[d,y]of Object.entries(n.semantic||{})){let k=y[O[0]],T=(o.color||{})[k]||"#000000";if(l){let z=h(d,l)||figma.variables.createVariable(d,l,"COLOR");try{z.scopes=["ALL_FILLS","STROKE_COLOR"]}catch(F){}O.forEach((F,gt)=>{let jt=y[F],Ft=r.get(jt);try{Ft?z.setValueForMode(M[gt],figma.variables.createVariableAlias(Ft)):z.setValueForMode(M[gt],q((o.color||{})[jt]||"#000000"))}catch(mn){}}),S.colors.set(d,{hex:String(T),variable:z})}else S.colors.set(d,{hex:String(T),variable:null})}let x=t.meta.densityModes,b=null,j=[];e&&(b=p("3. Dimensions")||figma.variables.createVariableCollection("3. Dimensions"),j=Ot(b,x));for(let[d,y]of Object.entries(n.dimensions||{})){let k=Number(y[x[0]])||0;if(b){let T=h(d,b)||figma.variables.createVariable(d,b,"FLOAT");try{T.scopes=de(d)}catch(z){}x.forEach((z,F)=>{try{T.setValueForMode(j[F],Number(y[z])||0)}catch(gt){}}),S.numbers.set(d,{value:k,variable:T})}else S.numbers.set(d,{value:k,variable:null})}for(let[d,y]of Object.entries(n.typography||{}))if(L.set(d,{family:y.family||"sans",weight:y.weight||400,size:y.size||14,line:y.line||20}),typeof figma.createTextStyle=="function")try{let k=w(d)||figma.createTextStyle();k.name=d;let T=E[y.family]||E.sans,z=Qe(y.weight||400);try{await figma.loadFontAsync({family:T,style:z})}catch(F){}try{k.fontName={family:T,style:z}}catch(F){}try{k.fontSize=y.size||14}catch(F){}try{y.line&&(k.lineHeight={value:y.line,unit:"PIXELS"})}catch(F){}S.textStyles.set(d,k.id)}catch(k){}for(let[d,y]of Object.entries(n.effects||{}))if(typeof figma.createEffectStyle=="function")try{let k=u(d)||figma.createEffectStyle();k.name=d,k.effects=(y||[]).map(sn),S.effectStyles.set(d,k.id)}catch(k){}for(let d of n.paintStyles||[]){let y=Qt(d),k=null;if(typeof figma.createPaintStyle=="function")try{let T=v("Gradients/"+d.name)||figma.createPaintStyle();T.name="Gradients/"+d.name,T.paints=[y],k=T.id}catch(T){}S.paintStyles.set(d.name,{id:k,paint:y})}return{colors:S.colors.size,numbers:S.numbers.size,textStyles:S.textStyles.size,effectStyles:S.effectStyles.size,paintStyles:S.paintStyles.size}}async function It(){if(typeof figma!="undefined"&&typeof figma.loadAllPagesAsync=="function")try{await figma.loadAllPagesAsync()}catch(t){}}async function ue(t){await It();let e=await Tt(t),n=await Ct(t),o=await he(t);return{tokens:e,components:n,pages:o}}async function Et(t){return await It(),{tokens:await Tt(t)}}async function ge(t){return await It(),{components:await Ct(t)}}var cn=["width","height","minHeight","paddingTop","paddingRight","paddingBottom","paddingLeft","itemSpacing","cornerRadius","fontSize","strokeWeight"];function ye(t,e){for(let n of cn)typeof t[n]=="number"&&(t[n]=t[n]*e);for(let n of t.children||[])ye(n,e)}function me(t){t.createNodeFromSvg=n=>{let o=c=>{let a=String(n).match(new RegExp(c+'="([0-9.]+)"'));return a?Number(a[1]):24},r=t.createFrame();r.name="svg",r.layoutMode="NONE",r.fills=[],r.width=o("width"),r.height=o("height"),r.primaryAxisSizingMode="FIXED",r.counterAxisSizingMode="FIXED";let i=t.createFrame();return i.name="vector",i.fills=[],i.strokes=[{type:"SOLID",color:{r:0,g:0,b:0}}],r.appendChild(i),r};let e=t.createComponent.bind(t);t.createComponent=()=>{let n=e(),o=n.createInstance.bind(n);return n.createInstance=()=>{let r=o();return r.rescale=i=>ye(r,i),r},n}}var Rt={MIN:"flex-start",CENTER:"center",MAX:"flex-end",SPACE_BETWEEN:"space-between"},C=t=>`${Math.round(Number(t)*100)/100}px`;function Pt(t){if(!t)return"rgba(0,0,0,1)";let e=Math.round((t.r||0)*255),n=Math.round((t.g||0)*255),o=Math.round((t.b||0)*255),r=typeof t.a=="number"?Math.round(t.a*1e3)/1e3:1;return`rgba(${e},${n},${o},${r})`}function et(t){let e=(t||[]).find(n=>n&&n.visible!==!1);return e?e.type==="SOLID"?Pt(e.color):e.type==="GRADIENT_LINEAR"?`linear-gradient(90deg, ${(e.gradientStops||[]).map(o=>`${Pt(o.color)} ${Math.round((o.position||0)*1e3)/10}%`).join(", ")})`:null:null}function ln(t){let e=t&&t.style||"";return e.indexOf("Bold")>=0&&e.indexOf("Semi")<0?"700":e.indexOf("Semi Bold")>=0?"600":e.indexOf("Medium")>=0?"500":"400"}function ve(t){let e=t.type==="INNER_SHADOW"?"inset ":"",n=t.offset||{x:0,y:0};return`${e}${C(n.x)} ${C(n.y)} ${C(t.radius||0)} ${C(t.spread||0)} ${Pt(t.color)}`}function be(t){if(Array.isArray(t.strokes)&&t.strokes.length){let e=et(t.strokes);if(e)return e}for(let e of t.children||[]){let n=be(e);if(n)return n}return null}function ht(){return`"${E.sans}", Inter, system-ui, sans-serif`}function dt(t,e,n){if(!t||t.visible===!1)return null;if(typeof t.name=="string"&&t.name.indexOf("icon:")===0){let h=t.name.slice(5),w=pt[h];if(w){let u=typeof t.width=="number"&&t.width>0?t.width:24,v=typeof t.height=="number"&&t.height>0?t.height:u,g=w.replace('width="24"',`width="${Math.round(u*100)/100}"`).replace('height="24"',`height="${Math.round(v*100)/100}"`),A={width:C(u),height:C(v),flexShrink:"0"},O=be(t);return O&&(A.color=O),{t:"svg",name:t.name,style:A,svg:g,children:[]}}}if(t.type==="TEXT"){let h={fontFamily:ht(),fontSize:C(t.fontSize||14),fontWeight:ln(t.fontName),whiteSpace:t.textAutoResize==="HEIGHT"?"pre-wrap":"pre"},w=t.textStyleId&&(e._created.textStyles||[]).find(v=>v.id===t.textStyleId);w&&w.lineHeight&&w.lineHeight.unit==="PIXELS"&&(h.lineHeight=C(w.lineHeight.value));let u=et(t.fills);return h.color=u||"rgba(15,23,42,1)",we(t,n,h),{t:"text",name:t.name,style:h,text:String(t.characters||""),children:[]}}let o={},r=t.layoutMode,i=r==="HORIZONTAL"||r==="VERTICAL";if(i){o.display="flex",o.flexDirection=r==="VERTICAL"?"column":"row",t.itemSpacing&&(o.gap=C(t.itemSpacing)),o.justifyContent=Rt[t.primaryAxisAlignItems]||"flex-start",o.alignItems=Rt[t.counterAxisAlignItems]==="space-between"?"center":Rt[t.counterAxisAlignItems]||"flex-start";let h=t.paddingTop||0,w=t.paddingRight||0,u=t.paddingBottom||0,v=t.paddingLeft||0;(h||w||u||v)&&(o.padding=`${C(h)} ${C(w)} ${C(u)} ${C(v)}`);let g=(r==="HORIZONTAL"?t.primaryAxisSizingMode:t.counterAxisSizingMode)==="FIXED",A=(r==="HORIZONTAL"?t.counterAxisSizingMode:t.primaryAxisSizingMode)==="FIXED";g&&typeof t.width=="number"&&t.width>0&&(o.width=C(t.width)),A&&typeof t.height=="number"&&t.height>0&&(o.height=C(t.height)),(g||A)&&(o.flexShrink="0")}else o.position="relative",typeof t.width=="number"&&t.width>0&&(o.width=C(t.width)),typeof t.height=="number"&&t.height>0&&(o.height=C(t.height)),o.flexShrink="0";typeof t.minHeight=="number"&&t.minHeight>0&&(o.minHeight=C(t.minHeight)),t.cornerRadius&&(o.borderRadius=C(t.cornerRadius)),t.clipsContent&&(o.overflow="hidden");let c=et(t.fills);c&&(o.background=c);let a=[],s=et(t.strokes);if(s){let h=typeof t.strokeWeight=="number"?t.strokeWeight:1;Array.isArray(t.dashPattern)&&t.dashPattern.length?(o.border=`${C(h)} dashed ${s}`,o.boxSizing="border-box"):a.push(`inset 0 0 0 ${C(h)} ${s}`)}let f=t.effectStyleId&&(e._created.effectStyles||[]).find(h=>h.id===t.effectStyleId);for(let h of f&&f.effects||[])a.push(ve(h));a.length&&(o.boxShadow=a.join(", ")),we(t,n,o);let p=[];for(let h of t.children||[]){let w=dt(h,e,i?r:null);w&&(i||(w.style.position="absolute",w.style.left=C(h.x||0),w.style.top=C(h.y||0)),p.push(w))}return{t:"box",name:t.name,style:o,children:p}}function we(t,e,n){let o=t.layoutGrow===1||t.layoutGrow==="1";(t.layoutSizingHorizontal==="FILL"||o&&e==="HORIZONTAL")&&(e==="HORIZONTAL"?(n.flex="1 1 0",n.minWidth="0",delete n.flexShrink,delete n.width):(n.alignSelf="stretch",delete n.width)),(t.layoutSizingVertical==="FILL"||o&&e==="VERTICAL")&&(e==="VERTICAL"?(n.flex="1 1 0",n.minHeight="0",delete n.flexShrink,delete n.height):(n.alignSelf="stretch",delete n.height))}function Nt(t,e,n){let o=[];for(let[s,f]of e.colors)o.push({name:s,hex:f.hex});let r=[];for(let[s,f]of e.numbers)r.push({name:s,value:f.value});let i=[];for(let[s,f]of n)i.push({name:s,family:E[f.family]||E.sans,weight:f.weight,size:f.size,line:f.line});let c=[];for(let[s,f]of e.effectStyles){let p=(t._created.effectStyles||[]).find(h=>h.id===f);c.push({name:s,css:(p&&p.effects||[]).map(ve).join(", ")})}let a=[];for(let[s,f]of e.paintStyles)a.push({name:s,css:et([f.paint])||""});return{fonts:{sans:E.sans,mono:E.mono},colors:o,numbers:r,typography:i,effects:c,gradients:a}}function fn(t){let e=Object.keys(t||{});return e.length?e.map(n=>`${n}=${t[n]}`).join(" \xB7 "):"Default"}function pn(t){let e=new Set;if(!t||typeof t!="object")return e;let n=t.primitives||{};for(let o of Object.keys(n.color||{}))e.add(o);for(let o of Object.keys(n.number||{}))e.add(o);for(let o of Object.keys(t.semantic||{}))e.add(o);for(let o of Object.keys(t.dimensions||{}))e.add(o);for(let o of Object.keys(t.typography||{}))e.add(o);for(let o of Object.keys(t.effects||{}))e.add(o);for(let o of t.paintStyles||[])o&&o.name&&e.add(o.name);return e}function hn(t,e){return{fonts:t.fonts,colors:t.colors.filter(n=>e.has(n.name)),numbers:t.numbers.filter(n=>e.has(n.name)),typography:t.typography.filter(n=>e.has(n.name)),effects:t.effects.filter(n=>e.has(n.name)),gradients:t.gradients.filter(n=>e.has(n.name))}}async function ke(t,e,n){let o=Wt();me(o),globalThis.figma=o;let r=Y(t,e&&typeof e=="object"?e:null),i=it(r),c={scope:n,check:i,fontStack:ht()};if(i.blocking)return c;$.clear(),at.clear(),U.clear(),n==="tokens"?await Et(r):n==="components"?(await Et(r),await ge(r)):await ue(r),c.fontStack=ht();let a=e&&typeof e=="object"?e:{},s=pn(a.tokens);if(n==="all"||n==="tokens"?c.tokens=Nt(o,S,L):n==="document"&&s.size&&(c.tokens=hn(Nt(o,S,L),s)),n==="all"||n==="components"||n==="document"){let f=n==="all"?null:new Set((a.components||[]).map(p=>p&&p.name));c.components=[];for(let p of r.components||[]){if(f&&!f.has(p.name))continue;let h=$.get(p.name);h&&c.components.push({name:p.name,section:p.section||"",variants:h.variants.map(w=>({label:fn(w.props),view:dt(w.component,o,null)}))})}n==="components"&&f&&!f.size&&(c.note="Your document has no components \u2014 add some, or switch scope.")}if(n==="all"||n==="pages"||n==="document"){let f=n==="all"?null:new Set((a.pages||[]).map(p=>p&&p.name));c.pages=[];for(let p of r.pages||[]){if(f&&!f.has(p.name))continue;let h=U.get(p.name);h&&c.pages.push({name:p.name,view:dt(h.node,o,null)})}n==="pages"&&f&&!f.size&&(c.note="Your document has no pages \u2014 add some, or switch scope.")}return n==="document"&&!s.size&&!(a.components&&a.components.length)&&!(a.pages&&a.pages.length)&&(c.note="Document is empty \u2014 insert a Builder snippet (it will show up here instantly), or switch the scope to All to browse the whole system."),c}function Se(t){let e=document.createElement("div");if(t.name&&e.setAttribute("data-node",t.name),Object.assign(e.style,t.style),t.t==="text")e.textContent=t.text||"";else if(t.t==="svg")e.innerHTML=t.svg||"";else for(let n of t.children||[])e.appendChild(Se(n));return e}function m(t,e,n){let o=document.createElement(t);return o.className=e,n!=null&&(o.textContent=n),o}function xe(t){let e=m("div","pv-stage");return t&&e.appendChild(Se(t)),e}function dn(t){let e=t.tokens,n=m("div","pv-tokens"),o=new Map;for(let s of e.colors){let f=s.name.indexOf("/")>0?s.name.slice(0,s.name.indexOf("/")):"(ungrouped)";o.has(f)||o.set(f,[]),o.get(f).push(s)}for(let[s,f]of o){let p=document.createElement("details");p.className="pv-group",f.length<=24&&(p.open=!0);let h=document.createElement("summary");h.textContent=`Colors \xB7 ${s} (${f.length})`,p.appendChild(h);let w=m("div","pv-swatches");for(let u of f){let v=m("div","pv-swatch");v.title=`${u.name} \u2014 ${u.hex}`;let g=m("span","pv-chip");g.style.background=u.hex,v.appendChild(g),v.appendChild(m("code","",u.name.slice(u.name.indexOf("/")+1))),w.appendChild(v)}p.appendChild(w),n.appendChild(p)}let r=document.createElement("details");r.className="pv-group",r.open=e.numbers.length<=24,r.appendChild(Object.assign(document.createElement("summary"),{textContent:`Numbers (${e.numbers.length})`}));let i=m("div","pv-swatches");for(let s of e.numbers){let f=m("div","pv-swatch");f.appendChild(m("span","pv-num",String(s.value))),f.appendChild(m("code","",s.name)),i.appendChild(f)}r.appendChild(i),n.appendChild(r);let c=document.createElement("details");c.className="pv-group",c.open=!0,c.appendChild(Object.assign(document.createElement("summary"),{textContent:`Typography (${e.typography.length})`}));let a=m("div","pv-typelist");for(let s of e.typography){let f=m("div","pv-type"),p=m("span","",`Ag \u2014 ${s.name}`);p.style.fontFamily=`"${s.family}", Inter, system-ui, sans-serif`,p.style.fontWeight=String(s.weight),p.style.fontSize=`${s.size}px`,p.style.lineHeight=`${s.line}px`,f.appendChild(p),f.appendChild(m("code","",`${s.size}/${s.line} \xB7 ${s.weight}`)),a.appendChild(f)}if(c.appendChild(a),n.appendChild(c),e.effects.length){let s=document.createElement("details");s.className="pv-group",s.open=!0,s.appendChild(Object.assign(document.createElement("summary"),{textContent:`Effects (${e.effects.length})`}));let f=m("div","pv-swatches");for(let p of e.effects){let h=m("div","pv-swatch"),w=m("span","pv-chip pv-chip-fx");w.style.boxShadow=p.css,h.appendChild(w),h.appendChild(m("code","",p.name)),f.appendChild(h)}s.appendChild(f),n.appendChild(s)}if(e.gradients.length){let s=document.createElement("details");s.className="pv-group",s.open=e.gradients.length<=24,s.appendChild(Object.assign(document.createElement("summary"),{textContent:`Gradients (${e.gradients.length})`}));let f=m("div","pv-swatches");for(let p of e.gradients){let h=m("div","pv-swatch"),w=m("span","pv-chip");w.style.background=p.css,h.appendChild(w),h.appendChild(m("code","",p.name)),f.appendChild(h)}s.appendChild(f),n.appendChild(s)}return n}async function un(t,e,n){let o=await ke(t,e,n),r=m("div","pvr");if(r.style.fontFamily=o.fontStack,o.check.blocking)return r.appendChild(m("div","pv-empty","Document has blocking errors \u2014 fix them to see a preview.")),{model:o,el:r};if(o.note&&r.appendChild(m("div","pv-empty",o.note)),o.tokens&&(r.appendChild(m("h3","pv-h","Tokens")),r.appendChild(dn(o))),o.components&&o.components.length){r.appendChild(m("h3","pv-h",`Components (${o.components.length})`));for(let i of o.components){let c=m("section","pv-comp"),a=m("div","pv-comp-h");a.appendChild(m("b","",i.name)),i.section&&a.appendChild(m("span","pv-tag",i.section)),a.appendChild(m("span","pv-tag",`${i.variants.length} variant${i.variants.length>1?"s":""}`)),c.appendChild(a);let s=m("div","pv-grid");for(let f of i.variants){let p=m("figure","pv-cell");p.appendChild(xe(f.view)),p.appendChild(m("figcaption","",f.label)),s.appendChild(p)}c.appendChild(s),r.appendChild(c)}}if(o.pages&&o.pages.length){r.appendChild(m("h3","pv-h",`Pages (${o.pages.length})`));for(let i of o.pages){let c=m("section","pv-comp"),a=m("div","pv-comp-h");a.appendChild(m("b","",i.name)),a.appendChild(m("span","pv-tag","page")),c.appendChild(a),c.appendChild(xe(i.view)),r.appendChild(c)}}return{model:o,el:r}}function gn(t,e){return it(Y(t,e&&typeof e=="object"?e:null))}return Re(yn);})();
+
+</script>
+<!--DSG:PREVIEW-BUNDLE:END-->
+
 		<script>
 			const $ = (s, r = document) => r.querySelector(s)
 			const $$ = (s, r = document) => Array.from(r.querySelectorAll(s))
-			const ta = { foundations: $('[data-input="foundations"]'), components: $('[data-input="components"]'), pages: $('[data-input="pages"]') }
 			const PREREQ = { foundations: null, components: "foundations", pages: "components" }
 			const LABEL = { foundations: "Foundations", components: "Components", pages: "Pages" }
 			const generated = { foundations: false, components: false, pages: false }
+			let BASE_DOC = null
 			let PRESETS = []
-			let pending = { tab: "foundations", kind: "base" } // where to render the next result
+			let SCOPE = "document"
+			let pending = { tab: "core", stage: "foundations" } // where to render the next run result
 
 			const send = (m) => parent.postMessage({ pluginMessage: m }, "*")
 			const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-			const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
-			const statusEl = (p) => $(p.kind === "base" ? `[data-status-base="${p.tab}"]` : `[data-status-custom="${p.tab}"]`)
+			const statusEl = (p) => (p.tab === "advanced" ? $("#advRunStatus") : $(`[data-status-base="${p.stage}"]`))
+			const hasPreview = () => typeof window.DSGPreview === "object" && !!window.DSGPreview
+			const debounce = (fn, ms) => { let t = null; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms) } }
 
 			send({ type: "ready" })
 
-			// tabs
+			// ─── tabs (Advanced gets a bigger window) ───────────────────────────────────────
 			$$(".tab").forEach((t) => (t.onclick = () => setTab(t.dataset.tab)))
 			function setTab(name) {
 				$$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name))
 				$$(".panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === name))
+				send(name === "advanced" ? { type: "resize", width: 1120, height: 760 } : { type: "resize", width: 420, height: 640 })
+				if (name === "advanced" && pvDirty) schedulePreview()
 			}
+			const activeTab = () => (($(".tab.active") || {}).dataset || {}).tab || "core"
 
-			// parse one tab into its expected shape
-			function parseTab(name, key, type) {
-				const t = (ta[name].value || "").trim()
-				if (!t) return { value: null }
-				const s = t.replace(/^\s*export\s+default\s+/, "").replace(/;+\s*$/, "")
-				let v
-				try { v = JSON.parse(s) } catch (e) { return { error: cap(name) + " tab — invalid JSON: " + e.message } }
-				if (v && typeof v === "object" && !Array.isArray(v) && v[key] !== undefined) v = v[key]
-				if (type === "array" && !Array.isArray(v)) return { error: cap(name) + " tab — expected a JSON array [ … ]" }
-				if (type === "object" && (typeof v !== "object" || Array.isArray(v))) return { error: cap(name) + " tab — expected a JSON object { … }" }
-				return { value: v }
-			}
-			function assembleOverlay() {
-				const f = parseTab("foundations", "tokens", "object")
-				const c = parseTab("components", "components", "array")
-				const p = parseTab("pages", "pages", "array")
-				const errors = [f, c, p].filter((x) => x.error).map((x) => x.error)
-				const overlay = {}
-				if (f.value) overlay.tokens = f.value
-				if (c.value) overlay.components = c.value
-				if (p.value) overlay.pages = p.value
-				return { overlay: Object.keys(overlay).length ? overlay : null, errors }
-			}
-
-			// gating
+			// ─── gating (Core runs + Advanced generate) ─────────────────────────────────────
 			const locked = (stage) => { const pre = PREREQ[stage]; return pre && !generated[pre] ? pre : null }
+			// The Advanced Generate commits what the DOCUMENT contains, so its prerequisites depend
+			// on the document — precisely:
+			//  • foundations: components/pages need tokens to bind to, BUT a doc that carries its own
+			//    tokens satisfies this itself (a document run rebuilds foundations base ⊕ doc first).
+			//  • base component library: needed ONLY when an instance (in the doc's components or
+			//    pages) references a component NOT defined in the doc — the run builds the doc's own
+			//    components before its pages, so self-references always resolve.
+			function docInstanceNeedsBase(o) {
+				const own = new Set((o.components || []).map((c) => c && c.name))
+				let needs = false
+				const walk = (n) => {
+					if (!n || typeof n !== "object" || needs) return
+					if (n.kind === "instance" && n.component && !own.has(n.component)) { needs = true; return }
+					for (const ch of n.children || []) walk(ch)
+				}
+				for (const c of o.components || []) for (const v of (c && c.variants) || []) walk(v && v.node)
+				for (const pg of o.pages || []) walk(pg && pg.node)
+				return needs
+			}
+			function genLockedBy() {
+				if (SCOPE === "all") return null
+				const p = parseOverlay()
+				if (p.error || p.empty) return null // surfaced at click time instead
+				const o = p.overlay || {}
+				const hasComps = o.components && o.components.length
+				const hasPages = o.pages && o.pages.length
+				if (!hasComps && !hasPages) return null // tokens-only (or empty) needs no prerequisites
+				if (countTokens(o.tokens) === 0 && !generated.foundations)
+					return { by: "foundations", why: "your components/pages need foundations to bind to (or add a tokens section to your document)" }
+				if (docInstanceNeedsBase(o) && !generated.components)
+					return { by: "components", why: "your document instances base components (e.g. Icon, Button), so the base library must exist" }
+				return null
+			}
 			function refreshGating() {
-				$$("[data-runbase],[data-runcustom]").forEach((b) => {
-					const stage = b.dataset.runbase || b.dataset.runcustom
-					b.disabled = !!locked(stage)
-				})
+				$$("[data-runbase]").forEach((b) => { b.disabled = !!locked(b.dataset.runbase) })
 				$$("[data-hint]").forEach((h) => { const by = locked(h.dataset.hint); h.textContent = by ? `Run ${LABEL[by]} first.` : "" })
-				$$(".tab").forEach((t) => t.classList.toggle("done", !!generated[t.dataset.tab]))
+				$$("[data-done]").forEach((d) => d.classList.toggle("show", !!generated[d.dataset.done]))
+				const lock = genLockedBy()
+				$("#pvGen").disabled = !!lock
+				$("#pvGen").title = lock ? `Run ${LABEL[lock.by]} first (Core tab) — ${lock.why}.` : "Commit to the Figma canvas"
 			}
 
-			// check / run wiring
-			$$("[data-check]").forEach((b) => (b.onclick = () => doCheck(b.dataset.check)))
-			$$("[data-clear]").forEach((b) => (b.onclick = () => { ta[b.dataset.clear].value = ""; $(`[data-preset="${b.dataset.clear}"]`).value = ""; const el = statusEl({ tab: b.dataset.clear, kind: "custom" }); if (el) el.textContent = "" }))
-			$$("[data-runbase]").forEach((b) => (b.onclick = () => requestRun(b.dataset.runbase, "base")))
-			$$("[data-runcustom]").forEach((b) => (b.onclick = () => requestRun(b.dataset.runcustom, "custom")))
-			$("#genAll").onclick = () => requestRun("all", "base")
+			// ─── run wiring (Core actions + Generate all) ───────────────────────────────────
+			$$("[data-runbase]").forEach((b) => (b.onclick = () => requestRun(b.dataset.runbase, "base", null)))
+			$("#genAll").onclick = () => requestRun("all", "base", null)
 
-			function doCheck(tab) {
-				const { overlay, errors } = assembleOverlay()
-				pending = { tab, kind: "custom" }
-				if (errors.length) return renderStatus(statusEl(pending), { action: "check", ok: false, errors, warnings: [] })
-				statusEl(pending).innerHTML = "Checking…"
-				send({ type: "check", overlay })
+			const MSG = {
+				"base/foundations": ["Run Foundations", "Creates/updates variables &amp; styles from the base design system. ⚠️ Resets custom token tweaks back to base. Components &amp; pages are not touched — they recolor live via the variables."],
+				"base/components": ["Run Components", "(Re)builds the base component masters, bound to your CURRENT foundations. Your foundations &amp; pages are not touched; custom components you added stay."],
+				"base/pages": ["Run Pages", "(Re)builds the base page(s) from your CURRENT components. Foundations &amp; components are not touched."],
+				"base/all": ["Generate all", "Regenerates foundations + components + pages from the BASE design system. ⚠️ Resets custom token tweaks back to base (custom components/pages you added stay)."],
+				"custom/document": ["Generate document", "Commits exactly what your document contains — its tokens, then its components, then its pages — additively (merge by name). Nothing else is touched."],
+				"custom/all": ["Generate all (base ⊕ document)", "Regenerates foundations + components + pages from base ⊕ your document (merge by name: same name overrides, new appends)."],
 			}
-
-			function requestRun(stage, kind) {
-				if (stage !== "all" && locked(stage)) return // disabled anyway
-				let overlay = null
-				if (kind === "custom") {
-					const a = assembleOverlay()
-					if (a.errors.length) { pending = { tab: stage, kind: "custom" }; return renderStatus(statusEl(pending), { action: "check", ok: false, errors: a.errors, warnings: [] }) }
-					overlay = a.overlay
-				}
-				const tab = stage === "all" ? activeTab() : stage
-				pending = { tab, kind }
-				// Tell the user EXACTLY what will change and what stays — per (kind, stage).
-				const MSG = {
-					"base/foundations": ["Run Foundations", "Creates/updates variables &amp; styles from the base design system. ⚠️ Resets custom token tweaks back to base. Components &amp; pages are not touched — they recolor live via the variables."],
-					"base/components": ["Run Components", "(Re)builds the base component masters, bound to your CURRENT foundations. Your foundations &amp; pages are not touched; custom components you added stay."],
-					"base/pages": ["Run Pages", "(Re)builds the base page(s) from your CURRENT components. Foundations &amp; components are not touched."],
-					"base/all": ["Generate all", "Regenerates foundations + components + pages from the BASE design system. ⚠️ Resets custom token tweaks back to base (custom components/pages you added stay)."],
-					"custom/foundations": ["Run Foundations with custom", "Applies your token overlay on top of the base (e.g. brand → green). Components &amp; pages are not touched — they recolor live via the variables."],
-					"custom/components": ["Run Components with custom", "Adds/updates ONLY the components in your input (additive). Base components, foundations &amp; pages are not touched."],
-					"custom/pages": ["Run Pages with custom", "Adds/updates ONLY the pages in your input. Foundations &amp; components are not touched."],
-				}
+			function requestRun(stage, kind, overlay) {
+				if (kind === "base" && stage !== "all" && locked(stage)) return
+				pending = kind === "custom" ? { tab: "advanced", stage } : { tab: "core", stage }
 				const m = MSG[kind + "/" + stage] || ["Run", "Run this layer."]
-				confirmModal(m[0], m[1] + " Idempotent — re-running won’t duplicate.", () => { statusEl(pending).innerHTML = "Running…"; send({ type: "run", stage, kind, overlay }) })
+				confirmModal(m[0], m[1] + " Idempotent — re-running won’t duplicate.", () => {
+					const el = statusEl(pending); if (el) el.innerHTML = "Running…"
+					send({ type: "run", stage, kind, overlay })
+				})
 			}
-			const activeTab = () => ($(".tab.active") || {}).dataset ? $(".tab.active").dataset.tab : "foundations"
 
-			// confirm modal
+			// ─── modals ─────────────────────────────────────────────────────────────────────
 			let onOk = null
 			$("#mCancel").onclick = () => $("#modal").classList.remove("show")
 			$("#mOk").onclick = () => { $("#modal").classList.remove("show"); if (onOk) onOk() }
 			function confirmModal(title, body, cb) { $("#mTitle").textContent = title; $("#mBody").innerHTML = body; onOk = cb; $("#modal").classList.add("show") }
-
-			// info modal
 			$("#info").onclick = () => $("#infoModal").classList.add("show")
 			$("#infoClose").onclick = () => $("#infoModal").classList.remove("show")
 			$$(".modal").forEach((m) => (m.onclick = (e) => { if (e.target === m) m.classList.remove("show") }))
+			document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal.show").forEach((m) => m.classList.remove("show")) })
 
-			// presets (scoped per tab). NOTE: the preset payload field for the Foundations tab is
-			// `tokens` (not `foundations`), so map tab → field — else the textarea stays empty.
-			const FIELD = { foundations: "tokens", components: "components", pages: "pages" }
-			$$("[data-preset]").forEach((sel) => (sel.onchange = () => {
-				const tab = sel.dataset.preset
-				const p = PRESETS.find((x) => x.id === sel.value)
-				ta[tab].value = p ? p[FIELD[tab]] || "" : ""
-				const el = statusEl({ tab, kind: "custom" })
-				if (p && el) el.innerHTML = `<span class="muted">Loaded “${esc(p.label)}”. Check, then Run ${LABEL[tab]} with custom.</span>`
-			}))
-
-			// incoming
+			// ─── incoming ───────────────────────────────────────────────────────────────────
 			onmessage = (e) => {
 				const msg = e.data.pluginMessage
 				if (!msg) return
-				if (msg.type === "presets") {
+				if (msg.type === "init") {
+					BASE_DOC = msg.baseDoc || null
 					PRESETS = msg.presets || []
-					for (const p of PRESETS) {
-						const sel = $(`[data-preset="${p.scope}"]`)
-						if (!sel) continue
-						const o = document.createElement("option"); o.value = p.id; o.textContent = p.label; sel.appendChild(o)
-					}
+					buildBuilder()
+					initEditorContent(msg.draft || "")
 					return
 				}
 				if (msg.type === "result") {
 					if (msg.action === "run" && msg.ok) {
-						// Unlock the next layer ONLY when its prerequisite is genuinely present:
-						//  • any Foundations run (base/custom) builds tokens → REG ready → unlock Components.
-						//  • a BASE Components run (or Generate all) builds the base component library → unlock Pages.
-						//  • custom Components/Pages runs ADD items but don't guarantee the base library, so they
-						//    don't unlock the next layer (Pages still needs a base Components run / Generate all).
+						// Unlock a layer ONLY when its prerequisite is genuinely present:
+						//  • any run that builds tokens (base foundations, a document run whose doc HAS tokens,
+						//    or an "all" run) → REG ready → unlock Components.
+						//  • a BASE Components run or an "all" run builds the base library → unlock Pages.
+						//  • document runs that only ADD components/pages don't unlock the next layer.
 						const st = msg.stage, k = msg.kind
 						if (st === "all") { generated.foundations = generated.components = generated.pages = true }
 						else if (st === "foundations") generated.foundations = true
+						else if (st === "document" && msg.layers && msg.layers.tokens) generated.foundations = true
 						else if (st === "components" && k === "base") generated.components = true
 						else if (st === "pages" && k === "base") generated.pages = true
 						refreshGating()
 					}
-					renderStatus(statusEl(pending), msg)
+					renderRunStatus(statusEl(pending), msg)
 				}
 			}
 
@@ -352,18 +505,538 @@
 				if (!items || !items.length) return ""
 				return `\n<span class="${cls}">${title}:</span>\n` + items.map((x) => "  • " + esc(x)).join("\n")
 			}
-			function renderStatus(el, msg) {
+			function renderRunStatus(el, msg) {
 				if (!el) return
-				const s = msg.summary
-				const sum = s ? `  <span class="muted">tokens ${s.colors}c/${s.numbers}n/${s.textStyles}t/${s.effects}e · ${s.components} components · ${s.pages} pages</span>` : ""
-				if (msg.action === "check") {
-					el.innerHTML = msg.ok ? `<span class="tag ok">VALID ✓</span>${sum}`
-						: `<span class="tag err">CHECK FAILED</span>${sum}` + renderList("Errors (block Run)", msg.errors, "err") + renderList("Warnings (Run still works)", msg.warnings, "warn")
-					return
-				}
 				if (msg.ok) el.innerHTML = `<span class="tag ok">RUN ✓</span> <span class="ok">${esc(msg.message)}</span>` + renderList("Warnings", msg.warnings, "warn")
 				else if (msg.refused) el.innerHTML = `<span class="tag err">REFUSED</span> <span class="muted">fix structural errors first</span>` + renderList("Errors", msg.errors, "err") + renderList("Warnings", msg.warnings, "warn")
 				else el.innerHTML = `<span class="tag err">ERROR</span>` + renderList("Errors", msg.errors, "err") + renderList("Warnings", msg.warnings, "warn")
+			}
+
+			// ═══ ADVANCED — editor ═══════════════════════════════════════════════════════════
+			const ta = $("#edTa"), hl = $("#edHl"), gut = $("#edGutter")
+			const LINE_H = 16
+			const LS_KEY = "dsg.advancedDraft"
+			const SKELETON = JSON.stringify({ tokens: {}, components: [], pages: [] }, null, 2)
+			let pvDirty = true
+
+			function initEditorContent(draft) {
+				let saved = null
+				try { saved = localStorage.getItem(LS_KEY) } catch {}
+				ta.value = saved != null && saved !== "" ? saved : draft !== "" ? draft : SKELETON
+				onEdit(true)
+			}
+
+			// syntax highlight (JSON): keys, strings, numbers, literals
+			function hlJson(src) {
+				let out = "", last = 0, m
+				const re = /("(?:\\.|[^"\\])*")(\s*:)?|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b/g
+				while ((m = re.exec(src))) {
+					out += esc(src.slice(last, m.index))
+					if (m[1] !== undefined) out += `<span class="${m[2] ? "j-key" : "j-str"}">${esc(m[1])}</span>` + (m[2] ? esc(m[2]) : "")
+					else if (m[0] === "true" || m[0] === "false" || m[0] === "null") out += `<span class="j-lit">${m[0]}</span>`
+					else out += `<span class="j-num">${esc(m[0])}</span>`
+					last = m.index + m[0].length
+				}
+				return out + esc(src.slice(last))
+			}
+			function syncVisual() {
+				hl.innerHTML = hlJson(ta.value) + "\n"
+				const n = ta.value.split("\n").length
+				let g = ""
+				for (let i = 1; i <= n; i++) g += i + "\n"
+				gut.textContent = g
+				syncScroll()
+			}
+			function syncScroll() {
+				hl.scrollTop = ta.scrollTop
+				hl.scrollLeft = ta.scrollLeft
+				gut.style.transform = `translateY(${-ta.scrollTop}px)`
+			}
+			ta.addEventListener("scroll", syncScroll)
+
+			const persist = debounce(() => {
+				try { localStorage.setItem(LS_KEY, ta.value) } catch {}
+				send({ type: "saveDraft", text: ta.value })
+			}, 500)
+			const validateSoon = debounce(refreshValidation, 300)
+			const schedulePreview = debounce(() => runPreview(), 900)
+
+			function onEdit(immediate) {
+				syncVisual()
+				persist()
+				pvDirty = true
+				if (immediate) refreshValidation()
+				else validateSoon()
+				if (activeTab() === "advanced") schedulePreview()
+			}
+			ta.addEventListener("input", () => onEdit(false))
+
+			// auto-close, skip-over, pair-delete, Enter auto-indent, Tab/Shift-Tab indent
+			const PAIRS = { "{": "}", "[": "]", "(": ")", '"': '"' }
+			ta.addEventListener("keydown", (e) => {
+				if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runPreview(); return }
+				if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); doFormat(); return }
+				if (e.ctrlKey || e.metaKey || e.altKey) return
+				const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd
+				if (e.key === "Tab") { e.preventDefault(); indentSelection(e.shiftKey); return }
+				if (e.key === "Enter") { e.preventDefault(); enterIndent(); return }
+				if (e.key === "Backspace" && s === en && s > 0 && PAIRS[v[s - 1]] && PAIRS[v[s - 1]] === v[s]) {
+					e.preventDefault(); ta.setRangeText("", s - 1, s + 1, "start"); onEdit(false); return
+				}
+				if ((e.key === "}" || e.key === "]" || e.key === ")" || e.key === '"') && s === en && v[s] === e.key) {
+					e.preventDefault(); ta.setSelectionRange(s + 1, s + 1); return
+				}
+				if (PAIRS[e.key]) {
+					e.preventDefault()
+					const sel = v.slice(s, en)
+					ta.setRangeText(e.key + sel + PAIRS[e.key], s, en, "start")
+					ta.setSelectionRange(s + 1, s + 1 + sel.length)
+					onEdit(false)
+					return
+				}
+			})
+			function lineIndentAt(pos) {
+				const v = ta.value
+				const ls = v.lastIndexOf("\n", pos - 1) + 1
+				return (v.slice(ls, pos).match(/^[ \t]*/) || [""])[0]
+			}
+			function enterIndent() {
+				const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd
+				const indent = lineIndentAt(s)
+				const prev = v[s - 1], next = v[en]
+				if ((prev === "{" && next === "}") || (prev === "[" && next === "]")) {
+					ta.setRangeText("\n" + indent + "  \n" + indent, s, en, "start")
+					const c = s + 1 + indent.length + 2
+					ta.setSelectionRange(c, c)
+				} else if (prev === "{" || prev === "[") {
+					ta.setRangeText("\n" + indent + "  ", s, en, "end")
+				} else {
+					ta.setRangeText("\n" + indent, s, en, "end")
+				}
+				onEdit(false)
+			}
+			function indentSelection(outdent) {
+				const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd
+				if (s === en && !outdent) { ta.setRangeText("  ", s, s, "end"); onEdit(false); return }
+				const ls = v.lastIndexOf("\n", s - 1) + 1
+				let le = v.indexOf("\n", Math.max(en - 1, s)); if (le < 0) le = v.length
+				const out = v.slice(ls, le).split("\n").map((l) => (outdent ? l.replace(/^ {1,2}/, "") : "  " + l)).join("\n")
+				ta.setRangeText(out, ls, le, "select")
+				onEdit(false)
+			}
+
+			// ─── parse + validation ─────────────────────────────────────────────────────────
+			function errorLineCol(message, src) {
+				let m = String(message).match(/line (\d+) column (\d+)/i)
+				if (m) return { line: +m[1], col: +m[2] }
+				m = String(message).match(/position (\d+)/i)
+				if (m) {
+					const p = Math.min(+m[1], src.length)
+					const upto = src.slice(0, p)
+					return { line: upto.split("\n").length, col: p - upto.lastIndexOf("\n") }
+				}
+				return null
+			}
+			function parseOverlay() {
+				const t = ta.value.trim()
+				if (!t) return { empty: true }
+				const s = t.replace(/^\s*export\s+default\s+/, "").replace(/;+\s*$/, "")
+				let val
+				try { val = JSON.parse(s) } catch (err) {
+					return { error: String((err && err.message) || err), pos: errorLineCol((err && err.message) || "", ta.value) }
+				}
+				if (!val || typeof val !== "object" || Array.isArray(val)) return { error: "Top level must be an object: { \"tokens\": {…}, \"components\": […], \"pages\": […] }" }
+				const overlay = {}, extras = []
+				for (const k of Object.keys(val)) {
+					if (k === "tokens" || k === "meta") {
+						if (typeof val[k] !== "object" || Array.isArray(val[k])) return { error: `"${k}" must be an object { … }` }
+						overlay[k] = val[k]
+					} else if (k === "components" || k === "pages") {
+						if (!Array.isArray(val[k])) return { error: `"${k}" must be an array [ … ]` }
+						overlay[k] = val[k]
+					} else extras.push(k)
+				}
+				return { overlay: Object.keys(overlay).length ? overlay : null, extras, raw: val }
+			}
+			function countTokens(tokens) {
+				if (!tokens) return 0
+				let n = 0
+				const p = tokens.primitives || {}
+				n += Object.keys(p.color || {}).length + Object.keys(p.number || {}).length
+				n += Object.keys(tokens.semantic || {}).length + Object.keys(tokens.dimensions || {}).length
+				n += Object.keys(tokens.typography || {}).length + Object.keys(tokens.effects || {}).length
+				n += Array.isArray(tokens.paintStyles) ? tokens.paintStyles.length : 0
+				return n
+			}
+			function refreshValidation() {
+				const p = parseOverlay()
+				const el = $("#edStatus")
+				refreshGating()
+				if (p.empty) { el.innerHTML = `<span class="muted">Empty document — insert a Builder snippet, load a preset, or open 📖 Guide.</span>`; return }
+				if (p.error) {
+					const where = p.pos ? `<span class="jumpline" id="edJump">line ${p.pos.line}:${p.pos.col}</span> — ` : ""
+					el.innerHTML = `<span class="tag err">INVALID JSON</span>  ${where}<span class="err">${esc(p.error)}</span>`
+					const j = $("#edJump")
+					if (j && p.pos) j.onclick = () => jumpToLine(p.pos.line)
+					return
+				}
+				const o = p.overlay || {}
+				const counts = `<span class="muted">tokens ${countTokens(o.tokens)} · components ${(o.components || []).length} · pages ${(o.pages || []).length}</span>`
+				const extra = p.extras && p.extras.length ? renderList("Ignored keys (not part of the schema)", p.extras, "warn") : ""
+				if (!hasPreview()) { el.innerHTML = `<span class="tag ok">JSON OK</span>  ${counts}${extra}\n<span class="warn">Preview bundle missing — run: npm run build</span>`; return }
+				if (!BASE_DOC) { el.innerHTML = `<span class="tag ok">JSON OK</span>  ${counts}${extra}`; return }
+				let chk
+				try { chk = DSGPreview.check(BASE_DOC, p.overlay) } catch (err) { el.innerHTML = `<span class="tag err">CHECK CRASHED</span> <span class="err">${esc(String(err))}</span>`; return }
+				if (chk.errors.length) el.innerHTML = `<span class="tag err">BLOCKED</span>  ${counts}` + renderList("Errors (block Generate)", chk.errors, "err") + renderList("Warnings", cap6(chk.warnings), "warn") + extra
+				else if (chk.warnings.length) el.innerHTML = `<span class="tag warn">VALID · ${chk.warnings.length} warning(s)</span>  ${counts}` + renderList("Warnings (Generate still works, degrading)", cap6(chk.warnings), "warn") + extra
+				else el.innerHTML = `<span class="tag ok">VALID ✓</span>  ${counts}${extra}`
+			}
+			const cap6 = (xs) => (xs.length > 6 ? xs.slice(0, 6).concat([`… +${xs.length - 6} more`]) : xs)
+			function jumpToLine(line) {
+				const lines = ta.value.split("\n")
+				let off = 0
+				for (let i = 0; i < Math.min(line - 1, lines.length); i++) off += lines[i].length + 1
+				ta.focus()
+				ta.setSelectionRange(off, Math.min(off + (lines[line - 1] || "").length, ta.value.length))
+				ta.scrollTop = Math.max(0, (line - 6) * LINE_H)
+				syncScroll()
+			}
+
+			// ─── format / clear ─────────────────────────────────────────────────────────────
+			function doFormat() {
+				const p = parseOverlay()
+				if (p.empty) return
+				if (p.error) { refreshValidation(); return }
+				const pretty = JSON.stringify(p.raw, null, 2)
+				if (pretty !== ta.value) {
+					const ratio = ta.selectionStart / Math.max(1, ta.value.length)
+					ta.value = pretty
+					const off = Math.min(pretty.length, Math.round(pretty.length * ratio))
+					ta.setSelectionRange(off, off)
+				}
+				onEdit(true)
+			}
+			$("#edFormat").onclick = doFormat
+			$("#edClear").onclick = () => confirmModal("Clear the editor?", "Empties the Advanced document and its saved draft. The Figma canvas is not touched.", () => {
+				ta.value = ""
+				try { localStorage.removeItem(LS_KEY) } catch {}
+				send({ type: "saveDraft", text: "" })
+				onEdit(true)
+				$("#pvContent").innerHTML = ""
+				$("#pvHint").textContent = ""
+			})
+
+			// ─── builder (snippets + presets) ───────────────────────────────────────────────
+			// mode "insert": multi-line insert at the cursor, indent-aware + comma-aware, then
+			// auto-Format when the result parses. mode "merge": overlay ⊕ overlay via the engine's
+			// mergeOverlays (same semantics as a real run: deep-merge tokens, merge by name).
+			const SNIPPETS = [
+				{ group: "Tokens (merge into doc)", label: "Semantic color (Light/Dark)", desc: "A themed color aliasing primitives per mode", mode: "merge", doc: { tokens: { semantic: { "brand/my-color": { Light: "blue/500", Dark: "blue/400" } } } } },
+				{ group: "Tokens (merge into doc)", label: "Primitive color + number", desc: "Literal building blocks (number prefix = Figma scope)", mode: "merge", doc: { tokens: { primitives: { color: { "mint/500": "#2FBF9B" }, number: { "radius/pill": 999 } } } } },
+				{ group: "Tokens (merge into doc)", label: "Dimension (per density)", desc: "A spacing step with Standard/Compact values", mode: "merge", doc: { tokens: { dimensions: { "space/hero": { Standard: 48, Compact: 32 } } } } },
+				{ group: "Tokens (merge into doc)", label: "Typography style", desc: "A text style (family resolves via meta.fonts)", mode: "merge", doc: { tokens: { typography: { "display/xl": { family: "sans", weight: 700, size: 28, line: 34 } } } } },
+				{ group: "Tokens (merge into doc)", label: "Effect (shadow)", desc: "A drop-shadow effect style", mode: "merge", doc: { tokens: { effects: { "shadow/pop": [{ type: "DROP_SHADOW", color: "#0F172A22", x: 0, y: 6, blur: 16, spread: -2 }] } } } },
+				{ group: "Components (insert at cursor)", label: "Component · single variant", desc: "Place the cursor inside the components [ ] array", mode: "insert", body: { name: "MyBadge", section: "Custom", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999], fill: ["semantic/error", "#EF4444"], children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "neutral/pure-white" }] } }] } },
+				{ group: "Components (insert at cursor)", label: "Component · 2 variants", desc: "A props axis → a real Figma variant set", mode: "insert", body: { name: "MyTag", section: "Custom", props: { type: ["Solid", "Soft"] }, variants: [{ props: { type: "Solid" }, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/md", 6], fill: ["brand/brand", "#3B82F6"], children: [{ kind: "text", value: "Tag", style: "label/sm-bold", color: "neutral/pure-white" }] } }, { props: { type: "Soft" }, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/md", 6], fill: ["brand/brand-surface-soft", "#DBEAFE"], children: [{ kind: "text", value: "Tag", style: "label/sm-bold", color: "brand/brand-strong" }] } }] } },
+				{ group: "Pages (insert at cursor)", label: "Page · skeleton", desc: "Place the cursor inside the pages [ ] array", mode: "insert", body: { name: "MyPage", node: { kind: "frame", dir: "col", width: 420, align: ["MIN", "MIN"], pad: ["space/xxl", "space/xxl"], gap: ["space/lg", 12], fill: ["system/surface-soft", "#F9FAFB"], children: [{ kind: "text", value: "MyPage", style: "title/md-bold", color: "system/text-head" }, { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Get started" } }] } } },
+				{ group: "Blocks (insert at cursor)", label: "Frame (row)", desc: "Auto-layout row with padding/gap/fill/stroke", mode: "insert", body: { kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], pad: ["space/sm", "space/lg"], gap: ["space/sm", 8], radius: ["radius/md", 6], fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1], children: [] } },
+				{ group: "Blocks (insert at cursor)", label: "Frame (col)", desc: "Auto-layout column on a soft surface", mode: "insert", body: { kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], pad: ["space/lg", "space/lg"], gap: ["space/sm", 8], radius: ["radius/lg", 8], fill: ["system/surface-soft", "#F9FAFB"], children: [] } },
+				{ group: "Blocks (insert at cursor)", label: "Text", desc: "A styled, token-bound text node", mode: "insert", body: { kind: "text", value: "Text", style: "body/md", color: "system/text-body" } },
+				{ group: "Blocks (insert at cursor)", label: "Icon (instance)", desc: "An Icon master instance — swap glyph/color/size", mode: "insert", body: { kind: "instance", component: "Icon", props: { glyph: "plus" }, iconColor: "system/text-head", iconSize: 16 } },
+				{ group: "Blocks (insert at cursor)", label: "Button (instance)", desc: "A base Button with a text override", mode: "insert", body: { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Click me" } } },
+				{ group: "Blocks (insert at cursor)", label: "Divider", desc: "1px line spanning the container", mode: "insert", body: { kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" } },
+				{ group: "Blocks (insert at cursor)", label: "Spacer", desc: "Fixed empty space", mode: "insert", body: { kind: "spacer", size: 8 } },
+				{ group: "Blocks (insert at cursor)", label: "Box", desc: "Fixed-size atom (knob/swatch)", mode: "insert", body: { kind: "box", w: 16, h: 16, radius: ["radius/md", 4], fill: ["brand/brand", "#3B82F6"] } },
+			]
+			function buildBuilder() {
+				const host = $("#blList")
+				host.innerHTML = ""
+				const groups = new Map()
+				const push = (g, item) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(item) }
+				push("Start", { label: "Document skeleton", desc: "tokens + components + pages", mode: "merge", doc: { tokens: {}, components: [], pages: [] } })
+				for (const p of PRESETS) push("Presets (merge into doc)", { label: p.label, desc: p.description || "", mode: "merge", doc: p.doc })
+				for (const s of SNIPPETS) push(s.group, s)
+				for (const [g, items] of groups) {
+					const h4 = document.createElement("h4"); h4.textContent = g; host.appendChild(h4)
+					for (const it of items) {
+						const row = document.createElement("div"); row.className = "bl-item"; row.title = it.desc || ""
+						const span = document.createElement("span"); span.textContent = it.label; row.appendChild(span)
+						const btn = document.createElement("button"); btn.className = "ghost"
+						btn.textContent = it.mode === "merge" ? "Merge" : "Insert"
+						btn.onclick = () => (it.mode === "merge" ? mergeSnippet(it.doc) : insertSnippet(JSON.stringify(it.body, null, 2)))
+						row.appendChild(btn)
+						host.appendChild(row)
+					}
+				}
+			}
+			function mergeSnippet(doc) {
+				if (!hasPreview()) { flashStatus("Preview bundle missing — run: npm run build", "err"); return }
+				const t = ta.value.trim()
+				let cur = {}
+				if (t) {
+					const p = parseOverlay()
+					if (p.error) { flashStatus("Fix the JSON first, then merge a snippet/preset.", "err"); return }
+					cur = p.raw || {}
+				}
+				const merged = Object.assign({}, cur, DSGPreview.mergeOverlays(cur, doc))
+				ta.value = JSON.stringify(merged, null, 2)
+				ta.setSelectionRange(0, 0)
+				onEdit(true)
+			}
+			function insertSnippet(text) {
+				const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd
+				const indent = lineIndentAt(s)
+				const prevCh = (v.slice(0, s).match(/(\S)\s*$/) || [])[1] || ""
+				const nextCh = (v.slice(en).match(/^\s*(\S)/) || [])[1] || ""
+				const needPre = !!prevCh && "[{,:".indexOf(prevCh) < 0
+				const needPost = !!nextCh && "]},".indexOf(nextCh) < 0
+				let block = text.split("\n").map((l, i) => (i ? indent + l : l)).join("\n")
+				if (needPre) block = ",\n" + indent + block
+				if (needPost) block += ","
+				ta.setRangeText(block, s, en, "end")
+				onEdit(true)
+				autoFormatAfterInsert(text, s)
+				ta.focus()
+			}
+			// After a snippet lands, pretty-print the whole doc IF it parses, and keep the cursor
+			// near the inserted lines (the snippet's first distinctive line is the anchor).
+			function autoFormatAfterInsert(snippet, insertPos) {
+				const p = parseOverlay()
+				if (p.empty || p.error) return
+				const pretty = JSON.stringify(p.raw, null, 2)
+				if (pretty === ta.value) return
+				const anchor = (snippet.split("\n").map((l) => l.trim()).find((l) => l.length > 4) || "").replace(/,$/, "")
+				const ratio = insertPos / Math.max(1, ta.value.length)
+				ta.value = pretty
+				let off = -1
+				if (anchor) {
+					const approx = Math.max(0, Math.floor(pretty.length * ratio) - 500)
+					off = pretty.indexOf(anchor, approx)
+					if (off < 0) off = pretty.indexOf(anchor)
+				}
+				if (off < 0) off = Math.min(pretty.length, Math.round(pretty.length * ratio))
+				ta.setSelectionRange(off, off)
+				ta.scrollTop = Math.max(0, (pretty.slice(0, off).split("\n").length - 6) * LINE_H)
+				syncScroll()
+				onEdit(true)
+			}
+			function flashStatus(text, cls) { $("#edStatus").innerHTML = `<span class="${cls}">${esc(text)}</span>` }
+
+			// ─── preview ────────────────────────────────────────────────────────────────────
+			const ZOOMS = [0.5, 0.67, 0.75, 1, 1.25, 1.5]
+			let zoomIdx = 3
+			function applyZoom() {
+				$("#zVal").textContent = Math.round(ZOOMS[zoomIdx] * 100) + "%"
+				$("#pvContent").style.zoom = String(ZOOMS[zoomIdx])
+			}
+			$("#zIn").onclick = () => { zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1); applyZoom() }
+			$("#zOut").onclick = () => { zoomIdx = Math.max(0, zoomIdx - 1); applyZoom() }
+			applyZoom()
+
+			$$("#scopeSeg button").forEach((b) => (b.onclick = () => {
+				SCOPE = b.dataset.scope
+				$$("#scopeSeg button").forEach((x) => x.classList.toggle("on", x === b))
+				refreshGating()
+				runPreview()
+			}))
+			$("#pvRun").onclick = () => runPreview()
+
+			let pvBusy = false, pvQueued = false
+			async function runPreview() {
+				const hint = $("#pvHint")
+				if (!hasPreview()) { hint.innerHTML = `<span class="err">Preview bundle missing — run: npm run build</span>`; return }
+				if (!BASE_DOC) { hint.textContent = "Waiting for the plugin to send the base document…"; return }
+				const p = parseOverlay()
+				if (p.error) { hint.innerHTML = `<span class="err">Fix the JSON to refresh the preview (see the editor status).</span>`; return }
+				if (pvBusy) { pvQueued = true; return }
+				pvBusy = true
+				hint.textContent = "Rendering preview…"
+				try {
+					const t0 = Date.now()
+					const res = await DSGPreview.buildPreview(BASE_DOC, p.empty ? null : p.overlay, SCOPE)
+					const c = $("#pvContent")
+					c.innerHTML = ""
+					c.appendChild(res.el)
+					pvDirty = false
+					const chk = res.model.check
+					const state = chk.blocking ? `<span class="err">blocked by structural errors</span>` : chk.warnings.length ? `<span class="warn">${chk.warnings.length} warning(s)</span>` : `<span class="ok">clean</span>`
+					const what = SCOPE === "document" ? "your document (what ⚡ Generate commits)" : "the whole system (base ⊕ document)"
+					hint.innerHTML = `Showing <b>${what}</b> · ${state} · ${Date.now() - t0}ms — real engine, canvas untouched. Fonts approximate (browser); geometry &amp; colors are engine output.`
+				} catch (err) {
+					hint.innerHTML = `<span class="err">Preview crashed: ${esc(String((err && err.message) || err))}</span>`
+				}
+				pvBusy = false
+				if (pvQueued) { pvQueued = false; runPreview() }
+			}
+
+			// ─── Generate to Figma (commit) ─────────────────────────────────────────────────
+			$("#pvGen").onclick = () => {
+				const p = parseOverlay()
+				if (p.error) { flashStatus("Fix the JSON before generating.", "err"); return }
+				const overlay = p.empty ? null : p.overlay
+				if (SCOPE === "document") {
+					// The skeleton ({ tokens:{}, components:[], pages:[] }) is effectively empty too.
+					const o = overlay || {}
+					const effectivelyEmpty = countTokens(o.tokens) === 0 && !(o.components || []).length && !(o.pages || []).length
+					if (effectivelyEmpty) { flashStatus("Your document is empty — nothing to generate. Insert a Builder snippet first, or switch scope to All to regenerate everything.", "warn"); return }
+					requestRun("document", "custom", overlay)
+				} else {
+					requestRun("all", "custom", overlay)
+				}
+			}
+
+			// ─── 📖 JSON authoring guide (modal + Copy-for-AI) ──────────────────────────────
+			const GUIDE_EXAMPLE = {
+				tokens: { semantic: { "brand/my-accent": { Light: "green/500", Dark: "green/400" } } },
+				components: [{
+					name: "Badge", section: "Data display", props: {},
+					variants: [{ props: {}, node: { kind: "frame", dir: "row", width: "hug", align: ["CENTER", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/full", 9999], fill: ["semantic/error", "#EF4444"], children: [{ kind: "text", value: "9+", style: "label/sm-bold", color: "neutral/pure-white" }] } }],
+				}],
+				pages: [{
+					name: "Dashboard", node: { kind: "frame", dir: "col", width: 420, align: ["MIN", "MIN"], pad: ["space/xxl", "space/xxl"], gap: ["space/lg", 12], fill: ["system/surface-soft", "#F9FAFB"], children: [
+						{ kind: "text", value: "Dashboard", style: "title/md-bold", color: "system/text-head" },
+						{ kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "New report" } },
+						{ kind: "instance", component: "Badge" },
+					] },
+				}],
+			}
+			let guideFilled = false
+			function openGuide() {
+				if (!guideFilled) { fillGuide(); guideFilled = true }
+				$("#guideModal").classList.add("show")
+			}
+			$("#guideBtn").onclick = openGuide
+			$("#guideClose").onclick = () => $("#guideModal").classList.remove("show")
+			$("#guideClose2").onclick = () => $("#guideModal").classList.remove("show")
+			const groupCounts = (names) => {
+				const m = new Map()
+				for (const n of names) { const g = n.indexOf("/") > 0 ? n.slice(0, n.indexOf("/")) : n; m.set(g, (m.get(g) || 0) + 1) }
+				return [...m.entries()]
+			}
+			function fillGuide() {
+				$("#guideExample").textContent = JSON.stringify(GUIDE_EXAMPLE, null, 2)
+				const host = $("#guideInv")
+				if (!BASE_DOC) { host.innerHTML = `<p class="muted">Base document not loaded yet.</p>`; return }
+				const t = BASE_DOC.tokens || {}
+				const prim = t.primitives || {}
+				const compRows = (BASE_DOC.components || []).map((c) => {
+					const axes = Object.keys(c.props || {}).map((k) => `${k}: ${(c.props[k] || []).length} values`).join(" · ") || "no props"
+					return `<li><code>${esc(c.name)}</code> — ${esc(axes)}</li>`
+				}).join("")
+				const semGroups = groupCounts(Object.keys(t.semantic || {})).map(([g, n]) => `<code>${esc(g)}/*</code>(${n})`).join(" · ")
+				const primGroups = groupCounts(Object.keys(prim.color || {})).map(([g, n]) => `<code>${esc(g)}/*</code>(${n})`).join(" · ")
+				host.innerHTML = `
+					<p><b>Components you can <code>instance</code></b> (pick a variant via <code>props</code>):</p>
+					<ul>${compRows}</ul>
+					<p><b>Semantic colors</b> (use these in <code>fill</code>/<code>color</code>/<code>stroke</code>): ${semGroups}</p>
+					<p><b>Primitive colors</b> (values for semantic aliases): ${primGroups}</p>
+					<p><b>Numbers</b>: ${Object.keys(prim.number || {}).map((n) => `<code>${esc(n)}</code>`).join(" · ")}</p>
+					<p><b>Dimensions</b>: ${Object.keys(t.dimensions || {}).map((n) => `<code>${esc(n)}</code>`).join(" · ")}</p>
+					<p><b>Text styles</b>: ${Object.keys(t.typography || {}).map((n) => `<code>${esc(n)}</code>`).join(" · ")}</p>
+					<p><b>Effects</b>: ${Object.keys(t.effects || {}).map((n) => `<code>${esc(n)}</code>`).join(" · ")} · <b>Gradients</b>: ${(t.paintStyles || []).map((g) => `<code>${esc(g.name)}</code>`).join(" · ")}</p>
+					<p class="muted" style="font-size:10px">The full value lists (every icon glyph, every semantic color, every prop value) are included in the <b>⧉ Copy for AI</b> export.</p>`
+			}
+			// The AI export: the complete authoring contract + the LIVE inventory, as one text blob.
+			function buildGuideText() {
+				const t = (BASE_DOC && BASE_DOC.tokens) || {}
+				const prim = t.primitives || {}
+				const L = []
+				L.push("# DSG — design-system document authoring guide (for AI or humans)")
+				L.push("")
+				L.push("You are writing ONE JSON document for the DSG Figma plugin. Output STRICT JSON (no comments, no trailing commas):")
+				L.push('{ "tokens": { … }, "components": [ … ], "pages": [ … ] } — every key optional.')
+				L.push("It merges ADDITIVELY over a base design system: tokens deep-merge (yours win); components/pages merge BY NAME (same name overrides the base item, new names append). Nothing omitted is touched.")
+				L.push("")
+				L.push("## tokens")
+				L.push('- primitives.color:  { "group/name": "#RRGGBB" }            (literal, Base mode)')
+				L.push('- primitives.number: { "radius/pill": 999 }                  (name prefix = Figma scope: stroke/ | radius/ | space/)')
+				L.push('- semantic:   { "group/name": { "Light": "<primitive color name>", "Dark": "<primitive color name>" } }  (a value for EVERY theme mode)')
+				L.push('- dimensions: { "space/name": { "Standard": 48, "Compact": 32 } }  (a number for EVERY density mode; space/ prefix)')
+				L.push('- typography: { "group/name": { "family": "sans"|"mono", "weight": 400|500|600|700, "size": px, "line": px } }')
+				L.push('- effects:    { "shadow/name": [ { "type": "DROP_SHADOW"|"INNER_SHADOW", "color": "#RRGGBB[AA]", "x":0, "y":6, "blur":16, "spread":-2 } ] }')
+				L.push("- RULE: every token name contains exactly one purposeful grouping slash: group/name.")
+				L.push("")
+				L.push("## components")
+				L.push('{ "name": "MyTag", "section": "Custom", "props": { "type": ["Solid","Soft"] }, "variants": [ { "props": { "type": "Solid" }, "node": <SpecNode> }, … ] }')
+				L.push("- One variant per combination of props values. props: {} with one variant is fine for a single-variant component.")
+				L.push("- A variant's node ROOT must be a frame — never a bare instance (wrap it in a frame).")
+				L.push("")
+				L.push("## pages")
+				L.push('{ "name": "MyPage", "node": <SpecNode> } — compose from `instance` nodes of base and/or your own components.')
+				L.push("")
+				L.push("## SpecNode grammar")
+				L.push('frame    { "kind":"frame", "dir":"row"|"col", "width"?: "hug"|"fill"|number, "align"?: [P,C] with P,C in "MIN"|"CENTER"|"MAX"|"SPACE_BETWEEN", "pad"?: [vToken,hToken], "gap"?: [token,pxFallback], "radius"?: [token,pxFallback], "fill"?: [colorToken,"#hex"], "stroke"?: [colorToken,weightToken,"#hex",weightPx], "effect"?: "shadow/name", "minHeight"?: number, "children": [ … ] }')
+				L.push('text     { "kind":"text", "value":"…", "style":"<typography name>", "color":"<color token>", "width"?: "fill" }')
+				L.push('box      { "kind":"box", "w":16, "h":16, "radius"?, "fill"?, "stroke"? }')
+				L.push('divider  { "kind":"divider", "fill":[token,"#hex"], "width":"fill" }')
+				L.push('spacer   { "kind":"spacer", "size":8 }')
+				L.push('instance { "kind":"instance", "component":"<master name>", "props"?: {axis:value,…} (subset match picks the variant), "overrides"?: {"text":"…"} (replaces first text), "iconColor"?: "<color token>" (recolors icon glyphs only), "iconSize"?: number (rescales an Icon instance; master glyph is 20px), "recolor"?: {"fill":[tok,"#hex"],"stroke":[tok,wTok,"#hex",w],"text":[tok,"#hex"]} (re-binds the instance root), "hide"?: [2,"Icon","TEXT"] (number = direct child index; string = every descendant matching name or type) }')
+				L.push("")
+				L.push("## Hard rules (violations degrade or warn)")
+				L.push("- Every fill/stroke/gap/radius/pad value pairs a TOKEN NAME with a literal fallback. Reference only tokens that exist (base inventory below, or your own tokens section).")
+				L.push('- Text that should wrap MUST set "width":"fill". A divider spanning its container needs "width":"fill" too.')
+				L.push('- NEVER use an empty width:"fill" frame as a spacer (a childless frame cannot hug in Figma) — use align ["SPACE_BETWEEN", …] on the parent.')
+				L.push("- Frame fills use surface/background tokens, never text/border tokens.")
+				L.push("- Prefer COMPOSING instances of base components over redrawing them.")
+				L.push("")
+				L.push("## Full example")
+				L.push(JSON.stringify(GUIDE_EXAMPLE, null, 2))
+				L.push("")
+				L.push("## LIVE base-library inventory (reference these names exactly)")
+				L.push("")
+				L.push("### Components (name — props axes and ALL values)")
+				for (const c of (BASE_DOC && BASE_DOC.components) || []) {
+					const axes = Object.keys(c.props || {})
+					const ax = axes.length ? axes.map((k) => `${k} = [${(c.props[k] || []).join(", ")}]`).join(" ; ") : "(no props — single variant)"
+					L.push(`- ${c.name}: ${ax}`)
+				}
+				L.push("")
+				L.push("### Semantic color tokens (complete)")
+				L.push(Object.keys(t.semantic || {}).join(", "))
+				L.push("")
+				L.push("### Primitive color groups (each has steps like 50,100,…,950 unless noted)")
+				for (const [g, n] of groupCounts(Object.keys(prim.color || {}))) L.push(`- ${g}/* — ${n} entries`)
+				L.push("")
+				L.push("### Number tokens (complete)")
+				L.push(Object.keys(prim.number || {}).join(", "))
+				L.push("")
+				L.push("### Dimension tokens (complete)")
+				L.push(Object.keys(t.dimensions || {}).join(", "))
+				L.push("")
+				L.push("### Text styles (complete)")
+				L.push(Object.keys(t.typography || {}).join(", "))
+				L.push("")
+				L.push("### Effect styles (complete)")
+				L.push(Object.keys(t.effects || {}).join(", "))
+				L.push("")
+				L.push("### Gradient paint styles (use via a frame's \"gradient\": \"<name>\")")
+				L.push(((t.paintStyles || []).map((g) => g.name)).join(", "))
+				const icon = ((BASE_DOC && BASE_DOC.components) || []).find((c) => c.name === "Icon")
+				if (icon && icon.props && icon.props.glyph) {
+					L.push("")
+					L.push("### Icon glyphs (complete — use via instance of \"Icon\" with props.glyph)")
+					L.push(icon.props.glyph.join(", "))
+				}
+				L.push("")
+				L.push("Task: when the user asks for a component/page/theme, produce ONE valid JSON document per this guide, referencing only inventory names above (or tokens you define in the same document).")
+				return L.join("\n")
+			}
+			async function copyText(s) {
+				try { await navigator.clipboard.writeText(s); return true } catch {}
+				try {
+					const tmp = document.createElement("textarea")
+					tmp.value = s
+					document.body.appendChild(tmp)
+					tmp.select()
+					const ok = document.execCommand("copy")
+					tmp.remove()
+					return ok
+				} catch { return false }
+			}
+			$("#guideCopy").onclick = async () => {
+				const ok = await copyText(buildGuideText())
+				$("#guideCopy").textContent = ok ? "✓ Copied!" : "Copy failed"
+				setTimeout(() => { $("#guideCopy").textContent = "⧉ Copy for AI" }, 1600)
 			}
 
 			refreshGating()

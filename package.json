@@ -5,14 +5,17 @@
 	"type": "module",
 	"description": "Design System → Figma: one JSON document rendered into Figma tokens, components, and pages.",
 	"scripts": {
-		"build": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js",
+		"build": "npm run build:main && npm run build:ui",
+		"build:main": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js",
+		"build:ui": "node scripts/build-ui.mjs",
 		"watch": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js --watch",
 		"typecheck": "tsc --noEmit",
 		"test": "tsx test/harness.ts",
 		"test:staged": "tsx test/staged.ts",
+		"test:preview": "tsx test/preview.ts",
 		"test:toy": "tsx test/harness.ts examples/toy.json",
 		"fingerprint": "node scripts/fingerprint.mjs",
-		"check": "npm run typecheck && npm run test && npm run test:staged && npm run test:toy && npm run build"
+		"check": "npm run typecheck && npm run test && npm run test:staged && npm run test:preview && npm run test:toy && npm run build"
 	},
 	"devDependencies": {
 		"@tabler/icons": "^3.44.0",

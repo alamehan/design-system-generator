@@ -7,8 +7,8 @@
 import { installStub } from "../src/figma-stub"
 import design from "../design"
 import presets from "../examples/presets"
-import { mergeDoc, checkDoc } from "../src/schema"
-import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages } from "../src/pipeline"
+import { mergeDoc, mergeOverlays, checkDoc } from "../src/schema"
+import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages, runCustomDocument, overlayLayers } from "../src/pipeline"
 import { REG, MASTERS, PAGES } from "../src/registry"
 
 const errors: string[] = []
@@ -148,6 +148,49 @@ async function main() {
 	ok(REG.colors.get("brand/brand")!.hex === greenHex, "base Components run must NOT reset foundations — brand must stay green, got " + REG.colors.get("brand/brand")!.hex)
 	await runPages(base)
 	ok(REG.colors.get("brand/brand")!.hex === greenHex, "base Pages run must NOT reset foundations — brand must stay green, got " + REG.colors.get("brand/brand")!.hex)
+
+	// R — grow-spacer hygiene: a childless width:"fill" frame must WARN (real Figma can't hug an
+	//     empty frame — it stays ~100px and wrecks the row; the ContextMenuUsed temuan_1 bug).
+	const cGrow = checkDoc(mergeDoc(base, { components: [{ name: "G", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "frame", dir: "row", width: "fill", children: [] }, { kind: "text", value: "x", style: "body/sm", color: "system/text-body" }] } }] }] }))
+	ok(cGrow.warnings.some((w) => w.indexOf("grow-spacer") >= 0), "empty width:fill frame must warn (grow-spacer hack)")
+	ok(!cGrow.blocking, "grow-spacer must be a warning, not blocking")
+
+	// Q — mergeOverlays (Advanced tab Builder: preset ⊕ current doc) uses mergeDoc semantics on
+	//     PARTIAL docs: tokens deep-merge (b wins), components/pages merge by name, result stays partial.
+	const qa = { tokens: { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } }, components: [mkComp("A")] }
+	const qb = { tokens: { semantic: { "brand/brand": { Light: "red/500", Dark: "red/400" }, "color/extra": { Light: "blue/500", Dark: "blue/400" } } }, components: [mkComp("A"), mkComp("B")], pages: [{ name: "P", node: { kind: "frame", dir: "col", children: [] } }] }
+	const q = mergeOverlays(qa, qb)
+	ok(q.tokens.semantic["brand/brand"].Light === "red/500", "mergeOverlays: b's token must win")
+	ok(q.tokens.semantic["color/extra"] !== undefined, "mergeOverlays: tokens must deep-merge, not replace")
+	ok(q.components.length === 2, "mergeOverlays: same-name component overrides, new appends")
+	ok(q.pages.length === 1, "mergeOverlays: pages from either side are kept")
+	ok(q.meta === undefined, "mergeOverlays: result must stay PARTIAL (no invented keys)")
+	ok((qa.components as any[]).length === 1, "mergeOverlays must not mutate its inputs")
+
+	// S — the Advanced tab's "document" run: overlayLayers detects REAL content only (the editor
+	//     skeleton `tokens:{}` counts as absent — the old bug rebuilt all base foundations off it),
+	//     and runCustomDocument commits exactly the doc's layers, in order, additively.
+	const lEmpty = overlayLayers({ tokens: {}, components: [], pages: [] })
+	ok(!lEmpty.tokens && !lEmpty.components && !lEmpty.pages, "overlayLayers: skeleton doc must have NO layers")
+	const lTok = overlayLayers({ tokens: { semantic: { "brand/x": { Light: "blue/500", Dark: "blue/400" } } } })
+	ok(lTok.tokens && !lTok.components && !lTok.pages, "overlayLayers: tokens-only doc detected")
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	await runAll(base) // full base session
+	const brandBefore = REG.colors.get("brand/brand")!.hex
+	const rSkel = await runCustomDocument(base, { tokens: {}, components: [], pages: [] })
+	ok(!rSkel.tokens && !rSkel.components && !rSkel.pages, "runCustomDocument(skeleton) must build NOTHING")
+	const docS = {
+		tokens: { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } },
+		components: [mkComp("DocBadge")],
+		pages: [{ name: "DocPage", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "DocBadge" }, { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Go" } }] } }],
+	}
+	const rS = await runCustomDocument(base, docS)
+	ok(rS.layers.tokens && rS.layers.components && rS.layers.pages, "document run must report its layers")
+	ok(REG.colors.get("brand/brand")!.hex !== brandBefore, "document run must apply its token overlay (brand → green)")
+	ok(MASTERS.has("DocBadge") && MASTERS.has("Button"), "document run must ADD its component, base preserved")
+	ok(PAGES.has("DocPage"), "document run must build its page")
+	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "document run must NOT remove the base Sample page")
+	ok(rS.pages!.unresolved.length === 0, "document page must resolve its OWN component + base Button, unresolved=" + JSON.stringify(rS.pages!.unresolved))
 
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {

@@ -531,22 +531,31 @@
         let rowLbl = 0;
         for (const x of vals) rowLbl = Math.max(rowLbl, estW(`${key}: ${x}`));
         const rowW = Math.max(110, rowLbl + 12);
+        const ROWGAP = 20;
+        const ys = [];
+        let yCur = 0;
+        for (const val of vals) {
+          ys.push(yCur);
+          const v7 = (entry.variants || []).find((vv) => String(vv.props[key]) === String(val));
+          const h = v7 && v7.component && typeof v7.component.height === "number" && v7.component.height > 0 ? v7.component.height : ch - ROWGAP;
+          yCur += h + ROWGAP;
+        }
         for (const v7 of entry.variants || []) {
           const ri = vals.indexOf(String(v7.props[key]));
           if (ri >= 0) try {
             v7.component.x = 0;
-            v7.component.y = ri * ch;
+            v7.component.y = ys[ri];
           } catch (e) {
           }
         }
         place(set, PAD + rowW, PAD);
         try {
-          set.resize(Math.max(1, cw), Math.max(1, vals.length * ch));
+          set.resize(Math.max(1, cw), Math.max(1, yCur));
         } catch (e) {
         }
-        for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + j * ch);
+        for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + ys[j]);
         try {
-          block.resize(PAD * 2 + rowW + cw, PAD * 2 + vals.length * ch);
+          block.resize(PAD * 2 + rowW + cw, PAD * 2 + yCur);
         } catch (e) {
         }
       }
@@ -842,6 +851,14 @@
     return f;
   }
   function recolorIcon(node, token) {
+    const name = typeof node.name === "string" ? node.name : "";
+    if (name === "icon" || name.indexOf("icon:") === 0) {
+      recolorGlyph(node, token);
+      return;
+    }
+    for (const ch of node.children || []) recolorIcon(ch, token);
+  }
+  function recolorGlyph(node, token) {
     try {
       if (Array.isArray(node.fills) && node.fills.length) setFillToken(node, token, "#0f172a");
     } catch (e) {
@@ -850,7 +867,7 @@
       if (Array.isArray(node.strokes) && node.strokes.length) bindStrokeColorOnly(node, token, "#0f172a");
     } catch (e) {
     }
-    for (const ch of node.children || []) recolorIcon(ch, token);
+    for (const ch of node.children || []) recolorGlyph(ch, token);
   }
   async function makeInstance(node) {
     const m = MASTERS.get(node.component);
@@ -1465,6 +1482,14 @@
       ...Object.keys(tokens.effects || {})
     ];
     for (const n of allTokenNames) if (n.indexOf("/") < 0) warnings.push(`token "${n}" has no "/" group \u2014 it won't nest in a Figma folder`);
+    const walkGrow = (n, where) => {
+      if (!n || typeof n !== "object") return;
+      if (n.kind === "frame" && n.width === "fill" && (!n.children || !n.children.length) && !n.fill && !n.gradient)
+        warnings.push(`${where}: empty width:"fill" frame (grow-spacer hack) \u2014 a childless frame can't hug in Figma (stays ~100px tall); use align ["SPACE_BETWEEN", \u2026] on the parent instead`);
+      for (const ch of n.children || []) walkGrow(ch, where);
+    };
+    for (const c of doc && doc.components || []) for (const v7 of c.variants || []) walkGrow(v7 && v7.node, `component "${c.name}"`);
+    for (const pg of doc && doc.pages || []) walkGrow(pg && pg.node, `page "${pg.name || "?"}"`);
     const compNames = new Set((doc && doc.components || []).map((c) => c && c.name));
     const walkInstances = (n, page) => {
       if (!n || typeof n !== "object") return;
@@ -1534,6 +1559,24 @@
     await ensurePagesLoaded();
     const pages = await buildPages({ pages: overlay && overlay.pages || [] });
     return { pages };
+  }
+  function overlayLayers(overlay) {
+    const t = overlay && overlay.tokens || {};
+    const p = t.primitives || {};
+    const tokens = Object.keys(p.color || {}).length > 0 || Object.keys(p.number || {}).length > 0 || Object.keys(t.semantic || {}).length > 0 || Object.keys(t.dimensions || {}).length > 0 || Object.keys(t.typography || {}).length > 0 || Object.keys(t.effects || {}).length > 0 || Array.isArray(t.paintStyles) && t.paintStyles.length > 0;
+    return {
+      tokens,
+      components: !!(overlay && Array.isArray(overlay.components) && overlay.components.length),
+      pages: !!(overlay && Array.isArray(overlay.pages) && overlay.pages.length)
+    };
+  }
+  async function runCustomDocument(base, overlay) {
+    const layers = overlayLayers(overlay);
+    const report = { layers };
+    if (layers.tokens) report.tokens = (await runCustomFoundations(base, overlay)).tokens;
+    if (layers.components) report.components = (await runCustomComponents(base, overlay)).components;
+    if (layers.pages) report.pages = (await runCustomPages(base, overlay)).pages;
+    return report;
   }
 
   // design/meta.ts
@@ -3339,7 +3382,6 @@
   var BORDER = ["system/border-soft", "stroke/thin", "#E5E7EB", 1];
   var ic = (glyph, color, size = 18) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: color, iconSize: size });
   var tx = (value, color, style = "body/md") => ({ kind: "text", value, style, color });
-  var grow = () => ({ kind: "frame", dir: "row", width: "fill", children: [] });
   var gap2 = (size) => ({ kind: "spacer", size });
   var optionRow = (sel) => ({
     kind: "instance",
@@ -3358,15 +3400,12 @@
     kind: "frame",
     dir: "row",
     width: "fill",
-    align: ["MIN", "CENTER"],
-    gap: ["space/xs", 8],
+    align: ["SPACE_BETWEEN", "CENTER"],
     pad: ["space/3xs", "space/sm"],
     radius: ["radius/md", 6],
     children: [
       { kind: "instance", component: "ContextMenuItemMaster", props: { type: "Regular", state: "Basic Default" } },
-      grow(),
-      ic("eye", MUTE3, 16),
-      ic("chevron-right", MUTE3, 16)
+      { kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 8], children: [ic("eye", MUTE3, 16), ic("chevron-right", MUTE3, 16)] }
     ]
   });
   var checkRow = (sel) => __spreadValues({
@@ -3375,7 +3414,19 @@
     props: { type: sel ? "CheckboxSelected" : "CheckboxUnselected", state: "Enabled" },
     width: "fill"
   }, sel ? { recolor: { fill: SEL } } : {});
-  var labelRow = () => ({ kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/xs", 6], pad: ["space/xs", "space/sm"], radius: ["radius/md", 6], fill: SOFT, children: [ic("folder", MUTE3, 16), tx("Label", MUTE3, "body/sm-bold"), grow(), ic("chevron-up", MUTE3, 16)] });
+  var labelRow = () => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["SPACE_BETWEEN", "CENTER"],
+    pad: ["space/xs", "space/sm"],
+    radius: ["radius/md", 6],
+    fill: SOFT,
+    children: [
+      { kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children: [ic("folder", MUTE3, 16), tx("Label", MUTE3, "body/sm-bold")] },
+      ic("chevron-up", MUTE3, 16)
+    ]
+  });
   var search = () => ({ kind: "instance", component: "FormInputUsed", props: { type: "Search with Icon", state: "Inactive" }, width: "fill" });
   var card = (children, boxed) => {
     const n = { kind: "frame", dir: "col", width: W2, align: ["MIN", "CENTER"], gap: ["space/3xs", 2], pad: ["space/xs", "space/xs"], radius: ["radius/lg", 10], children };
@@ -3766,18 +3817,33 @@
   figma.ui.onmessage = async (msg) => {
     if (!msg || typeof msg.type !== "string") return;
     if (msg.type === "ready") {
+      let draft = "";
+      try {
+        draft = String(await figma.clientStorage.getAsync("dsg.advancedDraft") || "");
+      } catch (e) {
+      }
       figma.ui.postMessage({
-        type: "presets",
-        presets: presets_default.map((p) => ({
-          id: p.id,
-          scope: p.scope,
-          label: p.label,
-          description: p.description,
-          tokens: p.doc.tokens ? JSON.stringify(p.doc.tokens, null, 2) : "",
-          components: p.doc.components ? JSON.stringify(p.doc.components, null, 2) : "",
-          pages: p.doc.pages ? JSON.stringify(p.doc.pages, null, 2) : ""
-        }))
+        type: "init",
+        baseDoc: design_default,
+        draft,
+        presets: presets_default.map((p) => ({ id: p.id, scope: p.scope, label: p.label, description: p.description, doc: p.doc }))
       });
+      return;
+    }
+    if (msg.type === "saveDraft") {
+      try {
+        await figma.clientStorage.setAsync("dsg.advancedDraft", String(msg.text || ""));
+      } catch (e) {
+      }
+      return;
+    }
+    if (msg.type === "resize") {
+      const w = Math.max(360, Math.min(1400, Number(msg.width) || 420));
+      const h = Math.max(480, Math.min(900, Number(msg.height) || 640));
+      try {
+        figma.ui.resize(w, h);
+      } catch (e) {
+      }
       return;
     }
     if (msg.type === "check" || msg.type === "run") {
@@ -3802,19 +3868,27 @@
       }
       const stage = msg.stage || "all";
       const kind = msg.kind === "custom" ? "custom" : "base";
+      const layers = overlayLayers(overlay);
+      if (kind === "custom" && stage === "document" && !layers.tokens && !layers.components && !layers.pages) {
+        figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, kind, errors: ["Document is empty \u2014 add tokens, components, or pages first (or switch scope to All to regenerate everything)."], warnings: [] });
+        figma.notify("DSG: document is empty \u2014 nothing to generate");
+        return;
+      }
       try {
         let report;
         if (kind === "custom") {
           if (stage === "foundations") report = await runCustomFoundations(design_default, overlay);
           else if (stage === "components") report = await runCustomComponents(design_default, overlay);
-          else report = await runCustomPages(design_default, overlay);
+          else if (stage === "pages") report = await runCustomPages(design_default, overlay);
+          else if (stage === "document") report = await runCustomDocument(design_default, overlay);
+          else report = await runAll(merged);
         } else {
           if (stage === "foundations") report = await runFoundations(design_default);
           else if (stage === "components") report = await runComponents(design_default);
           else if (stage === "pages") report = await runPages(design_default);
           else report = await runAll(design_default);
         }
-        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, message: summarizeReport(report, stage), warnings: check.warnings });
+        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, message: summarizeReport(report, stage), warnings: check.warnings });
         figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done \u2713`);
       } catch (e) {
         const message = String(e && e.message || e);

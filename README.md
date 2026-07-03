@@ -21,7 +21,8 @@ bukti universalitas.
 dsg/
 ├─ README.md                 ← kamu di sini (pintu masuk & peta)
 ├─ CLAUDE.md                 · panduan kanonik untuk AI yang bekerja di repo ini
-├─ manifest.json · ui.html   · manifest plugin Figma + UI plugin
+├─ manifest.json · ui.html   · manifest plugin Figma + UI plugin (ui.html: blok antar-marker
+│                              DSG:PREVIEW-BUNDLE di-generate `npm run build` — jangan edit manual)
 ├─ code.js                   · hasil build esbuild (file yang di-load Figma)
 ├─ package.json · tsconfig.json
 │
@@ -51,13 +52,18 @@ index → `npm run check`. Tidak menyentuh file lain, tidak ada drama.
 ## 🧩 Peta kode (`src/`) — mesin universal
 ```
 src/
-├─ main.ts            · entry plugin: showUI + handle Check/Run-stage + merge overlay input
-├─ pipeline.ts        · orkestrator: runAll + staged runFoundations/runComponents/runPages
-├─ schema.ts          · tipe + validator + collectTokenRefs
+├─ main.ts            · entry plugin: showUI + handle init/saveDraft/resize/Run-stage + merge overlay
+├─ pipeline.ts        · orkestrator: runAll + staged runFoundations/runComponents/runPages + runCustom*
+├─ schema.ts          · tipe + validator + collectTokenRefs + mergeDoc/mergeOverlays + checkDoc
 ├─ registry.ts        · REG (token→variable) · CFG/TYPO (font) · MASTERS (komponen) · PAGES · SHOWCASES (card)
 ├─ icons.generated.ts · SVG Tabler asli yang di-embed (dari scripts/gen-icons.mjs)
-├─ figma-stub.ts      · fake Figma API in-memory (HANYA untuk harness, tidak di-bundle)
+├─ figma-stub.ts      · fake Figma API in-memory (harness + preview UI; TIDAK PERNAH masuk code.js)
 ├─ globals.d.ts       · ambient: figma, __html__
+├─ ui-preview.ts      · entry bundle preview tab Advanced (global DSGPreview, di-inject ke ui.html)
+├─ preview/
+│  ├─ stub-extras.ts  · augmentasi stub KHUSUS preview (createNodeFromSvg + rescale)
+│  ├─ view.ts         · serializer node stub → ViewNode (auto-layout→flexbox; pure data, testable)
+│  └─ model.ts        · dry-run: stub segar + pipeline asli atas base⊕overlay → model preview
 ├─ render/
 │  ├─ color.ts        · hex → rgb(a), paint SOLID
 │  ├─ layout.ts       · toolkit auto-layout aman + token binder (Golden Rules Figma)
@@ -78,12 +84,13 @@ npm run check      # GATE UTAMA: typecheck + harness(design/) + staged-test + ha
 
 | Perintah | Fungsi |
 |---|---|
-| `npm run check` | **Gerbang.** typecheck + harness `design/` + `test:staged` + harness `toy` + build. Jalankan sebelum bilang "selesai". |
+| `npm run check` | **Gerbang.** typecheck + harness `design/` + `test:staged` + `test:preview` + harness `toy` + build. Jalankan sebelum bilang "selesai". |
 | `npm test` | headless harness vs **`design/`** (produk nyata, tanpa Figma) |
-| `npm run test:staged` | uji merge overlay + check + staged run + validitas tiap preset |
+| `npm run test:staged` | uji merge overlay (`mergeDoc`/`mergeOverlays`) + check + staged run + validitas tiap preset |
+| `npm run test:preview` | uji model preview tab Advanced (flex mapping, paint ter-resolve engine, override/icon/hide/rescale, scope, determinisme) |
 | `npm run test:toy` | harness vs `examples/toy.json` (smoke universalitas) |
 | `npm test -- path/ke/lain.json` | jalankan harness atas file JSON lain (cara "run one case") |
-| `npm run build` | bundle `src/main.ts` → `code.js` (yang di-load Figma) |
+| `npm run build` | `build:main` (`src/main.ts` → `code.js`) + `build:ui` (bundle preview di-inject ke `ui.html`) |
 | `npm run typecheck` | `tsc --noEmit` sebagai lint gate |
 
 > **Windows:** path repo mengandung kurung siku (`[@FINAL PROJECT]`) yang bikin `Set-Location`
@@ -95,31 +102,53 @@ Figma desktop → **Plugins → Development → Import plugin from manifest…**
 mengubah `src/` atau `design/`.
 
 ### 🖱️ Cara pakai plugin (UI)
-Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header **⚡ Generate all** & tombol
-**ⓘ** (info: author, deskripsi, cara pakai). Teks UI **full English**.
-- **Alur default (paling simpel):** buka tab → klik **▸ Run [Layer]**. Itu saja. Foundations dulu, lalu
-  Components, lalu Pages — atau **⚡ Generate all** sekali klik. **Gating**: Components/Pages ke-lock
-  sampai prasyaratnya di-Run. **Confirmation modal** tiap Run yang menjelaskan **persis** apa yang berubah.
+Panel plugin = **2 tab** (**Core** · **Advanced**) + tombol **ⓘ** (info). Teks UI **full English**.
+- **Tab Core** — sistem base, 4 kartu berurutan yang self-explanatory: **1 Foundations → 2 Components →
+  3 Pages** (masing-masing deskripsi singkat + **▸ Run** + badge "✓ generated") dan **⚡ Generate all**
+  di kartu paling bawah. **Gating**: Components/Pages ke-lock sampai prasyaratnya di-Run. **Confirmation
+  modal** tiap Run menjelaskan **persis** apa yang berubah.
 - **Tiap Run = HANYA layer-nya.** Run Components tak mengubah foundations/pages; Run Pages tak mengubah
   foundations/components; Run Foundations tak rebuild komponen (komponen recolor live via variable). Jadi
-  ganti brand→green di Foundations lalu Run Components → **tetap green** (tak balik blue). Cuma **⚡ Generate
-  all** yang regen semuanya dari base (reset tweak token ke base; komponen/page custom tetap).
-- **Advanced (accordion, default tertutup)** di tiap tab — buka untuk kustomisasi: **Preset** (scoped:
-  preset foundations hanya di tab Foundations, dst) → **textarea** input → **✓ Check** / **Clear** → info
-  validasi → tombol **▸ Run [Layer] with custom** (terpisah dari Run default). Input per layer: Foundations
-  = object token, Components = array komponen, Pages = array page.
-- **Run with custom itu ADITIF** — hanya menambah/meng-update item yang kamu tulis, **tanpa menimpa** base
-  atau custom lain yang sudah ada (tambah Badge, lalu Stat → dua-duanya tetap ada). Re-run = update in
-  place (tak dobel). "Run [Layer]" (base/Generate all) me-regenerate base (juga aditif: custom-mu aman).
-  Custom page boleh pakai komponen base **dan** komponen custom yang sudah kamu Run (jalankan komponennya
-  dulu). Semua tetap terikat foundations.
-- **Check (validasi per layer)** — **error struktural** memblokir Run; **warning** tidak (Run tetap jalan,
-  degrade): komponen pakai token tak dikenal, foundation tanpa scope-prefix / mode tak lengkap / nama tanpa
-  `/`, instance ke komponen tak dikenal.
+  ganti brand→green lalu Run Components → **tetap green** (tak balik blue). Cuma **⚡ Generate all** yang
+  regen semuanya dari base (reset tweak token ke base; komponen/page custom tetap).
+- **Tab Advanced = editor + live preview + builder** dalam satu layar (window auto-melebar):
+  - **Editor** — SATU dokumen JSON gabungan `{ "tokens": {…}, "components": […], "pages": […] }`:
+    syntax highlight, nomor baris, no-wrap, auto-indent, auto-close kurung/kutip, Tab/Shift-Tab,
+    tombol **Format**, isi tersimpan otomatis (localStorage + clientStorage — bertahan tutup-buka plugin).
+    Validasi live: JSON rusak → **baris:kolom** (klik = lompat); valid → count tokens/components/pages
+    + hasil Check penuh (error blocking vs warning).
+  - **📖 Guide** (di samping judul editor) — modal tutorial lengkap cara menyusun JSON: skema dokumen,
+    grammar SpecNode, override instance, golden rules, contoh utuh, plus **inventaris live** base library
+    (komponen + props, semantic/primitive colors, text styles, dll). Tombol **⧉ Copy for AI** menyalin
+    SELURUH panduan + inventaris lengkap (tiap nilai prop, tiap token, tiap glyph Icon) sebagai teks —
+    tempel ke AI mana pun dan AI itu langsung bisa menghasilkan dokumen tokens/components/pages yang valid.
+  - **Builder** (kolom kiri) — snippet siap-tempel: **Insert** (block SpecNode / komponen / page —
+    masuk multi-line di posisi kursor, indent & koma otomatis, lalu auto-Format bila valid) dan
+    **Merge** (preset + snippet token — digabung ke dokumen via semantik merge engine).
+  - **Preview** (kolom kanan) — **default scope `Document`: cermin dokumenmu**. Ketik/insert komponen →
+    langsung terlihat (auto-refresh saat mengetik, atau **▸ Run preview** / Ctrl+Enter): token-mu
+    (nilai hasil resolve engine), komponen-mu, page-mu — persis yang akan di-commit ⚡ Generate. Scope
+    **All** = seluruh sistem (base ⊕ dokumen) untuk browsing. Pipeline ASLI jalan in-memory di panel;
+    canvas TIDAK disentuh. Zoom −/+. Catatan: font pakai fallback browser, geometri & warna = output engine.
+  - **⚡ Generate to Figma** — commit ke canvas dengan pipeline & merge yang sama. Scope `Document` =
+    commit persis isi dokumen (token-nya → foundations, komponen-nya, page-nya — urut, semua ADITIF;
+    dokumen efektif-kosong ditolak dengan pesan jelas). Scope `All` = regenerate penuh base⊕dokumen.
+    Gating presisi mengikuti KEBUTUHAN dokumen: komponen/page butuh foundations KECUALI dokumenmu bawa
+    tokens sendiri (document-run membangun foundations dulu); base component library hanya diminta bila
+    ada `instance` yang merujuk komponen di LUAR dokumen (referensi ke komponen dokumen sendiri selalu
+    resolve — komponen dibangun sebelum page).
+- **Generate dari Advanced itu ADITIF** — hanya menambah/meng-update item yang kamu tulis, **tanpa
+  menimpa** base atau custom lain (tambah Badge, lalu Stat → dua-duanya tetap ada). Re-run = update in
+  place (tak dobel). Custom page boleh pakai komponen base **dan** komponen custom di dokumen yang sama.
+  Semua tetap terikat foundations.
+- **Check** — **error struktural** memblokir Generate; **warning** tidak (jalan terus, degrade):
+  token tak dikenal, foundation tanpa scope-prefix / mode tak lengkap / nama tanpa `/`, instance ke
+  komponen tak dikenal, **frame kosong `width:"fill"`** (grow-spacer hack — pakai `SPACE_BETWEEN`).
 
-> **Alur bikin komponen custom:** minta AI pelajari `design/` + [`design/README.md`](design/README.md),
-> sebutkan mau bikin apa → AI hasilkan **JSON** → tempel ke tab terkait → **Check** → **Run**. Input
-> menerima **JSON** (runtime sandbox Figma tak bisa meng-`eval` TS).
+> **Alur bikin komponen custom (dibantu AI):** buka **Advanced → 📖 Guide → ⧉ Copy for AI**, tempel ke
+> AI mana pun + sebutkan mau bikin apa → AI hasilkan **JSON** → tempel ke editor (atau mulai dari snippet
+> Builder) → **preview langsung kelihatan** → **⚡ Generate to Figma**. Input menerima **JSON** (runtime
+> sandbox Figma tak bisa meng-`eval` TS).
 
 ---
 
@@ -150,7 +179,11 @@ Panel plugin = **3 tab per layer** (Foundations · Components · Pages) + header
 - **20 komponen ter-build** (semua atomic katalog selesai, screenshot-faithful): Icon · Button · IconButton · CustomButton · SplitButton · Breadcrumb · Chip · StatusChip · Toast · Input · Textarea · RichTextEditor · FormControl(+Master) · FormInput(Field/Master) · RangeSlider · ContextMenu(+ItemMaster) · Tabs. (`components=20, variants=210, bindings=4063, paints=15, pages=2`)
 - **Status terkini & next → [`docs/08-coverage-map.md`](docs/08-coverage-map.md)** (tracker hidup). **Next: eyeball Figma → Fase C2 (Basic).** Nambah komponen → `design/templates/`.
 
-> P0–P6 + REORG + UI 3-tab (overlay JSON additif, Check/Run staged, preset) sudah lolos. UI: 3 tab per-layer
-> + ⚡ Generate all + ⓘ; tiap Run = 1 layer; Run-with-custom aditif. Diverifikasi `test/staged.ts` + fault-injection.
+> P0–P6 + REORG + UI sudah lolos. UI kini **2 tab** (3 Jul 2026): **Core** (3 kartu Run berurutan +
+> ⚡ Generate all) dan **Advanced** — satu editor JSON gabungan + 📖 Guide (tutorial + ⧉ Copy for AI) +
+> Builder snippet + **live preview default `Document`** (cermin dokumen user; pipeline asli vs stub di
+> iframe — canvas tak disentuh) + ⚡ Generate to Figma (Document/All, aditif). Fix batch temuan user:
+> recolorIcon glyph-only (Tabs), grow-spacer dilarang+warning (ContextMenuUsed), showcase baris kumulatif.
+> Diverifikasi `test/staged.ts` + `test/preview.ts` + fault-injection.
 
 Status & sejarah lengkap: **[`docs/06-roadmap.md`](docs/06-roadmap.md)** + **[`docs/MEMORY-AND-PLAN.md`](docs/MEMORY-AND-PLAN.md)** + **[`design/templates/README.md`](design/templates/README.md)** (handover).

@@ -4,22 +4,22 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        d35d8276a6008099
-FILES       94
+ROOT        9dadd60d84f3beaa
+FILES       100
 COMPONENTS  20 (files: 22)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs
 PAGES       2  Sample, Gradients
 
 --- manifest (sha256[16]  path) ---
-648304b1ffcf3083  CLAUDE.md
-f418dd2e9cca1f27  README.md
-44b96853d163b281  design/README.md
+cc767aeb5c2e6f28  CLAUDE.md
+5fed21e6b6d483a1  README.md
+ead2d89a54ef8480  design/README.md
 28f8bc121c1bb555  design/components/_form-control.ts
 5a33d64a99e9a562  design/components/_form-input.ts
 7baf97c831b7ac88  design/components/breadcrumb.ts
 44d6ab21229a4a95  design/components/button.ts
 70ab563a2bc5b3df  design/components/chip.ts
 cd08d8f9cf4aea2e  design/components/context-menu-item-master.ts
-ab0159357ea4a9bb  design/components/context-menu.ts
+1f8c272127482ff8  design/components/context-menu.ts
 964447161f27ef47  design/components/custom-button.ts
 dbce8b930f14ad2a  design/components/form-control-master.ts
 62133390da8dee58  design/components/form-control.ts
@@ -60,36 +60,41 @@ ccca718061bcfbae  docs/03-specnode.md
 c56cc95ee8136a26  docs/04-figma-api.md
 a835d207ab056281  docs/05-verification.md
 1bf9db8bcd1432a7  docs/06-roadmap.md
-67e37e11d2b3e086  docs/07-full-system-map.md
-c626fd967dadab4b  docs/08-coverage-map.md
-23b8655b1c194ee4  docs/MEMORY-AND-PLAN.md
+0027027bf548a92e  docs/07-full-system-map.md
+dc163df2e9659b93  docs/08-coverage-map.md
+ec009e55ed447fc0  docs/MEMORY-AND-PLAN.md
 ac57c66ec5d888a8  examples/presets.ts
 33e6f5477883fc1a  examples/toy.json
 73a43307e5d0af1f  manifest.json
-03d1b32fde067ebf  package.json
+865fdccfcb3c0d3b  package.json
 b3238263c91abf08  reference/README.md
 6b150bdc352e4bc0  reference/e-systems-tokens.json
 9bd0ab0f4e1a0d4e  scripts/audit-nohalu.ts
+64d2e9a4f2dc8867  scripts/build-ui.mjs
 e44587c57ad85c89  scripts/fingerprint.mjs
 0859a594ff88b1ed  scripts/gen-foundations.mjs
 6de5429123902840  scripts/gen-icons.mjs
 4f6f3465fb10702b  scripts/rename-tokens.mjs
-69fd7fe187827098  src/figma-stub.ts
+7e44722caa4ff4c8  src/figma-stub.ts
 9d5ea975fe08e13d  src/globals.d.ts
 8661838023dd1402  src/icons.extra.ts
 9e0964a9dd3a4cea  src/icons.generated.ts
 44f8b790516e41f0  src/icons.ts
-d68cfaa0d7da62d4  src/main.ts
+be207446639a1686  src/main.ts
 afdf6a6b2c034892  src/passes/components.ts
 eb0dfa5cbdfd2db9  src/passes/pages.ts
 ff8923fb2e4d40b0  src/passes/tokens.ts
-2668dda871bfabf7  src/pipeline.ts
+b7c38351bdb79cc8  src/pipeline.ts
+23437f57bf68e701  src/preview/model.ts
+503e1e25c44effdf  src/preview/stub-extras.ts
+f8c0ca94c1750f72  src/preview/view.ts
 b734e29e37c1f319  src/registry.ts
 724df88fd41ef51e  src/render/color.ts
 e7814ea59300e81e  src/render/layout.ts
-e023f7087020dd19  src/render/showcase.ts
-3a9de4e26b9b451c  src/render/specnode.ts
-152826b555f5f442  src/schema.ts
+ef81c22f6d19fbce  src/render/showcase.ts
+c3caa13c60729b46  src/render/specnode.ts
+813d90ace912ab66  src/schema.ts
+96d57fef4f226d58  src/ui-preview.ts
 372d0560c10a9093  test/assert-bindings.ts
 1cdbb549a358071a  test/assert-component-layout.ts
 04a285f38df306b5  test/assert-composites.ts
@@ -99,8 +104,9 @@ e023f7087020dd19  src/render/showcase.ts
 e9379e380cd5a22c  test/assert-showcase.ts
 1fca2fc89d62a820  test/assert-text.ts
 cb72720792e56ff6  test/assert-tokens.ts
-ee543469283c49d6  test/assert-variant-layout.ts
+f48bc96ba3e538c8  test/assert-variant-layout.ts
 54e344813bd564b9  test/harness.ts
-30d0e3a4effd10ce  test/staged.ts
+5068631ff97a2616  test/preview.ts
+5de2701404a29db0  test/staged.ts
 bfcf637458f912f3  tsconfig.json
-e7160da1ec10bd59  ui.html
+17d3e1f3ab6dfcc8  ui.html

@@ -173,13 +173,25 @@ function makeSpacer(node: any): any {
 	return f
 }
 
-// Recolor an instance's icon paints to a bound token — the per-instance icon override that makes the
+// Recolor an instance's icon GLYPHS to a bound token — the per-instance icon override that makes the
 // shared Icon component usable in different-colored contexts (white on Filled, brand on Outlined) WITHOUT
-// editing the master. Rebinds fills (stub placeholder) AND strokes (real Tabler glyph) wherever present.
+// editing the master. ONLY glyph subtrees are touched: makeIcon names every glyph node "icon:<glyph>"
+// (the real-svg branch AND the stub placeholder alike), so we recolor from those roots down — fills for
+// the placeholder square, strokes for the real Tabler vectors. Recoloring anything wider was a real bug
+// (temuan_2): iconColor on a COMPOSITE instance repainted the instance's own filled root (Tabs' active
+// Elevated Button turned ink-colored, its white pill gone).
 function recolorIcon(node: any, token: string): void {
+	const name = typeof node.name === "string" ? node.name : ""
+	if (name === "icon" || name.indexOf("icon:") === 0) {
+		recolorGlyph(node, token)
+		return
+	}
+	for (const ch of node.children || []) recolorIcon(ch, token)
+}
+function recolorGlyph(node: any, token: string): void {
 	try { if (Array.isArray(node.fills) && node.fills.length) setFillToken(node, token, "#0f172a") } catch {}
 	try { if (Array.isArray(node.strokes) && node.strokes.length) bindStrokeColorOnly(node, token, "#0f172a") } catch {}
-	for (const ch of node.children || []) recolorIcon(ch, token)
+	for (const ch of node.children || []) recolorGlyph(ch, token)
 }
 
 async function makeInstance(node: any): Promise<any> {

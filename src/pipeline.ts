@@ -90,3 +90,37 @@ export async function runCustomPages(_base: any, overlay: any): Promise<Partial<
 	const pages = await buildPages({ pages: (overlay && overlay.pages) || [] })
 	return { pages }
 }
+
+// ─── Document run (the Advanced tab's default Generate) ─────────────────────────────────────
+// overlayLayers: which layers an overlay ACTUALLY contains. `tokens: {}` (the editor skeleton)
+// counts as absent — only a group with at least one entry makes the layer real. This is what
+// keeps "Generate document" from silently rebuilding all base foundations off an empty doc.
+export function overlayLayers(overlay: any): { tokens: boolean; components: boolean; pages: boolean } {
+	const t = (overlay && overlay.tokens) || {}
+	const p = t.primitives || {}
+	const tokens =
+		Object.keys(p.color || {}).length > 0 ||
+		Object.keys(p.number || {}).length > 0 ||
+		Object.keys(t.semantic || {}).length > 0 ||
+		Object.keys(t.dimensions || {}).length > 0 ||
+		Object.keys(t.typography || {}).length > 0 ||
+		Object.keys(t.effects || {}).length > 0 ||
+		(Array.isArray(t.paintStyles) && t.paintStyles.length > 0)
+	return {
+		tokens,
+		components: !!(overlay && Array.isArray(overlay.components) && overlay.components.length),
+		pages: !!(overlay && Array.isArray(overlay.pages) && overlay.pages.length),
+	}
+}
+
+// runCustomDocument: commit EXACTLY the layers the overlay contains, in pipeline order — each an
+// additive runCustom* (never wipes the rest). A doc WITH tokens rebuilds foundations (base ⊕ doc)
+// first, so its own components bind to the fresh REG within the same run.
+export async function runCustomDocument(base: any, overlay: any): Promise<Partial<RunReport> & { layers: ReturnType<typeof overlayLayers> }> {
+	const layers = overlayLayers(overlay)
+	const report: any = { layers }
+	if (layers.tokens) report.tokens = (await runCustomFoundations(base, overlay)).tokens
+	if (layers.components) report.components = (await runCustomComponents(base, overlay)).components
+	if (layers.pages) report.pages = (await runCustomPages(base, overlay)).pages
+	return report
+}

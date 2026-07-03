@@ -135,17 +135,29 @@ async function buildVariantBlock(comp: any, entry: MasterEntry): Promise<any> {
 			try { set.resize(Math.max(1, K * cw), Math.max(1, rows * ch)) } catch {}
 			try { block.resize(PAD * 2 + K * cw, PAD * 2 + rows * ch) } catch {}
 		} else {
-			// few values → a labelled vertical list (one "Key: value" label per row)
+			// few values → a labelled vertical list (one "Key: value" label per row). Rows are stacked
+			// CUMULATIVELY on each variant's OWN height — a uniform tallest-row cell left huge gaps when
+			// heights differ wildly (ContextMenuUsed: "Dropdown List G" is ~600px, others far shorter).
+			// Equal-height variants (StatusChip) degrade to the old uniform spacing exactly.
 			let rowLbl = 0; for (const x of vals) rowLbl = Math.max(rowLbl, estW(`${key}: ${x}`))
 			const rowW = Math.max(110, rowLbl + 12)
+			const ROWGAP = 20
+			const ys: number[] = []
+			let yCur = 0
+			for (const val of vals) {
+				ys.push(yCur)
+				const v = (entry.variants || []).find((vv) => String(vv.props[key]) === String(val))
+				const h = v && v.component && typeof v.component.height === "number" && v.component.height > 0 ? v.component.height : ch - ROWGAP
+				yCur += h + ROWGAP
+			}
 			for (const v of entry.variants || []) {
 				const ri = vals.indexOf(String(v.props[key]))
-				if (ri >= 0) try { v.component.x = 0; v.component.y = ri * ch } catch {}
+				if (ri >= 0) try { v.component.x = 0; v.component.y = ys[ri] } catch {}
 			}
 			place(set, PAD + rowW, PAD)
-			try { set.resize(Math.max(1, cw), Math.max(1, vals.length * ch)) } catch {}
-			for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + j * ch)
-			try { block.resize(PAD * 2 + rowW + cw, PAD * 2 + vals.length * ch) } catch {}
+			try { set.resize(Math.max(1, cw), Math.max(1, yCur)) } catch {}
+			for (let j = 0; j < vals.length; j++) await label(`${key}: ${vals[j]}`, PAD, PAD + ys[j])
+			try { block.resize(PAD * 2 + rowW + cw, PAD * 2 + yCur) } catch {}
 		}
 	} else {
 		place(set, PAD, PAD)

@@ -1,12 +1,12 @@
 // Plugin entry. Opens the UI and runs the pipeline on demand. The design system is PURE DATA,
-// authored modularly in design/ and composed by design/index.ts. The UI is layer-tabbed
-// (Foundations / Components / Pages): each tab runs ONE stage and can merge an optional OVERLAY
-// the user pastes (custom tokens/components/pages) — always bound to the base foundations.
+// authored modularly in design/ and composed by design/index.ts. The UI has two tabs: Core
+// (base runs: foundations / components / pages / all) and Advanced (ONE combined JSON document
+// { tokens?, components?, pages? } sent as `overlay`, merged additively over the base).
 //
-// The UI parses its three textareas and sends a structured `overlay` object
-// ({ tokens?, components?, pages? }); this entry merges it over the base and runs the chosen stage.
+// Stages: base foundations|components|pages|all · custom "document" (commit exactly the doc's
+// layers, additive) · custom "all" (full regenerate of base ⊕ doc).
 
-import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages } from "./pipeline"
+import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages, runCustomDocument, overlayLayers } from "./pipeline"
 import { mergeDoc, checkDoc } from "./schema"
 import designSystem from "../design"
 import presets from "../examples/presets"
@@ -26,20 +26,33 @@ function summarizeReport(report: any, stage: string): string {
 figma.ui.onmessage = async (msg: any) => {
 	if (!msg || typeof msg.type !== "string") return
 
-	// UI booted → hand it the presets, split per layer so each fills its own tab textarea.
+	// UI booted → hand it everything the Advanced tab needs: the BASE doc (pure data — the UI's
+	// preview bundle merges + runs it against the stub, so preview and canvas share ONE source),
+	// the presets (as doc objects, mergeable via mergeOverlays), and the persisted editor draft
+	// (clientStorage survives even where the iframe's localStorage is unavailable).
 	if (msg.type === "ready") {
+		let draft = ""
+		try { draft = String((await figma.clientStorage.getAsync("dsg.advancedDraft")) || "") } catch {}
 		figma.ui.postMessage({
-			type: "presets",
-			presets: presets.map((p) => ({
-				id: p.id,
-				scope: p.scope,
-				label: p.label,
-				description: p.description,
-				tokens: p.doc.tokens ? JSON.stringify(p.doc.tokens, null, 2) : "",
-				components: p.doc.components ? JSON.stringify(p.doc.components, null, 2) : "",
-				pages: p.doc.pages ? JSON.stringify(p.doc.pages, null, 2) : "",
-			})),
+			type: "init",
+			baseDoc: designSystem,
+			draft,
+			presets: presets.map((p) => ({ id: p.id, scope: p.scope, label: p.label, description: p.description, doc: p.doc })),
 		})
+		return
+	}
+
+	// Advanced editor persistence — mirror of the UI's localStorage (which Figma may block).
+	if (msg.type === "saveDraft") {
+		try { await figma.clientStorage.setAsync("dsg.advancedDraft", String(msg.text || "")) } catch {}
+		return
+	}
+
+	// The Advanced tab needs more room than the 3 simple tabs — the UI asks, we resize (clamped).
+	if (msg.type === "resize") {
+		const w = Math.max(360, Math.min(1400, Number(msg.width) || 420))
+		const h = Math.max(480, Math.min(900, Number(msg.height) || 640))
+		try { figma.ui.resize(w, h) } catch {}
 		return
 	}
 
@@ -71,13 +84,31 @@ figma.ui.onmessage = async (msg: any) => {
 
 		const stage: string = msg.stage || "all"
 		const kind: string = msg.kind === "custom" ? "custom" : "base"
+		// Which layers the overlay actually contains (`tokens: {}` counts as absent) — sent back so
+		// the UI can unlock gated stages truthfully (real tokens present → foundations are now built).
+		const layers = overlayLayers(overlay)
+
+		// A "document" run with an effectively empty doc would either do nothing or (worse, the old
+		// bug) rebuild all base foundations off `tokens: {}` — refuse it explicitly instead.
+		if (kind === "custom" && stage === "document" && !layers.tokens && !layers.components && !layers.pages) {
+			figma.ui.postMessage({ type: "result", action: "run", ok: false, stage, kind, errors: ["Document is empty — add tokens, components, or pages first (or switch scope to All to regenerate everything)."], warnings: [] })
+			figma.notify("DSG: document is empty — nothing to generate")
+			return
+		}
+
 		try {
 			let report: any
 			if (kind === "custom") {
 				// ADD only this layer's overlay items, on top of existing state (never wipes the rest).
 				if (stage === "foundations") report = await runCustomFoundations(designSystem as any, overlay)
 				else if (stage === "components") report = await runCustomComponents(designSystem as any, overlay)
-				else report = await runCustomPages(designSystem as any, overlay) // pages
+				else if (stage === "pages") report = await runCustomPages(designSystem as any, overlay)
+				// "document" (the Advanced tab's default Generate): commit EXACTLY the layers the user's
+				// document contains, in pipeline order (see runCustomDocument).
+				else if (stage === "document") report = await runCustomDocument(designSystem as any, overlay)
+				// "all" (the Advanced tab's Generate with scope All): full regenerate of base ⊕ overlay —
+				// same runAll as ⚡ Generate all, but over the MERGED doc (additive by-name semantics).
+				else report = await runAll(merged)
 			} else {
 				// BASE — regenerate this layer from the base design system (additive reuse: preserves customs).
 				if (stage === "foundations") report = await runFoundations(designSystem as any)
@@ -85,7 +116,7 @@ figma.ui.onmessage = async (msg: any) => {
 				else if (stage === "pages") report = await runPages(designSystem as any)
 				else report = await runAll(designSystem as any)
 			}
-			figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, message: summarizeReport(report, stage), warnings: check.warnings })
+			figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, message: summarizeReport(report, stage), warnings: check.warnings })
 			figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done ✓`)
 		} catch (e: any) {
 			const message = String((e && e.message) || e)

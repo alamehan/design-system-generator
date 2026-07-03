@@ -41,6 +41,7 @@ function defineCharacters(node: any): void {
 
 const SCALAR_KEYS = [
 	"name",
+	"visible", // real Figma: cloning/instancing preserves per-child visibility (hide overrides)
 	"layoutMode",
 	"primaryAxisSizingMode",
 	"counterAxisSizingMode",

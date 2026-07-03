@@ -17,7 +17,6 @@ const BORDER: [string, string, string, number] = ["system/border-soft", "stroke/
 
 const ic = (glyph: string, color: string, size = 18) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: color, iconSize: size })
 const tx = (value: string, color: string, style = "body/md") => ({ kind: "text", value, style, color })
-const grow = () => ({ kind: "frame", dir: "row", width: "fill", children: [] })
 const gap = (size: number) => ({ kind: "spacer", size })
 
 // "+ Option" row → ContextMenuItemMaster instance, stretched to fill the card; selected = Basic Hover bg.
@@ -30,12 +29,14 @@ const plainRow = (sel: boolean) => ({
 	kind: "instance", component: "ContextMenuItemMaster",
 	props: { type: "Regular", state: sel ? "Basic Hover" : "Basic Default" }, width: "fill", hide: ["Icon"],
 })
-// Extended row → ItemMaster (hug) + grow + trailing eye/chevron (affordances the master doesn't carry).
+// Extended row → ItemMaster (hug) LEFT + trailing eye/chevron RIGHT via SPACE_BETWEEN.
+// NEVER an empty width:"fill" "grow" frame between them: a childless frame can't hug in real Figma
+// (it keeps its ~100px default) and blew the row height up (temuan_1) — checkDoc now warns on it.
 const extRow = () => ({
-	kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/xs", 8], pad: ["space/3xs", "space/sm"], radius: ["radius/md", 6],
+	kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"], pad: ["space/3xs", "space/sm"], radius: ["radius/md", 6],
 	children: [
 		{ kind: "instance", component: "ContextMenuItemMaster", props: { type: "Regular", state: "Basic Default" } },
-		grow(), ic("eye", MUTE, 16), ic("chevron-right", MUTE, 16),
+		{ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 8], children: [ic("eye", MUTE, 16), ic("chevron-right", MUTE, 16)] },
 	],
 })
 // Checkbox row → FormControlMaster(Checkbox*, Enabled) instance (control + label); selected adds a bg.
@@ -44,8 +45,14 @@ const checkRow = (sel: boolean) => ({
 	props: { type: sel ? "CheckboxSelected" : "CheckboxUnselected", state: "Enabled" }, width: "fill",
 	...(sel ? { recolor: { fill: SEL } } : {}),
 })
-// Group "Label" header — inline (folder + label + collapse chevron; glyphs are Icon instances).
-const labelRow = () => ({ kind: "frame", dir: "row", width: "fill", align: ["MIN", "CENTER"], gap: ["space/xs", 6], pad: ["space/xs", "space/sm"], radius: ["radius/md", 6], fill: SOFT, children: [ic("folder", MUTE, 16), tx("Label", MUTE, "body/sm-bold"), grow(), ic("chevron-up", MUTE, 16)] })
+// Group "Label" header — folder+label LEFT, collapse chevron RIGHT via SPACE_BETWEEN (no grow frame).
+const labelRow = () => ({
+	kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"], pad: ["space/xs", "space/sm"], radius: ["radius/md", 6], fill: SOFT,
+	children: [
+		{ kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/xs", 6], children: [ic("folder", MUTE, 16), tx("Label", MUTE, "body/sm-bold")] },
+		ic("chevron-up", MUTE, 16),
+	],
+})
 // Search → a FormInputUsed("Search with Icon") instance, filling the card width.
 const search = () => ({ kind: "instance", component: "FormInputUsed", props: { type: "Search with Icon", state: "Inactive" }, width: "fill" })
 

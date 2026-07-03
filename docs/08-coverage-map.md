@@ -13,6 +13,81 @@
 > Update file ini tiap ada progress. Sumber kebenaran status = `design/components/index.ts` (yang benar-benar
 > ter-registrasi), bukan ingatan.
 
+## 🆕 UI ITERASI 2 + FIX TEMUAN USER (3 Jul 2026) ✅ harness DONE, eyeball Figma PENDING
+
+**UX rework (dari feedback user):**
+- **Tab layer dilebur → tab `Core`**: 4 kartu berurutan (1 Foundations · 2 Components · 3 Pages ·
+  ⚡ Generate all di bawah), tiap kartu deskripsi singkat + ▸ Run + badge "✓ generated". UI = 2 tab saja
+  (Core · Advanced). Gating & confirmation modal tetap.
+- **Preview default = scope `Document`** (bukan All): cermin dokumen user lintas 3 layer sekaligus —
+  token-nya (nilai hasil resolve engine, difilter by name), komponen-nya, page-nya. "Aku ketik komponen →
+  langsung kelihatan." Scope `All` tetap ada untuk browsing seluruh sistem. Segmented tinggal 2 pilihan
+  (Document · All — per-layer scope dihapus dari UI; `tokens|components|pages` masih ada di model untuk test).
+- **⚡ Generate mengikuti scope**: `Document` → stage baru **`"document"`** di `main.ts` (commit persis
+  layer yang ADA di dokumen, urut foundations→components→pages via `runCustom*` aditif; reply membawa
+  `layers` supaya UI unlock gate dengan jujur — dokumen ber-token = foundations generated). `All` →
+  `runAll(mergeDoc(base, overlay))`. Gating Generate dinamis mengikuti isi dokumen.
+- **📖 Guide modal** di Advanced (tombol di samping judul editor): tutorial lengkap authoring JSON
+  (dokumen/merge, tokens, components, SpecNode grammar, override instance, golden rules, contoh utuh,
+  **inventaris LIVE** dari base doc). Tombol **⧉ Copy for AI** menyalin seluruh kontrak + inventaris
+  KOMPLET (semua nilai props tiap komponen, semua token, semua glyph Icon) sebagai teks → tempel ke AI
+  mana pun → AI bisa langsung menghasilkan dokumen valid. (Build dari `BASE_DOC` yang dikirim `init` —
+  selalu sinkron dengan design/ terbaru, bukan hardcode.)
+
+**Fix temuan user (semua direproduksi red → fix → green):**
+- **temuan_2 (Tabs Basic* button pertama gelap):** `recolorIcon` (`src/render/specnode.ts`) dulunya
+  merecolor SEMUA fill/stroke di instance — pada instance komposit (Tabs menaruh instance Button/IconButton
+  Elevated) fill putih root ikut ketimpa ink. Kini hanya subtree bernama `icon`/`icon:<glyph>` yang
+  direcolor (`recolorGlyph`). Test H di `test/preview.ts` (red dulu: "must stay WHITE, got rgba(75,85,99)").
+- **temuan_1 (Dropdown List G label ketinggian; Menu Extended juga):** biang = frame kosong `width:"fill"`
+  ("grow spacer") di `labelRow`/`extRow` `context-menu.ts` — frame tanpa anak TIDAK bisa hug di Figma asli
+  (nyangkut ~100px). Diganti `align ["SPACE_BETWEEN","CENTER"]`. **Engine guard baru:** `checkDoc` warning
+  "grow-spacer hack" untuk pola ini (test R di staged.ts; base harus bersih — test E menjaga).
+- **Jarak antar-variant ContextMenuUsed kejauhan:** showcase vertical-list (`src/render/showcase.ts`)
+  dulunya pakai cell seragam setinggi varian TERTINGGI (~600px utk Dropdown G) → gap raksasa. Kini baris
+  ditumpuk KUMULATIF pada tinggi masing-masing varian + gap 20. `assert-variant-layout` di-upgrade dari
+  cek titik-identik → **cek overlap bounding-box** (fault-injected: yCur+=1 → red overlap).
+- Stub fidelity: (dari sesi sebelumnya) `visible` masuk SCALAR_KEYS deepClone.
+
+**Audit sweep lanjutan (3 Jul, putaran 2) — gap yang ditemukan & ditutup:**
+- **Skeleton doc `tokens:{}` dianggap "punya tokens"** (`!!{}` = true) → Generate Document dokumen kosong
+  diam-diam me-rebuild SELURUH base foundations, dan preview merender section Tokens kosong tanpa note.
+  Fix: `overlayLayers` baru di `src/pipeline.ts` (hanya group ber-isi yang dihitung) + `runCustomDocument`
+  (orkestrasi document-run pindah dari main.ts ke pipeline → TESTABLE); main.ts MENOLAK document-run yang
+  efektif kosong (pesan jelas); preview model & tombol Generate pakai aturan sama. Test staged S +
+  preview skeleton assertions; fault-injected (skeleton dihitung ber-token → red 2 assertion).
+- **Gating Advanced salah dua arah**: (a) terlalu kaku — doc ber-tokens di-lock butuh base Foundations
+  padahal document-run membangun foundations (base⊕doc) sendiri lebih dulu; (b) terlalu longgar — doc
+  yang meng-instance komponen BASE (Icon/Button) tidak digate → instance "missing:" degrade diam-diam.
+  Fix `genLockedBy` di ui.html: foundations diminta hanya bila doc TANPA tokens; base library diminta
+  hanya bila ada instance ke komponen di luar dokumen (`docInstanceNeedsBase` walk); tooltip menjelaskan
+  ALASAN lock-nya.
+- Komentar header main.ts stale ("layer-tabbed 3 tab") disinkronkan; Esc kini menutup semua modal.
+
+**Eyeball checklist (user, di Figma):** Core tab 4 kartu + badge; Advanced: preview Document auto-refresh
+saat insert snippet; skeleton/dokumen kosong → note di preview + Generate ditolak dengan pesan; Guide
+modal + Copy for AI (tempel ke AI, cek hasil); Generate Document doc ber-token TANPA run Core dulu →
+jalan (foundations dibangun dalam run yang sama) & unlock Components; doc ber-instance Icon tanpa base
+library → tombol Generate disabled dengan tooltip alasan; ContextMenuUsed — label Dropdown G ~28px &
+Extended row rapat, jarak antar-variant rapat; Tabs Basic* — pill pertama PUTIH tanpa reset instance;
+Esc menutup modal.
+
+---
+
+## 🆕 UI ITERASI 1: TAB "ADVANCED" — editor + live preview + builder (2 Jul 2026) ✅ (di-supersede sebagian oleh iterasi 2 di atas)
+
+**Apa yang berubah:** 3 accordion "Advanced" per-tab DIHAPUS; diganti **satu tab `Advanced`** (sejajar Foundations/Components/Pages) berisi **Builder | Editor | Preview** dalam satu layar. Window plugin auto-resize 1120×760 saat tab Advanced aktif (pesan `resize` → `figma.ui.resize`).
+
+- **Editor** — SATU dokumen JSON gabungan `{ tokens?, components?, pages? }` (bukan 3 textarea lagi). Hand-rolled (textarea + layer highlight): nomor baris, no-wrap, auto-indent (Enter), auto-close `{[("`, Tab/Shift-Tab indent/outdent, tombol **Format** (juga Ctrl+S), persist ke **localStorage + `figma.clientStorage`** (mirror, karena localStorage bisa diblokir di iframe; draft dikirim balik saat `init`). Validasi live: JSON rusak → **nomor baris:kolom** (klik = lompat); valid → count tokens/components/pages + `checkDoc` penuh (blocking vs warning).
+- **Preview (tanpa sentuh canvas)** — `scripts/build-ui.mjs` mem-bundle **`src/ui-preview.ts`** (= `pipeline` + `passes` + `render` + **`figma-stub`** + `schema`) dan meng-inject-nya ke `ui.html` di antara marker `DSG:PREVIEW-BUNDLE` (in-place, idempotent). Di iframe, pipeline ASLI jalan atas `mergeDoc(base ⊕ overlay)` terhadap stub segar (base doc dikirim `main.ts` via `init` — satu sumber). Hasil node-tree diserialisasi `src/preview/view.ts` → **ViewNode** (pure data; auto-layout→flexbox 1:1, stroke INSIDE→inset box-shadow, effect style→box-shadow, gradient→linear-gradient) lalu jadi DOM. **Nol re-implementasi renderer** — semantik (token binding, resolve instance, overrides, recolor, hide, iconSize) 100% dari engine. `src/preview/stub-extras.ts` menambah `createNodeFromSvg` + `rescale` HANYA pada stub instance preview (harness TIDAK berubah; glyph di-recover dari nama node `icon:<glyph>` karena deepClone hanya menyalin scalar; `rescale` mem-bake skala ke tree supaya selamat dari deepClone). Fidelity note: font browser ≠ Fustat Figma (geometri hug bisa beda tipis) — disclaimered di hint preview.
+- **Scope segmented (All · Tokens · Components · Pages)** — preview menampilkan PERSIS apa yang akan di-commit: scope layer = hanya item milik overlay (mirror `runCustom*`); All = seluruh merged doc (mirror Generate all). **▸ Run preview** (juga Ctrl+Enter) vs **⚡ Generate to Figma** (terpisah; confirm modal; gating lama tetap: Components butuh base Foundations, dst). `main.ts` dapat cabang baru `stage:"all", kind:"custom"` → `runAll(mergeDoc(base, overlay))`.
+- **Builder** — snippet siap-tempel: mode **Insert** (block/komponen/page → multi-line di kursor, indent ikut baris, koma otomatis sebelum/sesudah bila perlu, lalu auto-Format bila hasil valid + kursor kembali ke snippet) dan mode **Merge** (preset `examples/presets.ts` + token snippet → `mergeOverlays` baru di `src/schema.ts`, semantik sama dgn `mergeDoc` tapi overlay⊕overlay). Semua snippet pakai token yang BENAR-BENAR ada di `design/foundations`.
+- **Verifikasi** — **`test/preview.ts` baru** (`npm run test:preview`, masuk rantai `check`): flex mapping, fill brand ter-resolve engine, override text instance, 2 glyph SVG + recolor putih, `iconSize` rescale 10px, `hide:["Icon"]` (svg=0), scope filtering, blocking doc, **determinisme** (2 run byte-identik). `test/staged.ts` +bagian **Q** (`mergeOverlays`). Fault-injection 3×: flexDirection dibalik → merah "flex row"; rescale di-no-op → merah "10px, got 20px"; mergeOverlays dibalik → merah "b's token must win". Stub fidelity naik: `deepClone` kini menyalin `visible` (instance Figma asli mempertahankan child hidden) — harness tetap hijau.
+- **Catatan build:** `npm run build` = `build:main` (code.js) + `build:ui` (inject bundle ~57KB minified ke ui.html). `ui.html` tetap file yang di-edit tangan KECUALI blok marker. `figma-stub` kini ikut di-bundle ke **ui.html** (iframe preview) — TETAP tidak pernah masuk `code.js` (sandbox utama).
+- **Eyeball user (belum):** buka plugin → tab Advanced → cek resize window, editor (highlight/undo/paste besar), Insert/Merge snippet, preview All vs per-scope, zoom, Generate per-scope & All, persist draft setelah tutup-buka plugin.
+
+---
+
 ## 🔧 REVISI AKTIF (dari manual-test user, 30 Jun) — work-order
 > Eksekusi BATCH per BATCH, tiap batch `npm run check` hijau + determinism + eyeball. Centang saat selesai.
 

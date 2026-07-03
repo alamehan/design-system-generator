@@ -114,6 +114,21 @@ export function mergeDoc(base: any, overlay: any): any {
 	}
 }
 
+// mergeOverlays: combine two PARTIAL documents (overlays) with the exact same semantics as
+// mergeDoc — tokens/meta deep-merge (b wins), components/pages merge by name. Used by the
+// Advanced tab's Builder to merge a preset into whatever document the user already has,
+// WITHOUT forcing the result to carry the full base (it stays a partial overlay).
+export function mergeOverlays(a: any, b: any): any {
+	const x = a && typeof a === "object" ? a : {}
+	const y = b && typeof b === "object" ? b : {}
+	const out: any = {}
+	if (x.meta || y.meta) out.meta = deepMerge(x.meta, y.meta)
+	if (x.tokens || y.tokens) out.tokens = deepMerge(x.tokens, y.tokens)
+	if (x.components || y.components) out.components = mergeByName(x.components || [], y.components || [])
+	if (x.pages || y.pages) out.pages = mergeByName(x.pages || [], y.pages || [])
+	return out
+}
+
 // ─── checkDoc: validate a (merged) document for the UI "Check" button ────────────────────────
 // Returns BLOCKING errors (structural — would crash/garble a Run) separately from WARNINGS
 // (unbound token refs / unknown component instances — these degrade gracefully via fallbacks,
@@ -163,6 +178,18 @@ export function checkDoc(doc: any): CheckResult {
 		...Object.keys(tokens.typography || {}), ...Object.keys(tokens.effects || {}),
 	]
 	for (const n of allTokenNames) if (n.indexOf("/") < 0) warnings.push(`token "${n}" has no "/" group — it won't nest in a Figma folder`)
+
+	// Layout hygiene — a childless width:"fill" frame is a "grow spacer" hack. In REAL Figma an empty
+	// auto-layout frame cannot hug (it keeps its ~100px default size) and silently blows up the row
+	// height (the ContextMenuUsed label/extended-row bug). The fix is alignment, not a filler node.
+	const walkGrow = (n: any, where: string) => {
+		if (!n || typeof n !== "object") return
+		if (n.kind === "frame" && n.width === "fill" && (!n.children || !n.children.length) && !n.fill && !n.gradient)
+			warnings.push(`${where}: empty width:"fill" frame (grow-spacer hack) — a childless frame can't hug in Figma (stays ~100px tall); use align ["SPACE_BETWEEN", …] on the parent instead`)
+		for (const ch of n.children || []) walkGrow(ch, where)
+	}
+	for (const c of (doc && doc.components) || []) for (const v of c.variants || []) walkGrow(v && v.node, `component "${c.name}"`)
+	for (const pg of (doc && doc.pages) || []) walkGrow(pg && pg.node, `page "${pg.name || "?"}"`)
 
 	// Pages may use existing components (or raw SpecNodes); an instance must resolve to a real one.
 	const compNames = new Set<string>(((doc && doc.components) || []).map((c: any) => c && c.name))

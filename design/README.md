@@ -66,8 +66,9 @@ Body sebuah variant komponen (atau page) adalah pohon **SpecNode**. Satu rendere
 - `minHeight`: `<number>` — lantai tinggi pada frame hug (tumbuh ikut isi; ganti hack spacer)
 - `instance.props`: pilih varian (dicocokkan dengan `variants[].props`)
 - `instance.overrides`: `{ text }` ganti text node pertama pada instance
-- **Override komposisi instance** (1 master melayani banyak pemakaian): `iconColor` (recolor semua icon, rekursif) · `iconSize` (rescale; master Icon @20px → ukuran apa pun) · `recolor` `{fill?,stroke?,text?}` (re-bind fill/stroke/teks root instance ke token lain) · `hide` `(number|string)[]` (sembunyikan child: angka=index, string=nama/type rekursif mis `"Icon"`/`"TEXT"`)
+- **Override komposisi instance** (1 master melayani banyak pemakaian): `iconColor` (recolor **hanya glyph icon** — subtree bernama `icon:*`; TIDAK menyentuh fill root instance, jadi aman dipakai pada instance komposit spt Button/IconButton) · `iconSize` (rescale; master Icon @20px → ukuran apa pun) · `recolor` `{fill?,stroke?,text?}` (re-bind fill/stroke/teks root instance ke token lain) · `hide` `(number|string)[]` (sembunyikan child: angka=index, string=nama/type rekursif mis `"Icon"`/`"TEXT"`)
 - **Pakai icon = pasang instance Icon**, bukan node `icon` raw: `{ kind:"instance", component:"Icon", props:{ glyph:"plus" }, iconColor:"...", iconSize:18 }`. Glyph harus ada di `design/components/icon.ts` (GLYPHS). Varian komponen yang isinya instance → BUNGKUS frame (root bare-instance tak ke-render).
+- **DILARANG: frame kosong `width:"fill"` sebagai "grow spacer"** (dorong item ke kanan). Di Figma asli frame auto-layout tanpa anak TIDAK bisa hug — tingginya nyangkut di default ~100px dan merusak tinggi baris (bug label ContextMenuUsed). Pakai `align: ["SPACE_BETWEEN", …]` di parent; `checkDoc` memberi warning kalau pola ini muncul.
 
 ---
 
