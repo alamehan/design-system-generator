@@ -30,9 +30,11 @@ const mini = (placeholder: string, leading?: string, trailing?: string) => ({
 	],
 })
 
-// every header cell: fixed-width column on surface-strong with a soft border
+// every header cell: fixed-width column on surface-strong with a soft border. The 76px floor is
+// UNIFORM across all 11 types on purpose: a table header mixes filter cells (title + input) with
+// plain ones (title / checkbox), and per-type heights would misalign the columns of a page table.
 const cell = (children: any[], center = false) => ({
-	kind: "frame", dir: "col", width: W, align: [center ? "CENTER" : "MIN", center ? "CENTER" : "MIN"], gap: ["space/sm", 8],
+	kind: "frame", dir: "col", width: W, minHeight: 76, align: [center ? "CENTER" : "MIN", center ? "CENTER" : "MIN"], gap: ["space/sm", 8],
 	pad: ["space/sm", "space/sm"],
 	fill: ["system/surface-strong", "#F3F4F6"],
 	stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
@@ -65,7 +67,7 @@ const variants = [
 	{
 		props: { type: "ReplaceMe" },
 		node: {
-			kind: "frame", dir: "col", width: W, minHeight: 48, align: ["CENTER", "CENTER"],
+			kind: "frame", dir: "col", width: W, minHeight: 76, align: ["CENTER", "CENTER"],
 			radius: ["radius/md", 6],
 			fill: ["brand/brand-surface-soft", "#DBEAFE"],
 			stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],

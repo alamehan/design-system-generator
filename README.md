@@ -198,7 +198,12 @@ Panel plugin = **2 tab** (**Core** · **Advanced**) + tombol **ⓘ** (info). Tek
   Pagination · TableColumn · TableRow · PanelSection · Panel · Modal · AppBar · Sidebar · Stepper ·
   FilterField · CandidateCard), grounded ke paket referensi **`design-system-master/`** (spec JSON +
   12 screenshot benchmark). Showcase per komponen bergaya notion-like (judul + meta + when-to-use).
-  (`components=33, variants=291, bindings=4485, paints=15, pages=2`)
+  (`components=33, variants=291, bindings=4485, paints=15, pages=1`)
+- **Full page sample pertama: "Candidate Pipeline"** (`design/pages/candidate-pipeline.ts`) — faithful ke
+  benchmark "Sample Pages Index - 1", dengan **kontrak kanvas: lebar persis 1366px, tinggi ≥768px**
+  (ditegakkan test): Sidebar full-height (`height:"fill"`) + AppBar + context bar + Stepper(Stages) +
+  toolbar (Pagination Compact, toggle) + data table column-major 7 kolom berlebar-nyata × 3 baris
+  kandidat — 44 instance, semua ter-resolve. (Page demo lama Sample/Gradients dihapus.)
 - **Status terkini & next → [`docs/08-coverage-map.md`](docs/08-coverage-map.md)** (tracker hidup). **Next: eyeball Figma → Fase C2 (Basic).** Nambah komponen → `design/templates/`.
 
 > P0–P6 + REORG + UI sudah lolos. UI kini **2 tab** (3 Jul 2026): **Core** (3 kartu Run berurutan +

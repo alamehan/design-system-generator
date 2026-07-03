@@ -49,6 +49,42 @@
   cek titik-identik → **cek overlap bounding-box** (fault-injected: yCur+=1 → red overlap).
 - Stub fidelity: (dari sesi sebelumnya) `visible` masuk SCALAR_KEYS deepClone.
 
+**PRESISI FULL PAGE + KONTRAK KANVAS (3 Jul, putaran 9) ✅ harness DONE, eyeball PENDING:**
+- **Kontrak kanvas (aturan user, permanen): page = LEBAR PERSIS 1366px, TINGGI MINIMAL 768px** (boleh
+  tumbuh ikut konten). Ditegakkan di test (`test/preview.ts` A2: width 1366px + minHeight 768px +
+  sidebar stretch — fault-injected → merah).
+- **Engine +1 fitur mungil: `height:"fill"`** (`src/render/specnode.ts`) — kembaran vertikal
+  `width:"fill"`; `add()` memang sudah punya `fillH`, kini di-wire dari data. Dipakai: Sidebar rail
+  full-height, content area mengisi sisa tinggi. Terdokumentasi di CLAUDE/design-README/Guide modal.
+- **"DSG · Sample" & "DSG · Gradients" DIHAPUS** (permintaan user; file di-git-history). `pages=1`;
+  assertion staged K/O/S dipindah ke "DSG · Candidate Pipeline".
+- **Candidate Pipeline dipresisikan** (fix hasil render pertama): (a) tabel jadi **column-major** — 7
+  kolom fixed-width NYATA (56 checkbox · 96 photo · 240 name · 240 position · 180 matching · 240
+  status · 226 action = 1278 = lebar konten persis), sel di-stretch `width:"fill"` ke lebar kolomnya →
+  checkbox/foto tak lagi 160px, chip "Submit to KAM" tak overflow; (b) **TableColumn kini ber-floor
+  76px SERAGAM** di semua 11 tipe supaya kolom header sejajar; (c) sidebar nempel kiri (gap 0) dan
+  full-height; (d) AppBar & band membentang penuh; (e) area konten surface-soft mengisi hingga dasar.
+  `instances=44` semua resolve. `npm run check` HIJAU penuh.
+- **Eyeball:** "DSG · Candidate Pipeline" @1366px — bandingkan 1:1 dgn benchmark; cek lebar kolom
+  tabel proporsional, tak ada overflow, sidebar full-height, tinggi kanvas ≥768.
+
+**FULL PAGE PERTAMA — "Candidate Pipeline" (3 Jul, putaran 8) ✅ harness DONE, eyeball PENDING:**
+- **`design/pages/candidate-pipeline.ts`** — sample full page pertama (Fase C8 dimulai), faithful ke
+  benchmark **"Sample Pages Index - 1.png"**: rail **Sidebar** + **AppBar**, lalu 4 band konten di
+  surface-soft: (1) **context bar** — chips Job ID/Needed/Lack + pill Urgent (dot merah)/Hard (bolt) +
+  Action ⌄ + icon chip + tombol close merah; (2) **pipeline** — judul job (Project Manager · PT. Huawei
+  Device) + instance **Stepper(Stages)**; (3) **toolbar** — Bulk Action ⌄ + toggle
+  FormControlMaster(Switch) "Recommended" + **Pagination(Compact)** + 4 icon chip outlined; (4) **data
+  table** — header 7 kolom via **TableColumn** (OnlyCheckbox/OnlyTitle/FullSearch×2/FullSelect×2) dgn
+  judul di-override, + 3 baris kandidat via **TableRow** (OnlyCheckbox/OnlyPhoto/TextLink/TextOnly/
+  ActionDropdown). Dua sel yang BERVARIASI per baris (pill matching % semantic success/warning/error +
+  StatusChip Default/Info/Success ber-override label) = komposisi level page dgn chrome sel TableRow —
+  by design, persis cara reference memvariasikan sel. Total **53 instance**, semua resolve + override
+  terverifikasi (`pages=3, instances=53`; harness hijau penuh).
+- **Eyeball checklist:** page "DSG · Candidate Pipeline" — bandingkan side-by-side dgn screenshot
+  benchmark: proporsi band, tabel 7×(1+3), pill matching 3 warna, status chip 3 tone, toolbar lengkap;
+  sidebar rapat kiri; AppBar membentang.
+
 **FULL AUDIT FIX PRA-FULL-PAGES (3 Jul, putaran 7) ✅ harness DONE, eyeball PENDING:**
 - **Temuan user (result_1/2) — semua fix:**
   · **ContextMenuUsed kebanyakan item** (25 row!) → jumlah realistis: General 2×3, Checkbox search+3,

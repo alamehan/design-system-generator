@@ -78,11 +78,11 @@ async function main() {
 	// K — page preset end-to-end via the real flow: full base, then add the custom page
 	const dash: any = presets.find((p) => p.id === "dashboard")
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	await runAll(base) // full base setup (REG + MASTERS + Sample)
+	await runAll(base) // full base setup (REG + MASTERS + base page)
 	const rk = await runCustomPages(base, dash.doc)
 	ok(PAGES.has("Dashboard"), "dashboard preset: page must be built")
 	ok(rk.pages!.unresolved.length === 0, "dashboard preset: instances must resolve to base components, unresolved=" + JSON.stringify(rk.pages!.unresolved))
-	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "base Sample page must remain after a custom-pages run")
+	ok(figma.root.children.some((p: any) => p.name === "DSG · Candidate Pipeline"), "base Candidate Pipeline page must remain after a custom-pages run")
 
 	// L — combined overlay exactly as the tabbed UI assembles it: { tokens, components, pages },
 	// with a custom page that uses a custom component (cross-layer reference) + an existing one.
@@ -132,11 +132,11 @@ async function main() {
 
 	// O — CUSTOM page runs are additive: add a custom page, base pages remain
 	REG.reset(); MASTERS.clear(); PAGES.clear()
-	await runAll(base) // full base (REG + MASTERS + Sample)
+	await runAll(base) // full base (REG + MASTERS + base page)
 	const rO = await runCustomPages(base, { pages: [{ name: "Ovl2", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Go" } }] } }] })
 	ok(PAGES.has("Ovl2"), "custom pages run must build the custom page")
 	ok(rO.pages!.unresolved.length === 0, "custom page must resolve base components (Button), unresolved=" + JSON.stringify(rO.pages!.unresolved))
-	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "custom pages run must NOT remove the base Sample page")
+	ok(figma.root.children.some((p: any) => p.name === "DSG · Candidate Pipeline"), "custom pages run must NOT remove the base Candidate Pipeline page")
 
 	// P — REGRESSION (the exact user bug): a base Components/Pages run must NOT reset custom foundations.
 	//     Each staged run touches ONLY its layer, so it never re-runs buildTokens (which would revert brand).
@@ -190,7 +190,7 @@ async function main() {
 	ok(REG.colors.get("brand/brand")!.hex !== brandBefore, "document run must apply its token overlay (brand → green)")
 	ok(MASTERS.has("DocBadge") && MASTERS.has("Button"), "document run must ADD its component, base preserved")
 	ok(PAGES.has("DocPage"), "document run must build its page")
-	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "document run must NOT remove the base Sample page")
+	ok(figma.root.children.some((p: any) => p.name === "DSG · Candidate Pipeline"), "document run must NOT remove the base Candidate Pipeline page")
 	ok(rS.pages!.unresolved.length === 0, "document page must resolve its OWN component + base Button, unresolved=" + JSON.stringify(rS.pages!.unresolved))
 
 	// T — SESSION RESTORE (rehydration): closing/reopening the plugin kills the registries but the

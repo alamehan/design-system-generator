@@ -4,15 +4,15 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        a1cee79b34167dfc
-FILES       114
+ROOT        ea59ab0a59df5eb5
+FILES       113
 COMPONENTS  33 (files: 35)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs, Avatar, InfoBlock, Pagination, TableColumn, TableRow, PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard
-PAGES       2  Sample, Gradients
+PAGES       1  CandidatePipeline
 
 --- manifest (sha256[16]  path) ---
-ddd9a601034ba3ae  CLAUDE.md
-cdf832c42b15797f  README.md
-ead2d89a54ef8480  design/README.md
+c3f5ea658a95f041  CLAUDE.md
+789eb31b217a3689  README.md
+5d6c2320fa3afeca  design/README.md
 28f8bc121c1bb555  design/components/_form-control.ts
 5a33d64a99e9a562  design/components/_form-input.ts
 5e909bf7a8aa7f49  design/components/app-bar.ts
@@ -44,7 +44,7 @@ d4c77d378bb365f0  design/components/sidebar.ts
 10222da87a119b70  design/components/split-button.ts
 f7a4f78ef6925d16  design/components/status-chip.ts
 733556a5c54c6063  design/components/stepper.ts
-0041c0ae67ab9dd3  design/components/table-column.ts
+1ebbee463fdec5c3  design/components/table-column.ts
 a9b9bd09e76baebc  design/components/table-row.ts
 f8c0914ac3dcc009  design/components/tabs.ts
 28a2e6258363ed6f  design/components/textarea.ts
@@ -58,9 +58,8 @@ a9be06b8d7dbbe23  design/foundations/paint-styles.ts
 590b1ad0c64dd4c0  design/foundations/typography.ts
 fa139700fdea22e9  design/index.ts
 39c07940cab27c16  design/meta.ts
-6863d764843a7533  design/pages/gradients.ts
-fd8ddd39ddc72b35  design/pages/index.ts
-f3c392edd3ce99ee  design/pages/sample.ts
+79b39c662fea8368  design/pages/candidate-pipeline.ts
+e77b171838a3fb1e  design/pages/index.ts
 cba687f7950cff10  design/templates/README.md
 140b674210b282f3  design/templates/component-composite.ts
 08af46ac776093c2  design/templates/component-single.ts
@@ -74,7 +73,7 @@ c56cc95ee8136a26  docs/04-figma-api.md
 a835d207ab056281  docs/05-verification.md
 1bf9db8bcd1432a7  docs/06-roadmap.md
 0027027bf548a92e  docs/07-full-system-map.md
-551641a02ac5c71d  docs/08-coverage-map.md
+45239264a36decfe  docs/08-coverage-map.md
 ec009e55ed447fc0  docs/MEMORY-AND-PLAN.md
 a2a4387912bdcd6f  examples/presets.ts
 33e6f5477883fc1a  examples/toy.json
@@ -106,7 +105,7 @@ b734e29e37c1f319  src/registry.ts
 724df88fd41ef51e  src/render/color.ts
 e7814ea59300e81e  src/render/layout.ts
 75afa05537cc2696  src/render/showcase.ts
-c3caa13c60729b46  src/render/specnode.ts
+ad4b25e9c71a7d03  src/render/specnode.ts
 813d90ace912ab66  src/schema.ts
 a685a08317d446d6  src/ui-preview.ts
 372d0560c10a9093  test/assert-bindings.ts
@@ -120,7 +119,7 @@ e9379e380cd5a22c  test/assert-showcase.ts
 cb72720792e56ff6  test/assert-tokens.ts
 f48bc96ba3e538c8  test/assert-variant-layout.ts
 54e344813bd564b9  test/harness.ts
-b6275cf869c1295f  test/preview.ts
-7c2b6d7d7aa77c4c  test/staged.ts
+f3480275da1a770f  test/preview.ts
+97893f68dc595436  test/staged.ts
 bfcf637458f912f3  tsconfig.json
-f6ae4cde19861a13  ui.html
+c9fb3f7481f0db19  ui.html

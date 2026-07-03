@@ -244,6 +244,8 @@ instance { component, props?, overrides?, iconColor?, iconSize?, recolor?, hide?
 
 **Field conventions** (every token value carries a literal fallback):
 - `width`: `"hug"` (default) · `"fill"` (fill parent's main axis) · `<number>` (fixed px)
+- `height`: `"fill"` — the vertical twin (stretch to a row's height / grow in a column); e.g. the
+  full-height Sidebar rail on a 1366×768 page canvas
 - `align`: `[primary, counter]` — each `"MIN"|"CENTER"|"MAX"|"SPACE_BETWEEN"`
 - `pad`: `[vToken, hToken]` · `gap`: `[token, pxFallback]` · `radius`: `[token, pxFallback]`
 - `fill`: `[colorToken, hexFallback]`

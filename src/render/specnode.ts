@@ -70,6 +70,10 @@ export async function applyFrame(f: any, node: any): Promise<void> {
 		if (!c) continue
 		const opts: any = {}
 		if (ch.width === "fill") opts.fillW = true
+		// height:"fill" — the vertical twin of width:"fill" (add() always supported fillH; this
+		// wires it from data). In a ROW parent it stretches the child to the row's height (a
+		// full-height Sidebar rail); in a COL parent it grows to the leftover height.
+		if (ch.height === "fill") opts.fillH = true
 		if (ch.grow != null) opts.grow = ch.grow
 		add(f, c, opts)
 	}

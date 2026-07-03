@@ -58,6 +58,7 @@ Body sebuah variant komponen (atau page) adalah pohon **SpecNode**. Satu rendere
 
 **Konvensi field (SETIAP nilai token wajib bawa fallback literal):**
 - `width`: `"hug"` (default) · `"fill"` (isi sumbu utama parent) · `<number>` (px tetap)
+- `height`: `"fill"` — kembaran vertikalnya (meregang setinggi row / tumbuh mengisi sisa kolom); contoh: rail Sidebar full-height di kanvas page 1366×768
 - `align`: `[primary, counter]` — tiap `"MIN"|"CENTER"|"MAX"|"SPACE_BETWEEN"`
 - `pad`: `[vToken, hToken]` · `gap`: `[token, pxFallback]` · `radius`: `[token, pxFallback]`
 - `fill`: `[colorToken, hexFallback]`

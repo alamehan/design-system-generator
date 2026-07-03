@@ -708,6 +708,7 @@
       if (!c) continue;
       const opts = {};
       if (ch.width === "fill") opts.fillW = true;
+      if (ch.height === "fill") opts.fillH = true;
       if (ch.grow != null) opts.grow = ch.grow;
       add(f, c, opts);
     }
@@ -4111,6 +4112,7 @@
     kind: "frame",
     dir: "col",
     width: W3,
+    minHeight: 76,
     align: [center ? "CENTER" : "MIN", center ? "CENTER" : "MIN"],
     gap: ["space/sm", 8],
     pad: ["space/sm", "space/sm"],
@@ -4147,7 +4149,7 @@
         kind: "frame",
         dir: "col",
         width: W3,
-        minHeight: 48,
+        minHeight: 76,
         align: ["CENTER", "CENTER"],
         radius: ["radius/md", 6],
         fill: ["brand/brand-surface-soft", "#DBEAFE"],
@@ -5005,98 +5007,231 @@
     candidate_card_default
   ];
 
-  // design/pages/sample.ts
-  var sample_default = {
-    name: "Sample",
-    node: {
-      kind: "frame",
-      dir: "col",
-      width: 400,
-      align: ["MIN", "MIN"],
-      pad: ["space/xxl", "space/xxl"],
-      gap: ["space/lg", 12],
-      fill: ["system/surface-soft", "#F9FAFB"],
-      children: [
-        {
-          kind: "frame",
-          dir: "row",
-          width: "fill",
-          align: ["SPACE_BETWEEN", "CENTER"],
-          children: [
-            { kind: "text", value: "Settings", style: "title/md", color: "system/text-head" },
-            { kind: "instance", component: "IconButton" }
-          ]
-        },
-        {
-          kind: "frame",
-          dir: "col",
-          width: "hug",
-          align: ["MIN", "MIN"],
-          gap: ["space/3xs", 2],
-          children: [
-            { kind: "text", value: "Ada Byron", style: "body/md-bold", color: "system/text-head" },
-            { kind: "text", value: "Product Designer", style: "body/sm", color: "system/text-mute" }
-          ]
-        },
-        {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          gap: ["space/xs", 6],
-          children: [
-            { kind: "instance", component: "Chip", props: { style: "Colored", type: "MD-1" }, overrides: { text: "Pro" } },
-            { kind: "instance", component: "Chip", props: { style: "Gradient", type: "MD-1" }, overrides: { text: "Verified" } }
-          ]
-        },
-        { kind: "instance", component: "FormInputUsed", props: { type: "Basic", state: "Inactive" }, overrides: { text: "Display name" } },
-        { kind: "instance", component: "FormControlMaster", props: { type: "CheckboxSelected", state: "Enabled" }, overrides: { text: "Email me product updates" } },
-        { kind: "instance", component: "FormControlMaster", props: { type: "SwitchSelected", state: "Enabled" }, overrides: { text: "Two-factor authentication" } },
-        {
-          kind: "frame",
-          dir: "row",
-          width: "hug",
-          gap: ["space/sm", 8],
-          children: [
-            { kind: "instance", component: "Button", props: { type: "Filled" }, overrides: { text: "Save changes" } },
-            { kind: "instance", component: "Button", props: { type: "Outlined" }, overrides: { text: "Cancel" } }
-          ]
-        },
-        { kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "Settings saved" } }
-      ]
-    }
-  };
-
-  // design/pages/gradients.ts
-  var swatch = (name) => ({
+  // design/pages/candidate-pipeline.ts
+  var ico9 = (glyph, ink, size = 16) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
+  var ctxChip = (glyph, label2) => ({
     kind: "frame",
     dir: "row",
     width: "hug",
     align: ["MIN", "CENTER"],
-    gap: ["space/sm", 12],
-    children: [
-      { kind: "box", w: 200, h: 44, radius: ["radius/md", 8], gradient: name },
-      { kind: "text", value: name, style: "body/md-bold", color: "system/text-head" }
-    ]
+    gap: ["space/xs", 6],
+    pad: ["space/xs", "space/sm"],
+    radius: ["radius/md", 6],
+    fill: ["system/surface-strong", "#F3F4F6"],
+    children: [ico9(glyph, "system/text-body", 14), { kind: "text", value: label2, style: "body/sm-bold", color: "system/text-head" }]
   });
-  var gradients_default = {
-    name: "Gradients",
+  var selectPill = (marker, label2) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/sm", 8],
+    pad: ["space/xs", "space/sm"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-medium", "stroke/thin", "#DBDEE3", 1],
+    children: [marker, { kind: "text", value: label2, style: "body/md-bold", color: "system/text-head" }, ico9("chevron-down", "system/text-mute", 14)]
+  });
+  var actionDrop = (label2) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: ["space/sm", 8],
+    pad: ["space/xs", "space/sm"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+    children: [{ kind: "text", value: label2, style: "body/md-bold", color: "brand/brand" }, ico9("chevron-down", "brand/brand", 16)]
+  });
+  var iconChip = (glyph) => ({
+    kind: "frame",
+    dir: "row",
+    width: 36,
+    minHeight: 36,
+    align: ["CENTER", "CENTER"],
+    radius: ["radius/md", 6],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
+    children: [ico9(glyph, "brand/brand", 16)]
+  });
+  var cell3 = (children, center = false) => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    minHeight: 48,
+    align: [center ? "CENTER" : "MIN", "CENTER"],
+    gap: ["space/xs", 6],
+    pad: ["space/xs", "space/md"],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    children
+  });
+  var matchCell = (pct, tone) => cell3([
+    {
+      kind: "frame",
+      dir: "row",
+      width: "hug",
+      align: ["CENTER", "CENTER"],
+      pad: ["space/3xs", "space/sm"],
+      radius: ["radius/full", 9999],
+      fill: [`semantic/${tone}-surface-soft`, "#DCFCE7"],
+      stroke: [`semantic/${tone}`, "stroke/thin", "#22C55E", 1],
+      children: [{ kind: "text", value: pct, style: "label/sm-bold", color: `semantic/${tone}-strong` }]
+    },
+    { kind: "text", value: "View", style: "body/sm-bold", color: "brand/brand" }
+  ]);
+  var statusCell = (label2, type) => cell3([
+    { kind: "instance", component: "StatusChip", props: { type }, overrides: { text: label2 } }
+  ]);
+  var tcol = (w, header4, cells) => ({
+    kind: "frame",
+    dir: "col",
+    width: w,
+    align: ["MIN", "MIN"],
+    children: [__spreadProps(__spreadValues({}, header4), { width: "fill" }), ...cells.map((c) => __spreadProps(__spreadValues({}, c), { width: "fill" }))]
+  });
+  var tc = (type, title3) => __spreadValues({ kind: "instance", component: "TableColumn", props: { type } }, title3 ? { overrides: { text: title3 } } : {});
+  var tr = (type, text) => __spreadValues({ kind: "instance", component: "TableRow", props: { type } }, text ? { overrides: { text } } : {});
+  var band = (children) => ({
+    kind: "frame",
+    dir: "row",
+    width: "fill",
+    align: ["SPACE_BETWEEN", "CENTER"],
+    gap: ["space/lg", 12],
+    pad: ["space/sm", "space/lg"],
+    radius: ["radius/lg", 8],
+    fill: ["neutral/pure-white", "#FFFFFF"],
+    stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
+    children
+  });
+  var cluster = (children, gapTok = ["space/sm", 8]) => ({
+    kind: "frame",
+    dir: "row",
+    width: "hug",
+    align: ["MIN", "CENTER"],
+    gap: gapTok,
+    children
+  });
+  var candidate_pipeline_default = {
+    name: "Candidate Pipeline",
     node: {
       kind: "frame",
-      dir: "col",
-      width: "hug",
+      dir: "row",
+      width: 1366,
+      minHeight: 768,
       align: ["MIN", "MIN"],
-      pad: ["space/xxl", "space/xxl"],
-      gap: ["space/sm", 12],
-      fill: ["system/surface-soft", "#F9FAFB"],
+      fill: ["neutral/pure-white", "#FFFFFF"],
       children: [
-        { kind: "text", value: "Gradient paint styles", style: "title/md", color: "system/text-head" },
-        ...paint_styles_default.map((g) => swatch(g.name))
+        // full-height rail (60px hug) — stretches to the page height
+        { kind: "instance", component: "Sidebar", height: "fill" },
+        {
+          kind: "frame",
+          dir: "col",
+          width: "fill",
+          align: ["MIN", "MIN"],
+          children: [
+            { kind: "instance", component: "AppBar", width: "fill" },
+            {
+              kind: "frame",
+              dir: "col",
+              width: "fill",
+              height: "fill",
+              align: ["MIN", "MIN"],
+              gap: ["space/lg", 12],
+              pad: ["space/xl", "space/xl"],
+              fill: ["system/surface-soft", "#F9FAFB"],
+              children: [
+                // ── context bar: job chips LEFT · urgency + actions RIGHT ─────────────
+                band([
+                  cluster([ctxChip("folder", "Job ID: 11442"), ctxChip("user", "Needed: 10"), ctxChip("alert-triangle", "Lack: 2")]),
+                  cluster([
+                    selectPill({ kind: "box", w: 10, h: 10, radius: ["radius/full", 9999], fill: ["semantic/error", "#EF4444"] }, "Urgent"),
+                    selectPill(ico9("bolt", "semantic/error", 14), "Hard"),
+                    actionDrop("Action"),
+                    iconChip("layout-grid"),
+                    {
+                      kind: "frame",
+                      dir: "row",
+                      width: 36,
+                      minHeight: 36,
+                      align: ["CENTER", "CENTER"],
+                      radius: ["radius/md", 6],
+                      fill: ["semantic/error-surface-soft", "#FEE2E2"],
+                      children: [ico9("x", "semantic/error", 16)]
+                    }
+                  ])
+                ]),
+                // ── pipeline: job identity + stage bar ────────────────────────────────
+                band([
+                  {
+                    kind: "frame",
+                    dir: "col",
+                    width: "hug",
+                    align: ["MIN", "MIN"],
+                    gap: ["space/3xs", 2],
+                    children: [
+                      { kind: "text", value: "Project Manager", style: "title/md-bold", color: "system/text-head" },
+                      { kind: "text", value: "PT. Huawei Device", style: "body/sm", color: "system/text-mute" }
+                    ]
+                  },
+                  { kind: "instance", component: "Stepper", props: { type: "Stages" } }
+                ]),
+                // ── toolbar: bulk + toggle LEFT · pagination CENTER · view controls RIGHT ─
+                band([
+                  cluster([
+                    actionDrop("Bulk Action"),
+                    cluster([
+                      { kind: "instance", component: "FormControlMaster", props: { type: "SwitchUnselected", state: "Enabled" }, hide: ["TEXT"] },
+                      { kind: "text", value: "Recommended", style: "body/md-bold", color: "system/text-head" }
+                    ], ["space/xs", 6])
+                  ], ["space/lg", 12]),
+                  { kind: "instance", component: "Pagination", props: { type: "Compact" } },
+                  cluster([iconChip("arrow-right"), iconChip("loader-2"), iconChip("settings"), iconChip("layout-grid")], ["space/xs", 6])
+                ]),
+                // ── the data table: 7 column stacks (56+96+240+240+180+240+226 = 1278) ──
+                {
+                  kind: "frame",
+                  dir: "row",
+                  width: "fill",
+                  align: ["MIN", "MIN"],
+                  radius: ["radius/lg", 8],
+                  children: [
+                    tcol(56, tc("OnlyCheckbox"), [tr("OnlyCheckbox"), tr("OnlyCheckbox"), tr("OnlyCheckbox")]),
+                    tcol(96, tc("OnlyTitle", "Photo"), [tr("OnlyPhoto"), tr("OnlyPhoto"), tr("OnlyPhoto")]),
+                    tcol(240, tc("FullSearch", "Candidate Name"), [
+                      tr("TextLink", "Drew Cano Bowo"),
+                      tr("TextLink", "Rosalee Melvin Sari"),
+                      tr("TextLink", "Joshua Wilson Rizky")
+                    ]),
+                    tcol(240, tc("FullSearch", "Last Position"), [
+                      tr("TextOnly", "Project Coordinator"),
+                      tr("TextOnly", "Program Manager"),
+                      tr("TextOnly", "Agile Coach")
+                    ]),
+                    tcol(180, tc("FullSelect", "Matching"), [
+                      matchCell("95%", "success"),
+                      matchCell("79%", "warning"),
+                      matchCell("55%", "error")
+                    ]),
+                    tcol(240, tc("FullSelect", "Status"), [
+                      statusCell("Applied", "Default"),
+                      statusCell("Submit to KAM", "Info"),
+                      statusCell("Hired", "Success")
+                    ]),
+                    tcol(226, tc("OnlyTitle", "Action"), [tr("ActionDropdown"), tr("ActionDropdown"), tr("ActionDropdown")])
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       ]
     }
   };
 
   // design/pages/index.ts
-  var pages_default = [sample_default, gradients_default];
+  var pages_default = [candidate_pipeline_default];
 
   // design/index.ts
   var design_default = { meta: meta_default, tokens: foundations_default, components: components_default, pages: pages_default };

@@ -44,6 +44,16 @@ async function main() {
 	ok(all.tokens!.colors.length === REG.colors.size, "token summary colors must equal REG (engine output)")
 	ok(all.tokens!.gradients.length > 0 && all.tokens!.gradients[0].css.indexOf("linear-gradient") === 0, "gradient summary must be a linear-gradient css")
 
+	// A2 — the full-page CANVAS CONTRACT: exactly 1366 wide, ≥768 tall, sidebar stretches full height
+	const pipe = all.pages!.find((p) => p.name === "Candidate Pipeline")
+	ok(!!pipe && !!pipe.view, "Candidate Pipeline page must render")
+	if (pipe && pipe.view) {
+		ok(pipe.view.style.width === "1366px", "page canvas must be exactly 1366px wide, got " + pipe.view.style.width)
+		ok(pipe.view.style.minHeight === "768px", "page canvas must have a 768px height floor, got " + pipe.view.style.minHeight)
+		const rail = (pipe.view.children || [])[0]
+		ok(!!rail && rail.style.alignSelf === "stretch", 'Sidebar rail must stretch the page height (height:"fill")')
+	}
+
 	// B — Button Filled/Default: flex row, engine-resolved brand background, bold label, 2 real glyphs
 	const btn = all.components!.find((c) => c.name === "Button")
 	ok(!!btn, "Button must be in the model")

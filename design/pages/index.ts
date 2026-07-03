@@ -7,7 +7,8 @@
 //   3. Compose with `instance` nodes that reference component names from design/components.
 //   4. Run `npm run check`.
 
-import Sample from "./sample"
-import Gradients from "./gradients"
+// (The early "Sample" and "Gradients" demo pages were retired once the real full-page samples
+// started — Fase C8. Recoverable via git history if ever needed.)
+import CandidatePipeline from "./candidate-pipeline"
 
-export default [Sample, Gradients]
+export default [CandidatePipeline]
