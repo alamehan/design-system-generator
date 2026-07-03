@@ -118,14 +118,23 @@ status + a "✓ generated" badge, and **⚡ Generate all** as the fourth card at
   in `src/render/*`. `src/preview/stub-extras.ts` adds `createNodeFromSvg` + `rescale` onto the preview's
   stub INSTANCE only (the shared harness stub is untouched; glyphs are recovered from the `icon:<glyph>`
   node name since `deepClone` copies only scalars; `rescale` bakes the scale into the tree so it survives
-  instancing). Scope control = **Document · All**: **Document (default) mirrors the user's JSON across
-  all three layers at once** — its tokens (engine-resolved, filtered by name), its components, its pages;
-  exactly what ⚡ Generate commits ("I typed it, I see it"). **All** = the whole merged system (base ⊕
-  document). The preview re-renders live on edit (debounced) + **▸ Run preview** (Ctrl+Enter) vs the
-  separate **⚡ Generate to Figma**.
-- **Builder**: paste-ready snippets — mode *Insert* (SpecNode blocks / component / page items → multi-line
-  at the cursor, indent- and comma-aware, auto-Format when the result parses) and mode *Merge* (presets +
-  token snippets → `mergeOverlays` in `src/schema.ts`: mergeDoc semantics on two PARTIAL docs).
+  instancing). **The preview follows the FILE, not just the base**: `main.ts` ships `canvasTokens`
+  (`rehydrate.liveTokensOverlay` — the live foundations read back as a schema-shaped tokens overlay,
+  aliases as primitive NAMES) in `init` AND after every run; the model merges base ⊕ canvas ⊕ doc, so a
+  generated brand→green previews green immediately (this was a real bug: preview stayed base-blue).
+  Scope control (labels: **My changes · Everything**; values `document`/`all`): **document (default)
+  mirrors the user's JSON across all three layers at once** — its tokens (engine-resolved, filtered by
+  name), its components, its pages; exactly what ⚡ Generate commits ("I typed it, I see it").
+  **all** = the whole merged system. Re-renders live on edit (debounced) + **↻ Refresh** (Ctrl+Enter) vs
+  the separate **⚡ Generate to Figma**. A permanent plain-language **status bar** (`#pvStatus`) always
+  says WHAT is shown or WHY not (empty doc → a rich empty-state panel with action buttons; invalid JSON →
+  "paused at line:col", last good render kept) — the tiny hint line was the #1 "why is it empty?" source.
+  First run seeds the editor with a tiny WORKING example doc (`EXAMPLE_DOC`) instead of an empty skeleton.
+- **Builder**: two deliberate interactions — **“+ Add”** MERGES ready-made pieces (presets / tokens /
+  components / pages → `mergeOverlays` in `src/schema.ts`: mergeDoc semantics on two PARTIAL docs; always
+  valid JSON, lands in the right section regardless of cursor — the foolproof path) and **“Insert”** for
+  SpecNode BLOCKS only (frame/text/icon/… at the cursor, indent- and comma-aware, auto-Format — the
+  power-user path for editing inside a component's `children`).
 
 The UI posts `{ type:"run", stage, kind, overlay }` (`kind` = `base` | `custom`) to `src/main.ts`.
 Advanced Generate sends `stage:"document"` → `runCustomDocument` in `src/pipeline.ts` (commit exactly
@@ -171,6 +180,17 @@ a **confirmation modal** before every run (Esc closes modals), and **English** t
   in `init`) and listed in the Advanced Builder's "Presets (merge into doc)" group. Input is **JSON** (the
   Figma sandbox can't `eval` TS). `test/staged.ts` asserts every preset passes `checkDoc` so a broken
   sample can never ship. (The `scope` field remains as metadata.)
+- **Session restore** (`src/rehydrate.ts`): the registries are per-session memory but the canvas
+  outlives them. On `ready`, `main.ts` rehydrates EMPTY registries from the LIVE document —
+  `rehydrateFoundations` reads the three collections by name (first-mode values; theme aliases resolved
+  through primitives; TYPO recovered from live text styles — reverse of `weightToStyle`; "Gradients/*"
+  paint styles) so **custom foundations keep their live values across a restart** (brand→green is read
+  back, not reset to base); `rehydrateComponents` restores MASTERS from the tagged "DSG · Components"
+  page's cards (`CARD_TAG` plugin-data; variant props parsed back from the `k=v, k=v` names our own
+  `propsToName` wrote). `init` then carries `existing` layer flags so the UI's gates and ✓ badges start
+  truthful. Rehydration NEVER clobbers a non-empty registry (running session wins). The same module's
+  **`liveTokensOverlay`** feeds the Advanced preview's `canvasTokens` (see the Preview bullet above);
+  `buildTokens` accepts a literal `"#hex"` as a semantic mode value so that read-back is lossless.
 
 > When you change anything here (merge semantics, a stage, a preset, the check), add/extend an assertion
 > in `test/staged.ts` and prove it by fault-injection — same discipline as the main harness. Preview
@@ -296,8 +316,9 @@ re-authored into `src/`, so those files were deleted — recoverable via `git lo
 - `design/` (the real product, pure-data TS): `index.ts` (master compose) · `meta.ts` ·
   `foundations/{primitives,semantic,dimensions,typography,effects}.ts` + `index.ts` ·
   `components/<name>.ts` + `index.ts` (registry) · `pages/<name>.ts` + `index.ts` · `README.md` (authoring).
-- `src/` (the engine): `main.ts` (entry: UI message handler — init/saveDraft/resize/Run-stage + overlay
-  merge) · `pipeline.ts` (base `runAll`/`runFoundations`/`runComponents`/`runPages` + additive `runCustomFoundations`/`runCustomComponents`/`runCustomPages`) · `schema.ts`
+- `src/` (the engine): `main.ts` (entry: UI message handler — init [+ session restore]/saveDraft/resize/
+  Run-stage + overlay merge) · `pipeline.ts` (base `runAll`/`runFoundations`/`runComponents`/`runPages` + additive `runCustomFoundations`/`runCustomComponents`/`runCustomPages`/`runCustomDocument` + `overlayLayers`) ·
+  `rehydrate.ts` (session restore: live variables/styles → REG/TYPO, tagged cards → MASTERS) · `schema.ts`
   (validate + collectTokenRefs + `mergeDoc` + `mergeOverlays` + `checkDoc`) · `registry.ts` (REG/CFG/TYPO/MASTERS/PAGES) ·
   `figma-stub.ts` (harness + UI-preview only; never in code.js) · `render/{color,layout,specnode}.ts` ·
   `passes/{tokens,components,pages}.ts` · `preview/{stub-extras,view,model}.ts` (Advanced-tab preview:

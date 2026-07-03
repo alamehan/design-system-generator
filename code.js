@@ -1249,9 +1249,9 @@
       themeColl = reuseColl("2. Theme") || figma.variables.createVariableCollection("2. Theme");
       themeModeIds = setupModes(themeColl, themeModes);
     }
+    const refHex = (ref) => typeof ref === "string" && ref.charAt(0) === "#" ? ref : (prims.color || {})[ref] || "#000000";
     for (const [name, byMode] of Object.entries(tokens.semantic || {})) {
-      const firstRef = byMode[themeModes[0]];
-      const fallbackHex = (prims.color || {})[firstRef] || "#000000";
+      const fallbackHex = refHex(byMode[themeModes[0]]);
       if (themeColl) {
         const v7 = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR");
         try {
@@ -1263,7 +1263,7 @@
           const tgt = primVar.get(ref);
           try {
             if (tgt) v7.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt));
-            else v7.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"));
+            else v7.setValueForMode(themeModeIds[i], hexToRgb(refHex(ref)));
           } catch (e) {
           }
         });
@@ -1577,6 +1577,274 @@
     if (layers.components) report.components = (await runCustomComponents(base, overlay)).components;
     if (layers.pages) report.pages = (await runCustomPages(base, overlay)).pages;
     return report;
+  }
+
+  // src/rehydrate.ts
+  function rgbToHex(c) {
+    const to = (v7) => Math.round(Math.max(0, Math.min(1, Number(v7) || 0)) * 255).toString(16).padStart(2, "0");
+    return ("#" + to(c.r) + to(c.g) + to(c.b)).toUpperCase();
+  }
+  function styleToWeight(style) {
+    if (/semi\s?bold/i.test(style)) return 600;
+    if (/bold/i.test(style)) return 700;
+    if (/medium/i.test(style)) return 500;
+    return 400;
+  }
+  async function ensurePagesLoaded2() {
+    try {
+      if (typeof figma !== "undefined" && typeof figma.loadAllPagesAsync === "function")
+        await figma.loadAllPagesAsync();
+    } catch (e) {
+    }
+  }
+  function firstModeValue(v7, coll) {
+    const vals = v7.valuesByMode || {};
+    const modeId = coll && coll.modes && coll.modes[0] && coll.modes[0].modeId;
+    if (modeId !== void 0 && vals[modeId] !== void 0) return vals[modeId];
+    const keys = Object.keys(vals);
+    return keys.length ? vals[keys[0]] : void 0;
+  }
+  async function rehydrateFoundations(schema) {
+    await ensurePagesLoaded2();
+    const colls = await localCollections();
+    const prim = colls.find((c) => c && c.name === "1. Primitives");
+    const theme = colls.find((c) => c && c.name === "2. Theme");
+    const dims = colls.find((c) => c && c.name === "3. Dimensions");
+    if (!prim && !theme && !dims) return null;
+    const textStyles = await localTextStyles();
+    REG.reset();
+    TYPO.clear();
+    CFG.sans = schema && schema.meta && schema.meta.fonts && schema.meta.fonts.sans || "Inter";
+    CFG.mono = schema && schema.meta && schema.meta.fonts && schema.meta.fonts.mono || "Roboto Mono";
+    const vars = await localVariables();
+    const inColl = (v7, coll) => !!coll && v7 && v7.variableCollectionId === coll.id;
+    const primHexById = /* @__PURE__ */ new Map();
+    for (const v7 of vars) {
+      if (!inColl(v7, prim)) continue;
+      try {
+        const val = firstModeValue(v7, prim);
+        if (v7.resolvedType === "COLOR" && val && typeof val === "object" && !val.type) {
+          const hex = rgbToHex(val);
+          primHexById.set(v7.id, hex);
+          REG.colors.set(v7.name, { hex, variable: v7 });
+        } else if (v7.resolvedType === "FLOAT" && typeof val === "number") {
+          REG.numbers.set(v7.name, { value: val, variable: v7 });
+        }
+      } catch (e) {
+      }
+    }
+    for (const v7 of vars) {
+      try {
+        if (inColl(v7, theme)) {
+          const val = firstModeValue(v7, theme);
+          let hex = "#000000";
+          if (val && val.type === "VARIABLE_ALIAS") hex = primHexById.get(val.id) || "#000000";
+          else if (val && typeof val === "object") hex = rgbToHex(val);
+          REG.colors.set(v7.name, { hex, variable: v7 });
+        } else if (inColl(v7, dims)) {
+          const val = firstModeValue(v7, dims);
+          if (typeof val === "number") REG.numbers.set(v7.name, { value: val, variable: v7 });
+        }
+      } catch (e) {
+      }
+    }
+    for (const st of textStyles) {
+      try {
+        REG.textStyles.set(st.name, st.id);
+        const fam = st.fontName && st.fontName.family;
+        TYPO.set(st.name, {
+          family: fam === CFG.mono ? "mono" : "sans",
+          weight: styleToWeight(st.fontName && st.fontName.style || ""),
+          size: typeof st.fontSize === "number" ? st.fontSize : 14,
+          line: st.lineHeight && st.lineHeight.unit === "PIXELS" && typeof st.lineHeight.value === "number" ? st.lineHeight.value : Math.round((typeof st.fontSize === "number" ? st.fontSize : 14) * 14 / 10)
+        });
+      } catch (e) {
+      }
+    }
+    for (const es of await localEffectStyles()) {
+      try {
+        REG.effectStyles.set(es.name, es.id);
+      } catch (e) {
+      }
+    }
+    for (const ps of await localPaintStyles()) {
+      try {
+        if (typeof ps.name === "string" && ps.name.indexOf("Gradients/") === 0)
+          REG.paintStyles.set(ps.name.slice("Gradients/".length), { id: ps.id, paint: (ps.paints || [])[0] || null });
+      } catch (e) {
+      }
+    }
+    return {
+      colors: REG.colors.size,
+      numbers: REG.numbers.size,
+      textStyles: REG.textStyles.size,
+      effectStyles: REG.effectStyles.size,
+      paintStyles: REG.paintStyles.size
+    };
+  }
+  function parseVariantProps(name) {
+    const props = {};
+    for (const part of String(name || "").split(", ")) {
+      const i = part.indexOf("=");
+      if (i <= 0) return {};
+      props[part.slice(0, i).trim()] = part.slice(i + 1);
+    }
+    return props;
+  }
+  function findMasterIn(card2) {
+    let single2 = null;
+    const queue = [card2];
+    while (queue.length) {
+      const n = queue.shift();
+      if (!n) continue;
+      if (n.type === "COMPONENT_SET") return n;
+      if (n.type === "COMPONENT" && !single2) single2 = n;
+      for (const ch of n.children || []) queue.push(ch);
+    }
+    return single2;
+  }
+  async function rehydrateComponents() {
+    await ensurePagesLoaded2();
+    let page = null;
+    try {
+      for (const pg of figma.root.children) {
+        if (pg && pg.name === "DSG \xB7 Components" && typeof pg.getPluginData === "function" && pg.getPluginData(TAG) === "1") {
+          page = pg;
+          break;
+        }
+      }
+    } catch (e) {
+    }
+    if (!page) return null;
+    const names = [];
+    for (const card2 of page.children || []) {
+      let name = "";
+      try {
+        name = typeof card2.getPluginData === "function" ? card2.getPluginData(CARD_TAG) : "";
+      } catch (e) {
+      }
+      if (!name) continue;
+      const master = findMasterIn(card2);
+      if (!master) continue;
+      let variants2;
+      if (master.type === "COMPONENT_SET")
+        variants2 = (master.children || []).filter((ch) => ch && ch.type === "COMPONENT").map((ch) => ({ props: parseVariantProps(ch.name), component: ch }));
+      else variants2 = [{ props: parseVariantProps(master.name), component: master }];
+      if (!variants2.length) continue;
+      MASTERS.set(name, { node: master, variants: variants2 });
+      names.push(name);
+    }
+    return names.length ? { built: names.length, names } : null;
+  }
+  function rgbaToHex(c) {
+    const to = (v7) => Math.round(Math.max(0, Math.min(1, Number(v7) || 0)) * 255).toString(16).padStart(2, "0");
+    const a = c && typeof c.a === "number" && c.a < 1 ? to(c.a) : "";
+    return ("#" + to(c && c.r) + to(c && c.g) + to(c && c.b) + a).toUpperCase();
+  }
+  async function liveTokensOverlay(schema) {
+    await ensurePagesLoaded2();
+    const colls = await localCollections();
+    const prim = colls.find((c) => c && c.name === "1. Primitives");
+    const theme = colls.find((c) => c && c.name === "2. Theme");
+    const dims = colls.find((c) => c && c.name === "3. Dimensions");
+    if (!prim && !theme && !dims) return null;
+    const vars = await localVariables();
+    const inColl = (v7, coll) => !!coll && v7 && v7.variableCollectionId === coll.id;
+    const out = {};
+    const primColors = {};
+    const primNumbers = {};
+    const primNameById = /* @__PURE__ */ new Map();
+    for (const v7 of vars) {
+      if (!inColl(v7, prim)) continue;
+      try {
+        const val = firstModeValue(v7, prim);
+        if (v7.resolvedType === "COLOR" && val && typeof val === "object" && !val.type) {
+          primColors[v7.name] = rgbToHex(val);
+          primNameById.set(v7.id, v7.name);
+        } else if (v7.resolvedType === "FLOAT" && typeof val === "number") primNumbers[v7.name] = val;
+      } catch (e) {
+      }
+    }
+    if (Object.keys(primColors).length || Object.keys(primNumbers).length) {
+      out.primitives = {};
+      if (Object.keys(primColors).length) out.primitives.color = primColors;
+      if (Object.keys(primNumbers).length) out.primitives.number = primNumbers;
+    }
+    if (theme) {
+      const semantic = {};
+      for (const v7 of vars) {
+        if (!inColl(v7, theme)) continue;
+        try {
+          const byMode = {};
+          for (const m of theme.modes || []) {
+            const val = (v7.valuesByMode || {})[m.modeId];
+            if (val && val.type === "VARIABLE_ALIAS") byMode[m.name] = primNameById.get(val.id) || "#000000";
+            else if (val && typeof val === "object") byMode[m.name] = rgbToHex(val);
+          }
+          if (Object.keys(byMode).length) semantic[v7.name] = byMode;
+        } catch (e) {
+        }
+      }
+      if (Object.keys(semantic).length) out.semantic = semantic;
+    }
+    if (dims) {
+      const dimensions = {};
+      for (const v7 of vars) {
+        if (!inColl(v7, dims)) continue;
+        try {
+          const byMode = {};
+          for (const m of dims.modes || []) {
+            const val = (v7.valuesByMode || {})[m.modeId];
+            if (typeof val === "number") byMode[m.name] = val;
+          }
+          if (Object.keys(byMode).length) dimensions[v7.name] = byMode;
+        } catch (e) {
+        }
+      }
+      if (Object.keys(dimensions).length) out.dimensions = dimensions;
+    }
+    const mono = schema && schema.meta && schema.meta.fonts && schema.meta.fonts.mono;
+    const typography = {};
+    for (const st of await localTextStyles()) {
+      try {
+        if (typeof st.name !== "string" || st.name.indexOf("/") < 0) continue;
+        typography[st.name] = {
+          family: st.fontName && st.fontName.family === mono ? "mono" : "sans",
+          weight: styleToWeight(st.fontName && st.fontName.style || ""),
+          size: typeof st.fontSize === "number" ? st.fontSize : 14,
+          line: st.lineHeight && st.lineHeight.unit === "PIXELS" && typeof st.lineHeight.value === "number" ? st.lineHeight.value : Math.round((typeof st.fontSize === "number" ? st.fontSize : 14) * 14 / 10)
+        };
+      } catch (e) {
+      }
+    }
+    if (Object.keys(typography).length) out.typography = typography;
+    const effects = {};
+    for (const es of await localEffectStyles()) {
+      try {
+        if (typeof es.name !== "string" || es.name.indexOf("/") < 0) continue;
+        effects[es.name] = (es.effects || []).map((e) => ({
+          type: e.type || "DROP_SHADOW",
+          color: rgbaToHex(e.color || {}),
+          x: (e.offset || {}).x || 0,
+          y: (e.offset || {}).y || 0,
+          blur: e.radius || 0,
+          spread: e.spread || 0
+        }));
+      } catch (e) {
+      }
+    }
+    if (Object.keys(effects).length) out.effects = effects;
+    return Object.keys(out).length ? out : null;
+  }
+  async function detectExistingPages() {
+    await ensurePagesLoaded2();
+    try {
+      for (const pg of figma.root.children) {
+        if (pg && typeof pg.getPluginData === "function" && pg.getPluginData(TAG) === "1" && pg.name !== "DSG \xB7 Components") return true;
+      }
+    } catch (e) {
+    }
+    return false;
   }
 
   // design/meta.ts
@@ -3817,6 +4085,25 @@
   figma.ui.onmessage = async (msg) => {
     if (!msg || typeof msg.type !== "string") return;
     if (msg.type === "ready") {
+      try {
+        if (REG.colors.size === 0) await rehydrateFoundations(design_default);
+      } catch (e) {
+      }
+      try {
+        if (MASTERS.size === 0) await rehydrateComponents();
+      } catch (e) {
+      }
+      let pagesExist = false;
+      try {
+        pagesExist = await detectExistingPages();
+      } catch (e) {
+      }
+      const existing = { foundations: REG.colors.size > 0, components: MASTERS.size > 0, pages: pagesExist };
+      let canvasTokens = null;
+      try {
+        canvasTokens = await liveTokensOverlay(design_default);
+      } catch (e) {
+      }
       let draft = "";
       try {
         draft = String(await figma.clientStorage.getAsync("dsg.advancedDraft") || "");
@@ -3826,6 +4113,8 @@
         type: "init",
         baseDoc: design_default,
         draft,
+        existing,
+        canvasTokens,
         presets: presets_default.map((p) => ({ id: p.id, scope: p.scope, label: p.label, description: p.description, doc: p.doc }))
       });
       return;
@@ -3888,7 +4177,12 @@
           else if (stage === "pages") report = await runPages(design_default);
           else report = await runAll(design_default);
         }
-        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, message: summarizeReport(report, stage), warnings: check.warnings });
+        let canvasTokens = null;
+        try {
+          canvasTokens = await liveTokensOverlay(design_default);
+        } catch (e) {
+        }
+        figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, canvasTokens, message: summarizeReport(report, stage), warnings: check.warnings });
         figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done \u2713`);
       } catch (e) {
         const message = String(e && e.message || e);

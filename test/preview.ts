@@ -127,6 +127,17 @@ async function main() {
 			`Tabs ${t}: active (Elevated) tab root must stay WHITE, got ${firstTab && firstTab.style.background}`)
 	}
 
+	// I — LIVE CANVAS TOKENS: the preview must follow the FILE's current foundations, not the
+	//     pristine base (the "generated brand→green but the preview stayed blue" bug). main.ts
+	//     ships the canvas as a tokens overlay; the model merges base ⊕ live ⊕ doc.
+	const live = { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } }
+	const mLive = await buildPreviewModel(base, null, "all", live)
+	const btnLive = mLive.components!.find((c) => c.name === "Button")
+	const filledLive = btnLive!.variants.find((v) => v.label.indexOf("type=Filled") >= 0 && v.label.indexOf("state=Default") >= 0)
+	const liveGreen = rgbaOf(base.tokens.primitives.color["green/500"])
+	ok(!!filledLive && filledLive.view!.style.background === liveGreen,
+		`live canvas tokens must recolor the preview (Button → green ${liveGreen}), got ${filledLive && filledLive.view!.style.background}`)
+
 	// G — determinism: same input → byte-identical model
 	const g1 = JSON.stringify(await buildPreviewModel(base, overlay, "all"))
 	const g2 = JSON.stringify(await buildPreviewModel(base, overlay, "all"))

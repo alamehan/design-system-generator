@@ -31,7 +31,8 @@ function weightToStyle(w: number): string {
 }
 
 // ---- existing-local lookups (for idempotent reuse), async-first + feature-detected ----
-async function localCollections(): Promise<any[]> {
+// Exported: src/rehydrate.ts reads the same live locals to RESTORE a session's registries.
+export async function localCollections(): Promise<any[]> {
 	const v: any = typeof figma !== "undefined" && (figma as any).variables
 	if (!v) return []
 	try {
@@ -40,7 +41,7 @@ async function localCollections(): Promise<any[]> {
 	} catch {}
 	return []
 }
-async function localVariables(): Promise<any[]> {
+export async function localVariables(): Promise<any[]> {
 	const v: any = typeof figma !== "undefined" && (figma as any).variables
 	if (!v) return []
 	try {
@@ -49,21 +50,21 @@ async function localVariables(): Promise<any[]> {
 	} catch {}
 	return []
 }
-async function localTextStyles(): Promise<any[]> {
+export async function localTextStyles(): Promise<any[]> {
 	try {
 		if (typeof (figma as any).getLocalTextStylesAsync === "function") return await (figma as any).getLocalTextStylesAsync()
 		if (typeof (figma as any).getLocalTextStyles === "function") return (figma as any).getLocalTextStyles()
 	} catch {}
 	return []
 }
-async function localEffectStyles(): Promise<any[]> {
+export async function localEffectStyles(): Promise<any[]> {
 	try {
 		if (typeof (figma as any).getLocalEffectStylesAsync === "function") return await (figma as any).getLocalEffectStylesAsync()
 		if (typeof (figma as any).getLocalEffectStyles === "function") return (figma as any).getLocalEffectStyles()
 	} catch {}
 	return []
 }
-async function localPaintStyles(): Promise<any[]> {
+export async function localPaintStyles(): Promise<any[]> {
 	try {
 		if (typeof (figma as any).getLocalPaintStylesAsync === "function") return await (figma as any).getLocalPaintStylesAsync()
 		if (typeof (figma as any).getLocalPaintStyles === "function") return (figma as any).getLocalPaintStyles()
@@ -178,9 +179,12 @@ export async function buildTokens(schema: any): Promise<{
 		themeColl = reuseColl("2. Theme") || figma.variables.createVariableCollection("2. Theme")
 		themeModeIds = setupModes(themeColl, themeModes)
 	}
+	// A semantic mode value is normally a PRIMITIVE NAME (→ alias); a literal "#hex" is also
+	// accepted (used by rehydrate.liveTokensOverlay to read back a non-alias value losslessly).
+	const refHex = (ref: any) =>
+		typeof ref === "string" && ref.charAt(0) === "#" ? ref : (prims.color || {})[ref] || "#000000"
 	for (const [name, byMode] of Object.entries<any>(tokens.semantic || {})) {
-		const firstRef = byMode[themeModes[0]]
-		const fallbackHex = (prims.color || {})[firstRef] || "#000000"
+		const fallbackHex = refHex(byMode[themeModes[0]])
 		if (themeColl) {
 			const v = reuseVar(name, themeColl) || figma.variables.createVariable(name, themeColl, "COLOR")
 			try { v.scopes = ["ALL_FILLS", "STROKE_COLOR"] } catch {}
@@ -189,7 +193,7 @@ export async function buildTokens(schema: any): Promise<{
 				const tgt = primVar.get(ref)
 				try {
 					if (tgt) v.setValueForMode(themeModeIds[i], figma.variables.createVariableAlias(tgt))
-					else v.setValueForMode(themeModeIds[i], hexToRgb((prims.color || {})[ref] || "#000000"))
+					else v.setValueForMode(themeModeIds[i], hexToRgb(refHex(ref)))
 				} catch {}
 			})
 			REG.colors.set(name, { hex: String(fallbackHex), variable: v })

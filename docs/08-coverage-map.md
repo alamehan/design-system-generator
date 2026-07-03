@@ -49,6 +49,59 @@
   cek titik-identik → **cek overlap bounding-box** (fault-injected: yCur+=1 → red overlap).
 - Stub fidelity: (dari sesi sebelumnya) `visible` masuk SCALAR_KEYS deepClone.
 
+**UX REWORK ADVANCED + PREVIEW-IKUT-CANVAS (3 Jul, putaran 4) ✅ — dari feedback user pasca-eyeball:**
+- **Fix kecil:** kartu ⚡ Generate all di Core dikasih `margin-bottom: 20px` (nempel ke tepi bawah).
+- **BUG NYATA — preview tidak ikut canvas:** habis generate brand→green, preview Advanced tetap biru
+  (preview selalu merender base murni ⊕ dokumen). Fix: **`liveTokensOverlay`** di `src/rehydrate.ts` —
+  foundations LIVE dibaca balik sebagai overlay tokens ber-bentuk schema (primitives literal; semantic
+  per mode dengan alias → NAMA primitive; dimensions per mode; typography/effects dari style live yang
+  ber-"/"; paint-styles sengaja tidak [binding stop tak murah dibaca balik — base menang]). `main.ts`
+  mengirimnya sebagai `canvasTokens` di `init` DAN setelah TIAP run sukses → UI re-preview otomatis
+  (generate green → preview langsung green). Model preview merge **base ⊕ canvas ⊕ dokumen**; `checkDoc`
+  di editor juga pakai (token dari sesi lama tak lagi salah-warning). Enabler: `buildTokens` kini
+  menerima literal `"#hex"` sebagai nilai mode semantic (read-back lossless). Test: preview I (Button →
+  green via liveTokens), staged U (fidelity reconstruct + merge tetap valid); fault-injection 2×
+  (alias→hex → merah "PRIMITIVE NAMES"; merge diabaikan → merah "Button → green").
+- **UX rework Advanced (keluhan "bikin pusing / preview kadang kosong"):**
+  · **Status bar permanen** di atas kanvas preview — bahasa manusia: "Previewing your changes (2
+    components · 1 page) — updates live…" / "⏸ paused — JSON error di baris:kolom (render terakhir
+    ditahan)" / blocked. Hint kecil lama = sumber utama kebingungan, dihapus.
+  · **Empty-state besar** saat dokumen kosong: ikon + penjelasan + 3 tombol aksi (+ Load a tiny example /
+    Browse everything / 📖 Guide). Kosong tak pernah lagi terlihat seperti bug.
+  · **Editor first-run berisi contoh hidup** (`EXAMPLE_DOC`: HelloBadge + page Hello, self-contained) —
+    bukan skeleton kosong; kunjungan pertama langsung ada preview.
+  · **Builder disederhanakan**: "+ Add" = merge aman (preset/token/komponen/page — selalu JSON valid,
+    masuk section benar apa pun posisi kursor; ini menutup akar "insert di posisi salah → JSON rusak →
+    preview mati"); "Insert" tinggal untuk BLOCK SpecNode (isi children komponen). Help box di atas list.
+  · **Label scope diganti**: `My changes · Everything` (internal tetap document/all) + tooltip jelas;
+    "+ Add" langsung memicu preview (feedback instan).
+  · Header Advanced = kalimat alur ①②③; tombol "▸ Run preview" → "↻ Refresh".
+- `npm run check` hijau; STATE ROOT `66a33031fcf3e0a1`. **Eyeball pending** (lihat checklist di bawah,
+  tambah: generate brand→green → preview ikut green tanpa aksi manual; dokumen kosong → empty-state
+  dengan 3 tombol; JSON dirusak → status "paused" + render terakhir tetap; first-run → contoh HelloBadge).
+
+**SESSION RESTORE / rehydration (3 Jul, putaran 3) ✅ — batasan per-sesi ditutup:**
+- **Masalah:** REG/MASTERS = memori per-sesi; tutup-buka plugin → gate reset, run berikutnya bind kosong
+  (fallback raw) & instance "missing:". Mitigasi lama cuma gating "run ulang dari awal".
+- **Solusi:** `src/rehydrate.ts` — `rehydrateFoundations` (baca 3 collection by name, nilai FIRST mode;
+  alias theme di-resolve via primitives → **tweak custom brand→green SURVIVE restart** karena yang dibaca
+  nilai LIVE, bukan re-run base; TYPO di-recover dari text style live [reverse `weightToStyle`]; paint
+  styles "Gradients/*") + `rehydrateComponents` (card ber-tag `dsgComp` di page "DSG · Components" →
+  MASTERS; props varian di-parse balik dari nama `k=v, k=v` buatan `propsToName` sendiri — komponen
+  CUSTOM sesi lama ikut pulih) + `detectExistingPages`. `main.ts` on `ready`: rehydrate HANYA registry
+  kosong (sesi berjalan tak pernah ditimpa), kirim flag `existing` di `init` → UI set badge ✓ + gating
+  jujur + notice "session restored" di Core. Helper lokal `local*` di pass tokens di-export (dipakai
+  bersama); `CARD_TAG` di-export dari pass components.
+- **Verifikasi:** staged **T** — build penuh + custom brand→green → simulasi restart (registry reset,
+  stub tetap) → rehydrate → assert: brand tetap green + variable ter-link; TYPO body/md-bold=700;
+  SEMUA master base + custom (Badge/DocBadge) pulih; Button 15 varian + props ter-parse; custom
+  component baru di sesi restore **BIND ke variable live** (bukan fallback raw); page baru resolve
+  master hasil rehydrate + master baru. Fault-injection 2×: parsing props dilumpuhkan → merah "variant
+  props parsed back"; alias theme tak di-resolve → merah "got #000000". `npm run check` hijau penuh.
+- **Catatan disiplin:** upaya edit via PowerShell regex me-mangle encoding em-dash (PS 5.1 salah-baca
+  UTF-8 tanpa BOM) → file di-restore dari git & diulang via Edit tool. Pelajaran: JANGAN edit file source
+  dengan PowerShell `-replace`; selalu pakai Edit tool.
+
 **Audit sweep lanjutan (3 Jul, putaran 2) — gap yang ditemukan & ditutup:**
 - **Skeleton doc `tokens:{}` dianggap "punya tokens"** (`!!{}` = true) → Generate Document dokumen kosong
   diam-diam me-rebuild SELURUH base foundations, dan preview merender section Tokens kosong tanpa note.
@@ -70,7 +123,10 @@ modal + Copy for AI (tempel ke AI, cek hasil); Generate Document doc ber-token T
 jalan (foundations dibangun dalam run yang sama) & unlock Components; doc ber-instance Icon tanpa base
 library → tombol Generate disabled dengan tooltip alasan; ContextMenuUsed — label Dropdown G ~28px &
 Extended row rapat, jarak antar-variant rapat; Tabs Basic* — pill pertama PUTIH tanpa reset instance;
-Esc menutup modal.
+Esc menutup modal. **Session restore:** Generate all → ubah brand→green via Advanced → TUTUP plugin →
+buka lagi → Core: notice "session restored" + ketiga badge ✓, tanpa run apa pun langsung Generate
+dokumen ber-instance Button → jalan & warnanya masih green; Run Components setelah restart → komponen
+tetap bind ke foundations green (tidak balik blue).
 
 ---
 

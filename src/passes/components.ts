@@ -9,7 +9,8 @@ import { getTaggedPage, layoutMastersOnPage, styleVariantSet } from "../render/l
 import { buildShowcaseCard } from "../render/showcase"
 import { buildSpecInto } from "../render/specnode"
 
-const CARD_TAG = "dsgComp"
+// Exported: src/rehydrate.ts finds the cards by this tag to RESTORE MASTERS in a new session.
+export const CARD_TAG = "dsgComp"
 
 function propsToName(props: Record<string, string> | undefined, base: string): string {
 	if (!props || !Object.keys(props).length) return base

@@ -9,7 +9,8 @@ import design from "../design"
 import presets from "../examples/presets"
 import { mergeDoc, mergeOverlays, checkDoc } from "../src/schema"
 import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages, runCustomDocument, overlayLayers } from "../src/pipeline"
-import { REG, MASTERS, PAGES } from "../src/registry"
+import { rehydrateFoundations, rehydrateComponents, detectExistingPages, liveTokensOverlay } from "../src/rehydrate"
+import { REG, MASTERS, PAGES, TYPO } from "../src/registry"
 
 const errors: string[] = []
 const ok = (cond: any, msg: string) => { if (!cond) errors.push(msg) }
@@ -191,6 +192,50 @@ async function main() {
 	ok(PAGES.has("DocPage"), "document run must build its page")
 	ok(figma.root.children.some((p: any) => p.name === "DSG · Sample"), "document run must NOT remove the base Sample page")
 	ok(rS.pages!.unresolved.length === 0, "document page must resolve its OWN component + base Button, unresolved=" + JSON.stringify(rS.pages!.unresolved))
+
+	// T — SESSION RESTORE (rehydration): closing/reopening the plugin kills the registries but the
+	//     canvas survives. Rehydrate must rebuild REG/TYPO/MASTERS from the LIVE document — custom
+	//     token tweaks keep their live values, masters resolve again, and the restored session WORKS.
+	REG.reset(); MASTERS.clear(); PAGES.clear()
+	await runFoundations(base)
+	await runCustomFoundations(base, { tokens: { semantic: { "brand/brand": { Light: "green/500", Dark: "green/400" } } } })
+	await runComponents(base)
+	await runPages(base)
+	// simulated restart: registries die, the stub figma (the "canvas") is untouched
+	REG.reset(); TYPO.clear(); MASTERS.clear(); PAGES.clear()
+	const rf = await rehydrateFoundations(base)
+	ok(!!rf && REG.colors.size > 0, "rehydrate: foundations restored from live variables")
+	ok((REG.colors.get("brand/brand") || ({} as any)).hex === greenHex, "rehydrate: CUSTOM tweak (brand→green) survives restart, got " + (REG.colors.get("brand/brand") || ({} as any)).hex)
+	ok(!!REG.colors.get("brand/brand")!.variable, "rehydrate: colors re-linked to live variables")
+	ok(REG.numbers.size > 0 && REG.textStyles.size > 0 && REG.effectStyles.size > 0 && REG.paintStyles.size > 0, "rehydrate: numbers + text/effect/paint styles restored")
+	ok(TYPO.size > 0 && (TYPO.get("body/md-bold") || ({} as any)).weight === 700, "rehydrate: TYPO recovered from live text styles (body/md-bold → 700)")
+	const rc = await rehydrateComponents()
+	ok(!!rc && base.components.every((c: any) => MASTERS.has(c.name)), "rehydrate: every base master restored from the components page")
+	ok(MASTERS.has("Badge") && MASTERS.has("DocBadge"), "rehydrate: CUSTOM masters from earlier sessions restored too")
+	const rBtn = MASTERS.get("Button")!
+	ok(rBtn.variants.length === 15, "rehydrate: Button variant count restored, got " + rBtn.variants.length)
+	ok(rBtn.variants.some((v) => v.props.type === "Filled" && v.props.state === "Hover"), "rehydrate: variant props parsed back from names (type=Filled, state=Hover)")
+	ok(await detectExistingPages(), "rehydrate: existing tagged pages detected")
+	// …and the restored session actually WORKS: a new custom component BINDS to the live variables
+	const rPost = await runCustomComponents(base, { components: [{ name: "PostBadge", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", fill: ["brand/brand", "#000000"], children: [{ kind: "text", value: "9", style: "label/sm-bold", color: "neutral/pure-white" }] } }] }] })
+	ok(rPost.components!.built === 1, "restored session: custom component builds")
+	const postFill = ((MASTERS.get("PostBadge")!.variants[0].component.fills || [])[0]) || {}
+	ok(postFill.boundVariables && postFill.boundVariables.color && postFill.boundVariables.color.id === REG.colors.get("brand/brand")!.variable.id, "restored session: custom fill must BIND to the live brand variable (not a raw fallback)")
+	// …and a custom page resolves BOTH a rehydrated base master and the fresh custom one
+	const rPage = await runCustomPages(base, { pages: [{ name: "PostRestore", node: { kind: "frame", dir: "col", children: [{ kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Hi" } }, { kind: "instance", component: "PostBadge" }] } }] })
+	ok(rPage.pages!.unresolved.length === 0, "restored session: page instances must resolve against rehydrated masters, unresolved=" + JSON.stringify(rPage.pages!.unresolved))
+
+	// U — liveTokensOverlay: the CANVAS foundations read back as a schema-shaped tokens overlay
+	//     (what main.ts ships to the Advanced preview). Canvas state here: brand→green (from T).
+	const lt = await liveTokensOverlay(base)
+	ok(!!lt, "liveTokensOverlay: must reconstruct from live collections")
+	ok(lt.semantic && lt.semantic["brand/brand"] && lt.semantic["brand/brand"].Light === "green/500", "liveTokensOverlay: theme aliases read back as PRIMITIVE NAMES (brand→green), got " + JSON.stringify(lt.semantic && lt.semantic["brand/brand"]))
+	ok(lt.primitives && lt.primitives.color && lt.primitives.color["green/500"] === greenHex, "liveTokensOverlay: primitive literals read back, got " + (lt.primitives && lt.primitives.color && lt.primitives.color["green/500"]))
+	ok(lt.dimensions && lt.dimensions["space/sm"] && lt.dimensions["space/sm"].Standard === 8, "liveTokensOverlay: dimensions per density mode read back")
+	ok(lt.typography && lt.typography["body/md-bold"] && lt.typography["body/md-bold"].weight === 700, "liveTokensOverlay: typography read back from live styles")
+	ok(lt.effects && Object.keys(lt.effects).length > 0, "liveTokensOverlay: effects read back")
+	const cLive = checkDoc(mergeDoc(base, { tokens: lt }))
+	ok(!cLive.blocking, "liveTokensOverlay: merging the reconstruction over base must stay structurally valid")
 
 	console.log("\n── DSG staged / overlay test ──")
 	if (errors.length) {

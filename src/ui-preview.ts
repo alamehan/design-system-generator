@@ -143,8 +143,8 @@ function tokensDom(model: PreviewModel): HTMLElement {
 	return root
 }
 
-export async function buildPreview(base: any, overlay: any, scope: PreviewScope): Promise<{ model: PreviewModel; el: HTMLElement }> {
-	const model = await buildPreviewModel(base, overlay, scope)
+export async function buildPreview(base: any, overlay: any, scope: PreviewScope, liveTokens?: any): Promise<{ model: PreviewModel; el: HTMLElement }> {
+	const model = await buildPreviewModel(base, overlay, scope, liveTokens)
 	const root = h("div", "pvr")
 	root.style.fontFamily = model.fontStack
 
@@ -193,8 +193,9 @@ export async function buildPreview(base: any, overlay: any, scope: PreviewScope)
 	return { model, el: root }
 }
 
-export function check(base: any, overlay: any): ReturnType<typeof checkDoc> {
-	return checkDoc(mergeDoc(base, overlay && typeof overlay === "object" ? overlay : null))
+export function check(base: any, overlay: any, liveTokens?: any): ReturnType<typeof checkDoc> {
+	const effectiveBase = liveTokens && typeof liveTokens === "object" ? mergeDoc(base, { tokens: liveTokens }) : base
+	return checkDoc(mergeDoc(effectiveBase, overlay && typeof overlay === "object" ? overlay : null))
 }
 
 export { mergeOverlays }

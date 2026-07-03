@@ -52,8 +52,9 @@ index → `npm run check`. Tidak menyentuh file lain, tidak ada drama.
 ## 🧩 Peta kode (`src/`) — mesin universal
 ```
 src/
-├─ main.ts            · entry plugin: showUI + handle init/saveDraft/resize/Run-stage + merge overlay
+├─ main.ts            · entry plugin: showUI + handle init(+session restore)/saveDraft/resize/Run-stage
 ├─ pipeline.ts        · orkestrator: runAll + staged runFoundations/runComponents/runPages + runCustom*
+├─ rehydrate.ts       · SESSION RESTORE: baca variables/styles live → REG/TYPO; card ber-tag → MASTERS
 ├─ schema.ts          · tipe + validator + collectTokenRefs + mergeDoc/mergeOverlays + checkDoc
 ├─ registry.ts        · REG (token→variable) · CFG/TYPO (font) · MASTERS (komponen) · PAGES · SHOWCASES (card)
 ├─ icons.generated.ts · SVG Tabler asli yang di-embed (dari scripts/gen-icons.mjs)
@@ -111,7 +112,13 @@ Panel plugin = **2 tab** (**Core** · **Advanced**) + tombol **ⓘ** (info). Tek
   foundations/components; Run Foundations tak rebuild komponen (komponen recolor live via variable). Jadi
   ganti brand→green lalu Run Components → **tetap green** (tak balik blue). Cuma **⚡ Generate all** yang
   regen semuanya dari base (reset tweak token ke base; komponen/page custom tetap).
-- **Tab Advanced = editor + live preview + builder** dalam satu layar (window auto-melebar):
+- **Tutup-buka plugin aman (session restore).** Saat plugin dibuka, registry di-rehydrate dari canvas:
+  variables/styles live dibaca balik (tweak custom spt brand→green **tetap green** setelah restart, tidak
+  di-reset ke base), master komponen ditemukan lagi dari page "DSG · Components" (custom component ikut),
+  dan badge ✓ + gating langsung mencerminkan kondisi file. Ada notice "session restored" di tab Core.
+- **Tab Advanced = editor + live preview + builder** dalam satu layar (window auto-melebar). Alur di
+  header: **① + Add / edit JSON (kiri) → ② preview langsung (kanan) → ③ ⚡ Generate**. Pertama kali
+  dibuka, editor sudah berisi **contoh kecil yang jalan** (HelloBadge + page) — preview langsung tampil.
   - **Editor** — SATU dokumen JSON gabungan `{ "tokens": {…}, "components": […], "pages": […] }`:
     syntax highlight, nomor baris, no-wrap, auto-indent, auto-close kurung/kutip, Tab/Shift-Tab,
     tombol **Format**, isi tersimpan otomatis (localStorage + clientStorage — bertahan tutup-buka plugin).
@@ -122,17 +129,21 @@ Panel plugin = **2 tab** (**Core** · **Advanced**) + tombol **ⓘ** (info). Tek
     (komponen + props, semantic/primitive colors, text styles, dll). Tombol **⧉ Copy for AI** menyalin
     SELURUH panduan + inventaris lengkap (tiap nilai prop, tiap token, tiap glyph Icon) sebagai teks —
     tempel ke AI mana pun dan AI itu langsung bisa menghasilkan dokumen tokens/components/pages yang valid.
-  - **Builder** (kolom kiri) — snippet siap-tempel: **Insert** (block SpecNode / komponen / page —
-    masuk multi-line di posisi kursor, indent & koma otomatis, lalu auto-Format bila valid) dan
-    **Merge** (preset + snippet token — digabung ke dokumen via semantik merge engine).
-  - **Preview** (kolom kanan) — **default scope `Document`: cermin dokumenmu**. Ketik/insert komponen →
-    langsung terlihat (auto-refresh saat mengetik, atau **▸ Run preview** / Ctrl+Enter): token-mu
-    (nilai hasil resolve engine), komponen-mu, page-mu — persis yang akan di-commit ⚡ Generate. Scope
-    **All** = seluruh sistem (base ⊕ dokumen) untuk browsing. Pipeline ASLI jalan in-memory di panel;
+  - **Builder** (kolom kiri) — dua interaksi yang disengaja simpel: **+ Add** (preset / token /
+    komponen / page — di-MERGE aman ke dokumen via engine, selalu valid, masuk section yang benar
+    apa pun posisi kursor) dan **Insert** (khusus building block frame/text/icon/… — masuk di kursor,
+    untuk mengedit isi `children` sebuah komponen; indent & koma otomatis + auto-Format).
+  - **Preview** (kolom kanan) — **default scope `My changes`: cermin dokumenmu**. + Add / ketik →
+    langsung terlihat (auto-refresh, atau **↻ Refresh** / Ctrl+Enter). Scope **Everything** = seluruh
+    sistem untuk browsing. **Preview mengikuti FILE, bukan cuma base**: warna variable live canvas ikut
+    di-merge (habis generate brand→green, preview ikut green — otomatis refresh setelah tiap run).
+    **Status bar** di atas kanvas selalu menjelaskan apa yang tampil atau kenapa tidak: dokumen kosong →
+    panel empty-state besar dengan tombol (+ Load example / Browse everything / 📖 Guide); JSON rusak →
+    "paused di baris:kolom" (render terakhir yang valid tetap ditahan). Pipeline ASLI jalan in-memory;
     canvas TIDAK disentuh. Zoom −/+. Catatan: font pakai fallback browser, geometri & warna = output engine.
-  - **⚡ Generate to Figma** — commit ke canvas dengan pipeline & merge yang sama. Scope `Document` =
+  - **⚡ Generate to Figma** — commit ke canvas dengan pipeline & merge yang sama. Scope `My changes` =
     commit persis isi dokumen (token-nya → foundations, komponen-nya, page-nya — urut, semua ADITIF;
-    dokumen efektif-kosong ditolak dengan pesan jelas). Scope `All` = regenerate penuh base⊕dokumen.
+    dokumen efektif-kosong ditolak dengan pesan jelas). Scope `Everything` = regenerate penuh base⊕dokumen.
     Gating presisi mengikuti KEBUTUHAN dokumen: komponen/page butuh foundations KECUALI dokumenmu bawa
     tokens sendiri (document-run membangun foundations dulu); base component library hanya diminta bila
     ada `instance` yang merujuk komponen di LUAR dokumen (referensi ke komponen dokumen sendiri selalu

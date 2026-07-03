@@ -8,6 +8,8 @@
 
 import { runAll, runFoundations, runComponents, runPages, runCustomFoundations, runCustomComponents, runCustomPages, runCustomDocument, overlayLayers } from "./pipeline"
 import { mergeDoc, checkDoc } from "./schema"
+import { rehydrateFoundations, rehydrateComponents, detectExistingPages, liveTokensOverlay } from "./rehydrate"
+import { MASTERS, REG } from "./registry"
 import designSystem from "../design"
 import presets from "../examples/presets"
 
@@ -31,12 +33,30 @@ figma.ui.onmessage = async (msg: any) => {
 	// the presets (as doc objects, mergeable via mergeOverlays), and the persisted editor draft
 	// (clientStorage survives even where the iframe's localStorage is unavailable).
 	if (msg.type === "ready") {
+		// SESSION RESTORE: the registries are per-session memory but the canvas outlives them.
+		// Rebuild them from the live document (src/rehydrate.ts) so a reopened plugin continues
+		// where the last session left off — custom foundations keep their live values (brand→green
+		// survives a restart), existing masters resolve instances again, and the UI's gates start
+		// truthful. Only fills EMPTY registries — never clobbers a running session.
+		try { if (REG.colors.size === 0) await rehydrateFoundations(designSystem) } catch {}
+		try { if (MASTERS.size === 0) await rehydrateComponents() } catch {}
+		let pagesExist = false
+		try { pagesExist = await detectExistingPages() } catch {}
+		const existing = { foundations: REG.colors.size > 0, components: MASTERS.size > 0, pages: pagesExist }
+
+		// The CANVAS foundations as a tokens overlay — the Advanced preview merges base ⊕ THIS ⊕ the
+		// user's doc, so it shows the file's real colors (a generated brand→green previews green).
+		let canvasTokens: any = null
+		try { canvasTokens = await liveTokensOverlay(designSystem as any) } catch {}
+
 		let draft = ""
 		try { draft = String((await figma.clientStorage.getAsync("dsg.advancedDraft")) || "") } catch {}
 		figma.ui.postMessage({
 			type: "init",
 			baseDoc: designSystem,
 			draft,
+			existing,
+			canvasTokens,
 			presets: presets.map((p) => ({ id: p.id, scope: p.scope, label: p.label, description: p.description, doc: p.doc })),
 		})
 		return
@@ -116,7 +136,11 @@ figma.ui.onmessage = async (msg: any) => {
 				else if (stage === "pages") report = await runPages(designSystem as any)
 				else report = await runAll(designSystem as any)
 			}
-			figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, message: summarizeReport(report, stage), warnings: check.warnings })
+			// The run may have changed the foundations — re-read the canvas tokens so the UI's
+			// preview follows immediately (generate brand→green, watch the preview turn green).
+			let canvasTokens: any = null
+			try { canvasTokens = await liveTokensOverlay(designSystem as any) } catch {}
+			figma.ui.postMessage({ type: "result", action: "run", ok: true, stage, kind, layers, canvasTokens, message: summarizeReport(report, stage), warnings: check.warnings })
 			figma.notify(`DSG: ${stage}${kind === "custom" ? " (custom)" : ""} done ✓`)
 		} catch (e: any) {
 			const message = String((e && e.message) || e)

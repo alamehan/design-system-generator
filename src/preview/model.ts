@@ -65,12 +65,16 @@ function filterTokenSummary(s: TokenSummary, keep: Set<string>): TokenSummary {
 	}
 }
 
-export async function buildPreviewModel(base: any, overlay: any, scope: PreviewScope): Promise<PreviewModel> {
+// `liveTokens` (optional) = the CANVAS foundations as a tokens overlay (rehydrate.liveTokensOverlay,
+// shipped by main.ts). Merged UNDER the user's doc so the preview matches what a commit would build
+// against the real file: base ⊕ canvas ⊕ document. Without it (fresh file) the base alone is used.
+export async function buildPreviewModel(base: any, overlay: any, scope: PreviewScope, liveTokens?: any): Promise<PreviewModel> {
 	const figma = createFigmaStub()
 	augmentStubForPreview(figma)
 	;(globalThis as any).figma = figma
 
-	const merged = mergeDoc(base, overlay && typeof overlay === "object" ? overlay : null)
+	const effectiveBase = liveTokens && typeof liveTokens === "object" ? mergeDoc(base, { tokens: liveTokens }) : base
+	const merged = mergeDoc(effectiveBase, overlay && typeof overlay === "object" ? overlay : null)
 	const check = checkDoc(merged)
 	const model: PreviewModel = { scope, check, fontStack: fontStack() }
 	if (check.blocking) return model // structurally broken — nothing to render (UI shows the errors)
