@@ -4,7 +4,7 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        14439ca4b8816da3
+ROOT        a1b25549371139a3
 FILES       113
 COMPONENTS  33 (files: 35)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs, Avatar, InfoBlock, Pagination, TableColumn, TableRow, PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard
 PAGES       1  CandidatePipeline
@@ -73,7 +73,7 @@ c56cc95ee8136a26  docs/04-figma-api.md
 a835d207ab056281  docs/05-verification.md
 1bf9db8bcd1432a7  docs/06-roadmap.md
 0027027bf548a92e  docs/07-full-system-map.md
-c507a460dfd26650  docs/08-coverage-map.md
+3d727e0e228b5596  docs/08-coverage-map.md
 ec009e55ed447fc0  docs/MEMORY-AND-PLAN.md
 1982b70b84ea1bc0  examples/presets.ts
 33e6f5477883fc1a  examples/toy.json
