@@ -4,7 +4,7 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        fbe0bc965119d5fc
+ROOT        14439ca4b8816da3
 FILES       113
 COMPONENTS  33 (files: 35)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs, Avatar, InfoBlock, Pagination, TableColumn, TableRow, PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard
 PAGES       1  CandidatePipeline
@@ -99,7 +99,7 @@ eb0dfa5cbdfd2db9  src/passes/pages.ts
 b7c38351bdb79cc8  src/pipeline.ts
 50e7eca3682cfb9e  src/preview/model.ts
 503e1e25c44effdf  src/preview/stub-extras.ts
-f8c0ca94c1750f72  src/preview/view.ts
+82e00e68ba4e3086  src/preview/view.ts
 b734e29e37c1f319  src/registry.ts
 0b5f8aedfb36ac3b  src/rehydrate.ts
 724df88fd41ef51e  src/render/color.ts
@@ -119,7 +119,7 @@ e9379e380cd5a22c  test/assert-showcase.ts
 cb72720792e56ff6  test/assert-tokens.ts
 f48bc96ba3e538c8  test/assert-variant-layout.ts
 54e344813bd564b9  test/harness.ts
-f1c790569f5b4161  test/preview.ts
+502fa9555fe05312  test/preview.ts
 97893f68dc595436  test/staged.ts
 bfcf637458f912f3  tsconfig.json
-fcbceca94d54754e  ui.html
+3cb53cba56783543  ui.html

@@ -206,8 +206,12 @@ function applyFlexChildSizing(node: any, parentMode: string | null, style: Recor
 	}
 	if (node.layoutSizingVertical === "FILL" || (grow && parentMode === "VERTICAL")) {
 		if (parentMode === "VERTICAL") {
-			style.flex = "1 1 0"
-			style.minHeight = "0"
+			// flex-basis AUTO (not 0): a page's column parent is usually HUG-height (no definite
+			// height to distribute), and "1 1 0" collapsed the child to 0 there — the whole content
+			// area vanished under overflow:hidden while only the first band showed. "1 0 auto" =
+			// grow into free space when the parent HAS a definite height, else fall back to content
+			// height — exactly Figma's height:"fill" ("at least content, grow if room").
+			style.flex = "1 0 auto"
 			delete style.flexShrink
 			delete style.height
 		} else {

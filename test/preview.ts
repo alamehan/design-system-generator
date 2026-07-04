@@ -54,6 +54,18 @@ async function main() {
 		ok(!!rail && rail.style.alignSelf === "stretch", 'Sidebar rail must stretch the page height (height:"fill")')
 	}
 
+	// A3 — REGRESSION (preview "berantakan"): a height:"fill" COLUMN child must NOT collapse in a
+	//      hug-height column parent. "1 1 0" + min-height:0 collapsed the content area to 0 (only the
+	//      first band showed, rest clipped). Must be "1 0 auto" (grow if room, else content height).
+	const mFill = await buildPreviewModel(base, { pages: [{ name: "HFill", node: {
+		kind: "frame", dir: "col", width: 400, minHeight: 300, children: [
+			{ kind: "frame", dir: "col", height: "fill", children: [{ kind: "text", value: "x", style: "body/md", color: "system/text-body" }] },
+		],
+	} }] }, "pages")
+	const fillChild = (mFill.pages![0].view!.children || [])[0]
+	ok(!!fillChild && fillChild.style.flex === "1 0 auto", `height:"fill" column child must be flex "1 0 auto", got ${fillChild && fillChild.style.flex}`)
+	ok(!!fillChild && fillChild.style.minHeight !== "0", `height:"fill" column child must NOT pin min-height:0 (collapses in a hug parent), got ${fillChild && fillChild.style.minHeight}`)
+
 	// B — Button Filled/Default: flex row, engine-resolved brand background, bold label, 2 real glyphs
 	const btn = all.components!.find((c) => c.name === "Button")
 	ok(!!btn, "Button must be in the model")

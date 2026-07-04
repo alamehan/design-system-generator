@@ -13,7 +13,18 @@
 > Update file ini tiap ada progress. Sumber kebenaran status = `design/components/index.ts` (yang benar-benar
 > ter-registrasi), bukan ingatan.
 
-## ✅ STATUS RINGKAS (per 3 Jul 2026) — STABIL, SIAP RILIS
+## 🔧 FIX PREVIEW height:"fill" COLLAPSE (4 Jul, putaran 15) ✅
+- **Bug (berantakan.png): di PREVIEW page cuma render sampai context bar, sisanya blank — tapi Generate
+  ke Figma BENAR.** Jadi murni bug previewer (`src/preview/view.ts`), bukan engine. Akar: `height:"fill"`
+  di kolom dipetakan ke `flex:1 1 0 + min-height:0`; di parent kolom HUG-height (page tak punya tinggi
+  definit), flexbox meng-collapse anak ke 0 → content area 0px, keklip `overflow:hidden`, hanya band
+  pertama tampak. **Fix: `flex:1 0 auto`** (basis = konten; grow hanya jika parent punya ruang) — persis
+  makna Figma "fill = minimal seukuran konten, membesar bila ada ruang". WIDTH:fill tetap `1 1 0`
+  (root row punya lebar definit 1366). Test preview A3 (kolom height:fill ≠ collapse); fault-injected.
+- **Catatan untuk previewer ke depan:** hindari `min-height:0`+`flex:...0` untuk fill vertikal di chain
+  yang parent-nya bisa hug — pakai basis auto. (Ini limitasi flexbox, bukan Figma.)
+
+## ✅ STATUS RINGKAS (per 3-4 Jul 2026) — STABIL, SIAP RILIS
 > **33 komponen · 291 varian · 4485 binding · 1 full page ("Candidate Pipeline") · 5 preset.** `npm run
 > check` hijau + deterministik. STATE ROOT terakhir di `STATE.md`. UI 2-tab (Core + Advanced) dgn live
 > preview & Guide 2-tab. User sudah eyeball & lolos s/d putaran 12 (anomali icon layout-grid difix di 13).
