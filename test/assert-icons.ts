@@ -14,6 +14,13 @@ export function checkIcons(schema: any): string[] {
 		if (!n || typeof n !== "object") return
 		if (n.kind === "icon" && n.glyph != null && !hasIcon(n.glyph))
 			errors.push(`${where}: icon glyph "${n.glyph}" is not in the embedded Tabler set — fix the name or add it to scripts/gen-icons.mjs`)
+		// the two INSTANCE-side glyph selectors: Icon's props.glyph and the iconGlyph swap override
+		if (n.kind === "instance") {
+			if (n.component === "Icon" && n.props && n.props.glyph != null && !hasIcon(n.props.glyph))
+				errors.push(`${where}: Icon instance glyph "${n.props.glyph}" is not in the embedded Tabler set`)
+			if (n.iconGlyph != null && !hasIcon(n.iconGlyph))
+				errors.push(`${where}: iconGlyph swap "${n.iconGlyph}" is not in the embedded Tabler set`)
+		}
 		for (const ch of n.children || []) walk(ch, where)
 	}
 	for (const c of schema.components || []) for (const v of c.variants || []) walk(v.node, `component ${c.name}`)

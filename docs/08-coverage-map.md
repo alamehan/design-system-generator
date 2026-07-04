@@ -13,6 +13,27 @@
 > Update file ini tiap ada progress. Sumber kebenaran status = `design/components/index.ts` (yang benar-benar
 > ter-registrasi), bukan ingatan.
 
+## ✅ STATUS RINGKAS (per 3 Jul 2026) — STABIL, SIAP RILIS
+> **33 komponen · 291 varian · 4485 binding · 1 full page ("Candidate Pipeline") · 5 preset.** `npm run
+> check` hijau + deterministik. STATE ROOT terakhir di `STATE.md`. UI 2-tab (Core + Advanced) dgn live
+> preview & Guide 2-tab. User sudah eyeball & lolos s/d putaran 12 (anomali icon layout-grid difix di 13).
+>
+> **NEXT (belum dikerjakan):** sisa 11 sample full page benchmark (Index 2–4, Form Wizard, 2 Full-Screen
+> Modal, Side-Panel Detail) — pakai formula di **📖 Guide → Page formulas** / bagian "PAGE FORMULAS"
+> Copy-for-AI. **Contoh nyata yang sudah jadi = page "Candidate Pipeline"** (juga preset "+ Add" & dirujuk
+> di tab Page formulas — pelajari itu). Deferred (sadar): DataTable master terkomposisi · ScrollBar ·
+> HeaderDocViewer/VideoPlayer/TextEditor zones · InteractiveFlow (26 overlay) · NotificationCard dkk.
+> Cara nambah → `design/templates/`.
+>
+> **Catatan folder:** `design-system-master/` (paket referensi benchmark) bersifat TEMPORARY & sudah
+> DIHAPUS user — spesifikasinya sudah di-author ulang ke `design/`, jadi tak ada yang meng-konsumsinya.
+>
+> **Putaran (terbaru → lama):** 13 fix anomali icon (iconBtn wajib iconColor pasca-swapComponent) · 12
+> audit vs benchmark asli + Guide 2-tab · 11 iconGlyph via swapComponent + fix kebocoran glyph · 10 page
+> 100% instance + sidebar dark-mode-stable · 9 kontrak kanvas 1366×≥768 + height:fill · 8 full page #1 ·
+> 7 audit-fix (ContextMenu/TableRow/showcase notion-like) · 6 tier layout C2 (+10 komponen) · 1–5 UI
+> Advanced/preview/rehydrate. Detail tiap putaran di bawah.
+
 ## 🆕 UI ITERASI 2 + FIX TEMUAN USER (3 Jul 2026) ✅ harness DONE, eyeball Figma PENDING
 
 **UX rework (dari feedback user):**
@@ -48,6 +69,63 @@
   ditumpuk KUMULATIF pada tinggi masing-masing varian + gap 20. `assert-variant-layout` di-upgrade dari
   cek titik-identik → **cek overlap bounding-box** (fault-injected: yCur+=1 → red overlap).
 - Stub fidelity: (dari sesi sebelumnya) `visible` masuk SCALAR_KEYS deepClone.
+
+**AUDIT vs BENCHMARK ASLI + GUIDE 2-TAB (3 Jul, putaran 12) ✅ harness DONE, eyeball PENDING:**
+- **Baca pixel `Sample Pages Index - 1.png` (yang dikloning) — sebelumnya cuma diinfer.** Temuan user
+  ("icon ada itemnya, birunya aneh") = **status pill di tabel benchmark itu TEKS BERSIH berwarna**, tanpa
+  bolt kiri / info kanan. Punyaku menampilkan ⚡bolt + teks + (i) — bolt di pill biru (Submit to KAM/
+  Interview) itu yang aneh. **Fix: `statusCell` → StatusChip `hide:["Icon"]`** → pill teks bersih persis
+  benchmark. (Matching % pill sudah hide Icon dari sebelumnya — sudah benar.)
+- **Guide modal → 2 TAB:** Tab 1 = **📘 Authoring** (referensi lama). Tab 2 = **🧩 Page formulas** —
+  resep meracik full page benchmark: kontrak kanvas 1366×≥768 · app shell (Sidebar height:fill + AppBar
+  + content surface-soft) · band putih SPACE_BETWEEN · **tabel column-major** (stack kolom lebar-tetap,
+  header+cell width:fill, jumlah lebar = inner width) · aturan **instance-first** (jangan gambar ulang
+  look-alike) · 4 blueprint (Index/Wizard/Modal/Side-Panel). **⧉ Copy for AI** kini mengekspor KEDUA tab
+  + inventaris → AI bisa belajar pattern & menghasilkan page lain. Switch tab via `.gtab`/`.gpane`.
+- `npm run check` HIJAU (instances=74). STATE ROOT `956746465258112b`.
+- **Eyeball:** status pill kini teks bersih berwarna (tak ada bolt/info); Guide → 2 tab berfungsi, Copy
+  for AI berisi formula; 1:1 vs benchmark.
+
+**ICON-SWAP BENAR (swapComponent) + KEBOCORAN GLYPH (3 Jul, putaran 11) ✅ harness DONE, eyeball PENDING:**
+- **Bug user (hasil_4): tumpukan glyph orphan di halaman aktif.** Akar: `iconGlyph` v1 me-REPLACE node
+  glyph di DALAM instance (insert/remove) — di Figma asli itu **THROW** (node dalam instance tak boleh
+  di-restrukturisasi), jadi swap gagal diam-diam DAN glyph pengganti yang terlanjur dibuat bocor jadi
+  orphan di currentPage. **Fix (jawaban pertanyaan user "swap variant icon kan?"): `swapComponent`** pada
+  nested Icon INSTANCE — override first-class yang DIizinkan Figma (persis "tuker variant icon"). Di
+  stub/preview (clone tanpa swapComponent) → fallback RENAME node glyph (preview render by-name, visual
+  sama; nol node dibuat → nol kebocoran). `insertChild` di stub dibuang dari jalur ini.
+- **Swap hanya glyph PERTAMA** (ikon konten): glyph anatomi di ekor (chevron/x Chip, chevron SplitButton)
+  TIDAK ikut berubah — dulu semua glyph ke-swap. Test preview D2 (IconButton→settings) + D3 (Chip SM-2:
+  first→folder, trailing tetap chevron-right); fault-injected 2× (swap dimatikan → "got icon:plus";
+  swap-semua → "trailing got icon:folder").
+- **Page**: Urgent/Hard chip kini `iconGlyph` alert-triangle/bolt (bukan default). Semua icon di page &
+  komponen kini glyph yang RELEVAN, bukan plus/bolt seragam.
+
+**PAGE = 100% KOMPOSISI INSTANCE + SIDEBAR DARK-MODE (3 Jul, putaran 10) ✅ harness DONE, eyeball PENDING:**
+- **Kritik user (hasil_1/2, valid & keras): page menggambar ulang affordance yang MASTERNYA SUDAH ADA**
+  (icon button, action dropdown, chips digambar sebagai frame lokal). Diperbaiki total — sekarang SEMUA
+  dari instance: context chips = **Chip(Neutral MD-2)** (override text + `hide:[2]` buang glyph kanan) ·
+  Urgent/Hard = **Chip(Neutral SM-2)** (recolor fill putih + iconColor error) · Action & Bulk Action =
+  **SplitButton(Outlined)** override text · SEMUA tombol ikon = **IconButton(Outlined/Tonal)** ·
+  close merah = IconButton Tonal recolor error-surface + iconColor error · pill matching % =
+  **StatusChip** override "95%" + `hide:["Icon"]` (pill teks berwarna) · status = StatusChip. Satu-satunya
+  frame page di tabel = CHROME sel 48px di sekitar chip yang bervariasi per baris (pola reference).
+- **Enabler engine: override instance BARU `iconGlyph`** (`src/render/specnode.ts` `swapIconGlyphs`) —
+  swap SEMUA glyph icon di instance, in-place & same-size (kembaran data dari workflow Figma "swap
+  nested Icon"; IconButton mendeklarasikan Icon sebagai properti swappable). Jalan SEBELUM `iconColor`.
+  Stub +`insertChild(index)` (API Figma asli — fidelity). `assert-icons` diperluas: validasi
+  `props.glyph` instance Icon DAN `iconGlyph` (no-halu). Test preview D2 (swap → `icon:settings`);
+  fault-injected (swap dimatikan → merah "got icon:plus"). Terdokumentasi CLAUDE/design-README/Guide.
+- **Sidebar dark mode rusak** (shell jadi putih, ikon hilang): akar = `neutral/pure-black`/`pure-white`
+  itu token FLIP antar mode. Fix: shell → `component/embed-darken` (true-gray/950 KEDUA mode), ikon →
+  `component/embed-text` (putih KEDUA mode); sidebar-background/-active memang sudah mode-stable.
+  RULE BARU: permukaan yang harus tetap gelap di dark mode WAJIB pakai token mode-stable.
+- **"Masih kosong / row cuma 3"**: tabel kini **7 baris kandidat** (sesuai "1 of 7" benchmark) dengan
+  variasi status (Applied/Submit to KAM/Interview/Offer Sent/Hired/Rejected/On Hold) & matching 3 tone;
+  konten kini mengisi kanvas 768. `instances=74`, semua resolve. `npm run check` HIJAU penuh.
+- **Eyeball:** light & dark — sidebar tetap gelap di dark mode; toolbar = IconButton beneran (glyph
+  beda-beda via swap); Action/Bulk Action = SplitButton; chips konteks & Urgent/Hard = Chip; tabel 7
+  baris penuh; bandingkan 1:1 dgn benchmark.
 
 **PRESISI FULL PAGE + KONTRAK KANVAS (3 Jul, putaran 9) ✅ harness DONE, eyeball PENDING:**
 - **Kontrak kanvas (aturan user, permanen): page = LEBAR PERSIS 1366px, TINGGI MINIMAL 768px** (boleh

@@ -1,6 +1,9 @@
 # DSG — Design System → Figma
 
-Figma plugin yang merender **satu sistem desain** menjadi Figma dalam tiga pass berurutan:
+> **Figma plugin** yang memperlakukan **sistem desain sebagai satu dokumen data** dan merendernya ke
+> Figma. Universal, deterministik, idempotent. Oleh **[Raihan Allaam (@alamehan)](https://alamehan.github.io/)**.
+
+Merender **satu sistem desain** menjadi Figma dalam tiga pass berurutan:
 **tokens → variables/styles**, **components** (tiap fill/stroke/size/text *bound* ke variable), dan
 **pages** (disusun dari instance komponen).
 
@@ -37,7 +40,7 @@ dsg/
 ├─ src/                      · MESIN (interpreter universal — lihat §Peta kode)
 ├─ test/                     · harness.ts + assert-*.ts (verifikasi headless)
 ├─ scripts/                  · gen-foundations.mjs (token dari reference) · gen-icons.mjs (glyph Tabler)
-├─ examples/                 · toy.json (sistem desain kedua, JSON murni — smoke universalitas)
+├─ examples/                 · toy.json (sistem desain kedua, JSON murni — smoke universalitas) · presets.ts (sample "+ Add")
 ├─ screenshot/               · PNG tiap komponen E-Systems asli (acuan visual saat rework)
 ├─ docs/                     · 00–05 (spec) · 08-coverage-map.md ⭐ (tracker HIDUP) · 06/07/MEMORY-AND-PLAN (arsip)
 └─ reference/                · e-systems-tokens.json (ekspor token mentah — provenance, read-only)
@@ -186,31 +189,45 @@ Panel plugin = **2 tab** (**Core** · **Advanced**) + tombol **ⓘ** (info). Tek
 
 ---
 
-## 🪜 Status
-**Implementasi full Elabram DS (post-P6).** `npm run check` hijau + deterministik (`design/` & `toy.json`):
-- **Foundations = full mirror** `reference` (355 warna primitif + 144 semantic grouped Light/Dark, di-generate `scripts/gen-foundations.mjs`); 12 text style; effects.
-- **Icon ASLI** — glyph Tabler via `figma.createNodeFromSvg`; komponen **`Icon`** (30 glyph) **swappable** per-instance + recolor per-konteks (`instance.iconColor`).
-- **Showcase otomatis** — tiap komponen dibungkus card di page `DSG · Components` (judul + deskripsi + when-to-use + count Variants/Properties/Nested + **grid varian berlabel sumbu**); card mengalir **kiri→kanan**.
-- **Gradient (Fase GRAD):** paint-styles `Gradients/*` (15 linear) ter-link sbg STYLE; tiap stop bound ke `gradient/gd-*`. Dipakai Chip/Toast.
-- **33 komponen ter-build**: tier atomic lengkap (Icon · Button · IconButton · CustomButton · SplitButton ·
-  Breadcrumbs · Chip · StatusChip · Toast · FormInput chain · TextArea · RichTextEditor · FormControl chain ·
-  RangeSlider · ContextMenu chain · Tabs) + **tier layout Fase C2** untuk full pages (Avatar · InfoBlock ·
-  Pagination · TableColumn · TableRow · PanelSection · Panel · Modal · AppBar · Sidebar · Stepper ·
-  FilterField · CandidateCard), grounded ke paket referensi **`design-system-master/`** (spec JSON +
-  12 screenshot benchmark). Showcase per komponen bergaya notion-like (judul + meta + when-to-use).
-  (`components=33, variants=291, bindings=4485, paints=15, pages=1`)
-- **Full page sample pertama: "Candidate Pipeline"** (`design/pages/candidate-pipeline.ts`) — faithful ke
-  benchmark "Sample Pages Index - 1", dengan **kontrak kanvas: lebar persis 1366px, tinggi ≥768px**
-  (ditegakkan test): Sidebar full-height (`height:"fill"`) + AppBar + context bar + Stepper(Stages) +
-  toolbar (Pagination Compact, toggle) + data table column-major 7 kolom berlebar-nyata × 3 baris
-  kandidat — 44 instance, semua ter-resolve. (Page demo lama Sample/Gradients dihapus.)
-- **Status terkini & next → [`docs/08-coverage-map.md`](docs/08-coverage-map.md)** (tracker hidup). **Next: eyeball Figma → Fase C2 (Basic).** Nambah komponen → `design/templates/`.
+## 🪜 Status — STABIL, siap rilis
 
-> P0–P6 + REORG + UI sudah lolos. UI kini **2 tab** (3 Jul 2026): **Core** (3 kartu Run berurutan +
-> ⚡ Generate all) dan **Advanced** — satu editor JSON gabungan + 📖 Guide (tutorial + ⧉ Copy for AI) +
-> Builder snippet + **live preview default `Document`** (cermin dokumen user; pipeline asli vs stub di
-> iframe — canvas tak disentuh) + ⚡ Generate to Figma (Document/All, aditif). Fix batch temuan user:
-> recolorIcon glyph-only (Tabs), grow-spacer dilarang+warning (ContextMenuUsed), showcase baris kumulatif.
-> Diverifikasi `test/staged.ts` + `test/preview.ts` + fault-injection.
+`npm run check` **hijau + deterministik** (`design/` & `toy.json`). Ringkasan harness:
+`components=33 · variants=291 · bindings=4485 · paints=15 · pages=1`.
 
-Status & sejarah lengkap: **[`docs/06-roadmap.md`](docs/06-roadmap.md)** + **[`docs/MEMORY-AND-PLAN.md`](docs/MEMORY-AND-PLAN.md)** + **[`design/templates/README.md`](design/templates/README.md)** (handover).
+- **Foundations = full mirror `reference`** (355 warna primitif + 144 semantic grouped Light/Dark via
+  `scripts/gen-foundations.mjs`); 12 text style; effects + ring; 15 gradient paint-style (`Gradients/*`).
+- **Icon ASLI** — glyph Tabler (49) via `figma.createNodeFromSvg`; master **`Icon`** swappable
+  per-instance (`iconGlyph` → `swapComponent`), rescale (`iconSize`), recolor per-konteks (`iconColor`).
+- **33 komponen**: tier atomic (Icon · Button · IconButton · CustomButton · SplitButton · Breadcrumbs ·
+  Chip · StatusChip · Toast · FormInput chain · TextArea · RichTextEditor · FormControl chain · RangeSlider ·
+  ContextMenu chain · Tabs) + **tier layout** (Avatar · InfoBlock · Pagination · TableColumn · TableRow ·
+  PanelSection · Panel · Modal · AppBar · Sidebar · Stepper · FilterField · CandidateCard) — di-ground ke
+  paket referensi E-Systems (spec JSON + 12 screenshot benchmark; sudah di-arsip di luar repo). Showcase
+  per komponen **notion-like**.
+- **Full page sample #1: "Candidate Pipeline"** (`design/pages/candidate-pipeline.ts`) — faithful ke
+  benchmark _Sample Pages Index-1_; **kontrak kanvas 1366px × ≥768px** (ditegakkan test); **100% komposisi
+  master** (74 instance, nol frame look-alike).
+- **UI 2 tab** — **Core** (Foundations→Components→Pages + Generate all, session-restore) & **Advanced**
+  (editor JSON + live preview + `+ Add` + **📖 Guide 2-tab**: Authoring + Page formulas + ⧉ Copy for AI).
+
+> **Tracker status HIDUP → [`docs/08-coverage-map.md`](docs/08-coverage-map.md)** — "udah sampai mana,
+> next apa, kenapa begini". **Lanjutkan project dari sana.**
+
+### 🔜 Melanjutkan project ini (untuk dev/AI berikutnya)
+1. Baca **[`docs/08-coverage-map.md`](docs/08-coverage-map.md)** (status + keputusan + putaran terakhir) lalu **`CLAUDE.md`** (kontrak "cara membangun").
+2. Verifikasi state: `npm run check` harus hijau; cocokkan `STATE.md` ROOT.
+3. **Next work** = sisa sample full pages benchmark (Index 2–4, Form Wizard, 2 Full-Screen Modal, Side-Panel Detail) — pola di **📖 Guide → Page formulas**. Nambah komponen/page → **[`design/templates/`](design/templates/README.md)**.
+4. Deferred yang tercatat (docs/08): DataTable master terkomposisi, ScrollBar, HeaderDocViewer/VideoPlayer/TextEditor zones, InteractiveFlow, NotificationCard.
+
+> 💡 **Contoh full page yang sudah jadi bisa dipelajari langsung di plugin:** Advanced → **+ Add → Page ·
+> Candidate Pipeline (full benchmark)**, atau baca sumbernya di `design/pages/candidate-pipeline.ts`. Pola
+> meracik page lain ada di **📖 Guide → 🧩 Page formulas** (+ **⧉ Copy for AI** untuk dipelajari AI lain).
+
+---
+
+<div align="center">
+
+**DSG — Design System → Figma**
+Dibuat oleh **Raihan Allaam** · [@alamehan](https://alamehan.github.io/) · <https://alamehan.github.io/>
+
+</div>

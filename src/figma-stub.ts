@@ -116,6 +116,16 @@ function makeNode(type: string): any {
 			this.children.push(c)
 			c._parent = this
 		},
+		// Real Figma API — insert at a specific index (used by the iconGlyph swap to replace a
+		// glyph node IN PLACE so sibling order is preserved).
+		insertChild(index: number, c: any) {
+			if (c._parent) {
+				const i = c._parent.children.indexOf(c)
+				if (i >= 0) c._parent.children.splice(i, 1)
+			}
+			this.children.splice(Math.max(0, Math.min(index, this.children.length)), 0, c)
+			c._parent = this
+		},
 		resize(w: number, h: number) {
 			this.width = w
 			this.height = h

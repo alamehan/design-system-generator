@@ -111,6 +111,35 @@ async function main() {
 	ok(tiny.length === 1, "TinyIcon must render one glyph")
 	ok(tiny[0] && tiny[0].style.width === "10px", `iconSize=10 must rescale the glyph to 10px, got ${tiny[0] && tiny[0].style.width}`)
 
+	// D2 — iconGlyph swap: an IconButton's glyph is swappable per instance (Figma's swap-nested-
+	//      Icon workflow, data-side) — the page toolbars depend on this.
+	const mSwap = await buildPreviewModel(base, {
+		components: [{ name: "SwapBtn", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "instance", component: "IconButton", props: { type: "Outlined", state: "Default" }, iconGlyph: "settings" }] } }] }],
+	}, "components")
+	const swapped = collect(mSwap.components![0].variants[0].view, (n) => n.t === "svg")
+	ok(swapped.length === 1 && swapped[0].name === "icon:settings",
+		`iconGlyph must swap the nested glyph to icon:settings, got ${swapped.length} svg(s), first=${swapped[0] && swapped[0].name}`)
+
+	// D2b — iconGlyph + iconColor: the swapped glyph must recolor UNIFORMLY to the token (the
+	//       layout-grid anomaly: without recolor-after-swap the new glyph kept mixed colors).
+	const mSwapC = await buildPreviewModel(base, {
+		components: [{ name: "SwapBtnC", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "instance", component: "IconButton", props: { type: "Outlined", state: "Default" }, iconGlyph: "layout-grid", iconColor: "brand/brand" }] } }] }],
+	}, "components")
+	const swapC = collect(mSwapC.components![0].variants[0].view, (n) => n.t === "svg")
+	const brandHex = rgbaOf(base.tokens.primitives.color[base.tokens.semantic["brand/brand"].Light])
+	ok(swapC.length === 1 && swapC[0].style.color === brandHex,
+		`iconGlyph+iconColor must recolor the swapped glyph to brand (${brandHex}), got ${swapC[0] && swapC[0].style.color}`)
+
+	// D3 — iconGlyph swaps ONLY the FIRST (content) glyph: a Chip's trailing affordance glyph
+	//      (SM-2's chevron-right) must stay untouched.
+	const mSwap2 = await buildPreviewModel(base, {
+		components: [{ name: "SwapChip", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "instance", component: "Chip", props: { style: "Neutral", type: "SM-2" }, iconGlyph: "folder" }] } }] }],
+	}, "components")
+	const chipSvgs = collect(mSwap2.components![0].variants[0].view, (n) => n.t === "svg")
+	ok(chipSvgs.length === 2, `SwapChip must render 2 glyphs, got ${chipSvgs.length}`)
+	ok(chipSvgs[0] && chipSvgs[0].name === "icon:folder", `first glyph must be swapped to icon:folder, got ${chipSvgs[0] && chipSvgs[0].name}`)
+	ok(chipSvgs[1] && chipSvgs[1].name === "icon:chevron-right", `trailing glyph must stay icon:chevron-right, got ${chipSvgs[1] && chipSvgs[1].name}`)
+
 	// E — hide:["Icon"] removes the glyphs from the rendered instance
 	const mHide = await buildPreviewModel(base, {
 		components: [{ name: "NoIconBtn", section: "x", props: {}, variants: [{ props: {}, node: { kind: "frame", dir: "row", children: [{ kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, hide: ["Icon"] }] } }] }],

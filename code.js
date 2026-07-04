@@ -586,17 +586,17 @@
       add(callout, await txt("When to use \u2014 " + String(comp.usage), "body/sm", "system/text-mute", "#6B7280"), { fillW: true });
       add(card4, callout, { fillW: true });
     }
-    const rule2 = af("rule", "HORIZONTAL");
+    const rule = af("rule", "HORIZONTAL");
     try {
-      rule2.resize(100, 1);
+      rule.resize(100, 1);
     } catch (e) {
     }
     try {
-      rule2.counterAxisSizingMode = "FIXED";
+      rule.counterAxisSizingMode = "FIXED";
     } catch (e) {
     }
-    setFillToken(rule2, "system/border-soft", "#E5E7EB");
-    add(card4, rule2, { fillW: true });
+    setFillToken(rule, "system/border-soft", "#E5E7EB");
+    add(card4, rule, { fillW: true });
     add(card4, await buildVariantBlock(comp, entry));
     return card4;
   }
@@ -837,6 +837,41 @@
     }
     return f;
   }
+  function swapFirstIconGlyph(root, glyph) {
+    const m = MASTERS.get("Icon");
+    const target = m ? m.variants.find((v8) => String(v8.props && v8.props.glyph) === glyph) : null;
+    const renameGlyphNodes = (n) => {
+      const nm = typeof n.name === "string" ? n.name : "";
+      if (nm === "icon" || nm.indexOf("icon:") === 0) try {
+        n.name = "icon:" + glyph;
+      } catch (e) {
+      }
+      for (const ch of n.children || []) renameGlyphNodes(ch);
+    };
+    const walk = (n) => {
+      for (const ch of n.children || []) {
+        const nm = typeof ch.name === "string" ? ch.name : "";
+        if (ch.type === "INSTANCE" && nm === "Icon") {
+          if (target && typeof ch.swapComponent === "function") {
+            try {
+              ch.swapComponent(target.component);
+              return true;
+            } catch (e) {
+            }
+          }
+          renameGlyphNodes(ch);
+          return true;
+        }
+        if (nm === "icon" || nm.indexOf("icon:") === 0) {
+          renameGlyphNodes(ch);
+          return true;
+        }
+        if (walk(ch)) return true;
+      }
+      return false;
+    };
+    walk(root);
+  }
   function recolorIcon(node, token) {
     const name = typeof node.name === "string" ? node.name : "";
     if (name === "icon" || name.indexOf("icon:") === 0) {
@@ -890,6 +925,10 @@
         } catch (e) {
         }
       }
+    }
+    if (typeof node.iconGlyph === "string") try {
+      swapFirstIconGlyph(inst6, node.iconGlyph);
+    } catch (e) {
     }
     if (node.iconColor) recolorIcon(inst6, node.iconColor);
     if (typeof node.iconSize === "number" && node.iconSize > 0) {
@@ -4565,7 +4604,7 @@
     align: ["CENTER", "CENTER"],
     radius: ["radius/md", 6]
   }, active ? { fill: ["component/sidebar-active", "#1E3A8A"] } : {}), {
-    children: [{ kind: "instance", component: "Icon", props: { glyph }, iconColor: "neutral/pure-white", iconSize: 20 }]
+    children: [{ kind: "instance", component: "Icon", props: { glyph }, iconColor: "component/embed-text", iconSize: 20 }]
   });
   var group2 = (children) => ({
     kind: "frame",
@@ -4596,7 +4635,7 @@
           gap: ["space/xs", 6],
           pad: ["space/xs", "space/xs"],
           radius: ["radius/lg", 10],
-          fill: ["neutral/pure-black", "#000000"],
+          fill: ["component/embed-darken", "#0A0A0A"],
           children: [
             group2([item2("layout-grid", true), item2("user"), item2("folder"), item2("mail"), item2("calendar")]),
             group2([item2("search"), item2("bolt"), item2("eye")]),
@@ -5008,59 +5047,53 @@
   ];
 
   // design/pages/candidate-pipeline.ts
-  var ico9 = (glyph, ink, size = 16) => ({ kind: "instance", component: "Icon", props: { glyph }, iconColor: ink, iconSize: size });
   var ctxChip = (glyph, label2) => ({
-    kind: "frame",
-    dir: "row",
-    width: "hug",
-    align: ["MIN", "CENTER"],
-    gap: ["space/xs", 6],
-    pad: ["space/xs", "space/sm"],
-    radius: ["radius/md", 6],
-    fill: ["system/surface-strong", "#F3F4F6"],
-    children: [ico9(glyph, "system/text-body", 14), { kind: "text", value: label2, style: "body/sm-bold", color: "system/text-head" }]
+    kind: "instance",
+    component: "Chip",
+    props: { style: "Neutral", type: "MD-2" },
+    overrides: { text: label2 },
+    iconGlyph: glyph,
+    iconColor: "system/text-body",
+    hide: [2]
   });
-  var selectPill = (marker, label2) => ({
-    kind: "frame",
-    dir: "row",
-    width: "hug",
-    align: ["MIN", "CENTER"],
-    gap: ["space/sm", 8],
-    pad: ["space/xs", "space/sm"],
-    radius: ["radius/md", 6],
-    fill: ["neutral/pure-white", "#FFFFFF"],
-    stroke: ["system/border-medium", "stroke/thin", "#DBDEE3", 1],
-    children: [marker, { kind: "text", value: label2, style: "body/md-bold", color: "system/text-head" }, ico9("chevron-down", "system/text-mute", 14)]
+  var urgencyChip = (label2, glyph) => ({
+    kind: "instance",
+    component: "Chip",
+    props: { style: "Neutral", type: "SM-2" },
+    overrides: { text: label2 },
+    iconGlyph: glyph,
+    iconColor: "semantic/error",
+    recolor: { fill: ["neutral/pure-white", "#FFFFFF"] }
   });
-  var actionDrop = (label2) => ({
-    kind: "frame",
-    dir: "row",
-    width: "hug",
-    align: ["MIN", "CENTER"],
-    gap: ["space/sm", 8],
-    pad: ["space/xs", "space/sm"],
-    radius: ["radius/md", 6],
-    fill: ["neutral/pure-white", "#FFFFFF"],
-    stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
-    children: [{ kind: "text", value: label2, style: "body/md-bold", color: "brand/brand" }, ico9("chevron-down", "brand/brand", 16)]
+  var splitBtn = (label2) => ({
+    kind: "instance",
+    component: "SplitButton",
+    props: { type: "Outlined", state: "Default" },
+    overrides: { text: label2 }
   });
-  var iconChip = (glyph) => ({
-    kind: "frame",
-    dir: "row",
-    width: 36,
-    minHeight: 36,
-    align: ["CENTER", "CENTER"],
-    radius: ["radius/md", 6],
-    fill: ["neutral/pure-white", "#FFFFFF"],
-    stroke: ["brand/brand", "stroke/thin", "#3B82F6", 1],
-    children: [ico9(glyph, "brand/brand", 16)]
+  var iconBtn2 = (glyph) => ({
+    kind: "instance",
+    component: "IconButton",
+    props: { type: "Outlined", state: "Default" },
+    iconGlyph: glyph,
+    iconColor: "brand/brand"
   });
-  var cell3 = (children, center = false) => ({
+  var closeBtn2 = () => ({
+    kind: "instance",
+    component: "IconButton",
+    props: { type: "Tonal", state: "Default" },
+    iconGlyph: "x",
+    iconColor: "semantic/error",
+    recolor: { fill: ["semantic/error-surface-soft", "#FEE2E2"] }
+  });
+  var tc = (type, title3) => __spreadValues({ kind: "instance", component: "TableColumn", props: { type } }, title3 ? { overrides: { text: title3 } } : {});
+  var tr = (type, text) => __spreadValues({ kind: "instance", component: "TableRow", props: { type } }, text ? { overrides: { text } } : {});
+  var cell3 = (children) => ({
     kind: "frame",
     dir: "row",
     width: "fill",
     minHeight: 48,
-    align: [center ? "CENTER" : "MIN", "CENTER"],
+    align: ["MIN", "CENTER"],
     gap: ["space/xs", 6],
     pad: ["space/xs", "space/md"],
     fill: ["neutral/pure-white", "#FFFFFF"],
@@ -5068,21 +5101,11 @@
     children
   });
   var matchCell = (pct, tone) => cell3([
-    {
-      kind: "frame",
-      dir: "row",
-      width: "hug",
-      align: ["CENTER", "CENTER"],
-      pad: ["space/3xs", "space/sm"],
-      radius: ["radius/full", 9999],
-      fill: [`semantic/${tone}-surface-soft`, "#DCFCE7"],
-      stroke: [`semantic/${tone}`, "stroke/thin", "#22C55E", 1],
-      children: [{ kind: "text", value: pct, style: "label/sm-bold", color: `semantic/${tone}-strong` }]
-    },
+    { kind: "instance", component: "StatusChip", props: { type: tone }, overrides: { text: pct }, hide: ["Icon"] },
     { kind: "text", value: "View", style: "body/sm-bold", color: "brand/brand" }
   ]);
   var statusCell = (label2, type) => cell3([
-    { kind: "instance", component: "StatusChip", props: { type }, overrides: { text: label2 } }
+    { kind: "instance", component: "StatusChip", props: { type }, overrides: { text: label2 }, hide: ["Icon"] }
   ]);
   var tcol = (w, header4, cells) => ({
     kind: "frame",
@@ -5091,8 +5114,6 @@
     align: ["MIN", "MIN"],
     children: [__spreadProps(__spreadValues({}, header4), { width: "fill" }), ...cells.map((c) => __spreadProps(__spreadValues({}, c), { width: "fill" }))]
   });
-  var tc = (type, title3) => __spreadValues({ kind: "instance", component: "TableColumn", props: { type } }, title3 ? { overrides: { text: title3 } } : {});
-  var tr = (type, text) => __spreadValues({ kind: "instance", component: "TableRow", props: { type } }, text ? { overrides: { text } } : {});
   var band = (children) => ({
     kind: "frame",
     dir: "row",
@@ -5113,6 +5134,15 @@
     gap: gapTok,
     children
   });
+  var CANDIDATES = [
+    ["Drew Cano Bowo", "Project Coordinator", "95%", "Success", "Applied", "Default"],
+    ["Rosalee Melvin Sari", "Program Manager", "79%", "Warning", "Submit to KAM", "Info"],
+    ["Eduard Franz Hadi", "Scrum Master", "88%", "Success", "Interview", "Brand"],
+    ["Olivia Rhye Dewi", "Delivery Manager", "72%", "Warning", "Offer Sent", "Sem-Yellow"],
+    ["Lyle Kauffman Budi", "Agile Coach", "91%", "Success", "Hired", "Success"],
+    ["Nala Goins Putri", "Project Admin", "55%", "Error", "Rejected", "Error"],
+    ["Joshua Wilson Rizky", "PMO Analyst", "66%", "Warning", "On Hold", "Sem-Lime"]
+  ];
   var candidate_pipeline_default = {
     name: "Candidate Pipeline",
     node: {
@@ -5123,7 +5153,6 @@
       align: ["MIN", "MIN"],
       fill: ["neutral/pure-white", "#FFFFFF"],
       children: [
-        // full-height rail (60px hug) — stretches to the page height
         { kind: "instance", component: "Sidebar", height: "fill" },
         {
           kind: "frame",
@@ -5145,22 +5174,7 @@
                 // ── context bar: job chips LEFT · urgency + actions RIGHT ─────────────
                 band([
                   cluster([ctxChip("folder", "Job ID: 11442"), ctxChip("user", "Needed: 10"), ctxChip("alert-triangle", "Lack: 2")]),
-                  cluster([
-                    selectPill({ kind: "box", w: 10, h: 10, radius: ["radius/full", 9999], fill: ["semantic/error", "#EF4444"] }, "Urgent"),
-                    selectPill(ico9("bolt", "semantic/error", 14), "Hard"),
-                    actionDrop("Action"),
-                    iconChip("layout-grid"),
-                    {
-                      kind: "frame",
-                      dir: "row",
-                      width: 36,
-                      minHeight: 36,
-                      align: ["CENTER", "CENTER"],
-                      radius: ["radius/md", 6],
-                      fill: ["semantic/error-surface-soft", "#FEE2E2"],
-                      children: [ico9("x", "semantic/error", 16)]
-                    }
-                  ])
+                  cluster([urgencyChip("Urgent", "alert-triangle"), urgencyChip("Hard", "bolt"), splitBtn("Action"), iconBtn2("layout-grid"), closeBtn2()])
                 ]),
                 // ── pipeline: job identity + stage bar ────────────────────────────────
                 band([
@@ -5180,14 +5194,14 @@
                 // ── toolbar: bulk + toggle LEFT · pagination CENTER · view controls RIGHT ─
                 band([
                   cluster([
-                    actionDrop("Bulk Action"),
+                    splitBtn("Bulk Action"),
                     cluster([
                       { kind: "instance", component: "FormControlMaster", props: { type: "SwitchUnselected", state: "Enabled" }, hide: ["TEXT"] },
                       { kind: "text", value: "Recommended", style: "body/md-bold", color: "system/text-head" }
                     ], ["space/xs", 6])
                   ], ["space/lg", 12]),
                   { kind: "instance", component: "Pagination", props: { type: "Compact" } },
-                  cluster([iconChip("arrow-right"), iconChip("loader-2"), iconChip("settings"), iconChip("layout-grid")], ["space/xs", 6])
+                  cluster([iconBtn2("arrow-right"), iconBtn2("loader-2"), iconBtn2("settings"), iconBtn2("layout-grid")], ["space/xs", 6])
                 ]),
                 // ── the data table: 7 column stacks (56+96+240+240+180+240+226 = 1278) ──
                 {
@@ -5197,29 +5211,13 @@
                   align: ["MIN", "MIN"],
                   radius: ["radius/lg", 8],
                   children: [
-                    tcol(56, tc("OnlyCheckbox"), [tr("OnlyCheckbox"), tr("OnlyCheckbox"), tr("OnlyCheckbox")]),
-                    tcol(96, tc("OnlyTitle", "Photo"), [tr("OnlyPhoto"), tr("OnlyPhoto"), tr("OnlyPhoto")]),
-                    tcol(240, tc("FullSearch", "Candidate Name"), [
-                      tr("TextLink", "Drew Cano Bowo"),
-                      tr("TextLink", "Rosalee Melvin Sari"),
-                      tr("TextLink", "Joshua Wilson Rizky")
-                    ]),
-                    tcol(240, tc("FullSearch", "Last Position"), [
-                      tr("TextOnly", "Project Coordinator"),
-                      tr("TextOnly", "Program Manager"),
-                      tr("TextOnly", "Agile Coach")
-                    ]),
-                    tcol(180, tc("FullSelect", "Matching"), [
-                      matchCell("95%", "success"),
-                      matchCell("79%", "warning"),
-                      matchCell("55%", "error")
-                    ]),
-                    tcol(240, tc("FullSelect", "Status"), [
-                      statusCell("Applied", "Default"),
-                      statusCell("Submit to KAM", "Info"),
-                      statusCell("Hired", "Success")
-                    ]),
-                    tcol(226, tc("OnlyTitle", "Action"), [tr("ActionDropdown"), tr("ActionDropdown"), tr("ActionDropdown")])
+                    tcol(56, tc("OnlyCheckbox"), CANDIDATES.map(() => tr("OnlyCheckbox"))),
+                    tcol(96, tc("OnlyTitle", "Photo"), CANDIDATES.map(() => tr("OnlyPhoto"))),
+                    tcol(240, tc("FullSearch", "Candidate Name"), CANDIDATES.map((c) => tr("TextLink", c[0]))),
+                    tcol(240, tc("FullSearch", "Last Position"), CANDIDATES.map((c) => tr("TextOnly", c[1]))),
+                    tcol(180, tc("FullSelect", "Matching"), CANDIDATES.map((c) => matchCell(c[2], c[3]))),
+                    tcol(240, tc("FullSelect", "Status"), CANDIDATES.map((c) => statusCell(c[4], c[5]))),
+                    tcol(226, tc("OnlyTitle", "Action"), CANDIDATES.map(() => tr("ActionDropdown")))
                   ]
                 }
               ]
@@ -5237,48 +5235,6 @@
   var design_default = { meta: meta_default, tokens: foundations_default, components: components_default, pages: pages_default };
 
   // examples/presets.ts
-  var memberRow = (name, email, status) => ({
-    kind: "frame",
-    dir: "row",
-    width: "fill",
-    align: ["SPACE_BETWEEN", "CENTER"],
-    pad: ["space/xs", "space/3xs"],
-    children: [
-      {
-        kind: "frame",
-        dir: "row",
-        width: "hug",
-        align: ["MIN", "CENTER"],
-        gap: ["space/sm", 8],
-        children: [
-          { kind: "box", w: 36, h: 36, radius: ["radius/full", 9999], fill: ["brand/brand-surface-soft", "#DBEAFE"] },
-          {
-            kind: "frame",
-            dir: "col",
-            width: "hug",
-            align: ["MIN", "MIN"],
-            gap: ["space/3xs", 2],
-            children: [
-              { kind: "text", value: name, style: "body/md-bold", color: "system/text-head" },
-              { kind: "text", value: email, style: "body/sm", color: "system/text-mute" }
-            ]
-          }
-        ]
-      },
-      {
-        kind: "frame",
-        dir: "row",
-        width: "hug",
-        align: ["MIN", "CENTER"],
-        gap: ["space/sm", 8],
-        children: [
-          { kind: "instance", component: "StatusChip", props: { type: status } },
-          { kind: "instance", component: "IconButton", props: { type: "Ghost", state: "Default" } }
-        ]
-      }
-    ]
-  });
-  var rule = () => ({ kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" });
   var presets = [
     // ── THEME ────────────────────────────────────────────────────────────────────────────────
     {
@@ -5402,99 +5358,15 @@
       }
     },
     {
-      id: "app-screen",
+      // The REAL benchmark full page, imported straight from design/pages (one source of truth).
+      // It IS the worked example the Guide's "Page formulas" tab describes: 1366×768 app shell
+      // (full-height Sidebar + AppBar) → context/pipeline/toolbar bands → column-major data table,
+      // 100% composed from base components. Load it via "+ Add" to study a complete real screen.
+      id: "candidate-pipeline",
       scope: "pages",
-      label: "Page \xB7 Full app screen",
-      description: "A complete, realistic screen built ONLY from base components: breadcrumbs, header actions, tabs, search toolbar, a member list with status chips, and a toast.",
-      doc: {
-        pages: [
-          {
-            name: "App Screen",
-            node: {
-              kind: "frame",
-              dir: "col",
-              width: 960,
-              align: ["MIN", "MIN"],
-              pad: ["space/xxl", "space/xxl"],
-              gap: ["space/lg", 12],
-              fill: ["system/surface-soft", "#F9FAFB"],
-              children: [
-                { kind: "instance", component: "Breadcrumbs", props: { state: "Basic" } },
-                {
-                  kind: "frame",
-                  dir: "row",
-                  width: "fill",
-                  align: ["SPACE_BETWEEN", "CENTER"],
-                  children: [
-                    {
-                      kind: "frame",
-                      dir: "col",
-                      width: "hug",
-                      align: ["MIN", "MIN"],
-                      gap: ["space/3xs", 2],
-                      children: [
-                        { kind: "text", value: "Team members", style: "title/lg-bold", color: "system/text-head" },
-                        { kind: "text", value: "Manage who has access to this workspace.", style: "body/sm", color: "system/text-mute" }
-                      ]
-                    },
-                    {
-                      kind: "frame",
-                      dir: "row",
-                      width: "hug",
-                      align: ["MIN", "CENTER"],
-                      gap: ["space/sm", 8],
-                      children: [
-                        { kind: "instance", component: "Button", props: { type: "Outlined", state: "Default" }, overrides: { text: "Export" } },
-                        { kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Invite member" } }
-                      ]
-                    }
-                  ]
-                },
-                { kind: "instance", component: "Tabs", props: { type: "Basic Text Only" } },
-                {
-                  kind: "frame",
-                  dir: "row",
-                  width: "fill",
-                  align: ["SPACE_BETWEEN", "CENTER"],
-                  children: [
-                    { kind: "instance", component: "FormInputUsed", props: { type: "Search with Icon", state: "Inactive" } },
-                    {
-                      kind: "frame",
-                      dir: "row",
-                      width: "hug",
-                      align: ["MIN", "CENTER"],
-                      gap: ["space/sm", 8],
-                      children: [
-                        { kind: "instance", component: "Button", props: { type: "Tonal", state: "Default" }, overrides: { text: "Filters" } },
-                        { kind: "instance", component: "IconButton", props: { type: "Ghost", state: "Default" } }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  kind: "frame",
-                  dir: "col",
-                  width: "fill",
-                  align: ["MIN", "MIN"],
-                  pad: ["space/lg", "space/lg"],
-                  gap: ["space/sm", 8],
-                  radius: ["radius/lg", 8],
-                  fill: ["neutral/pure-white", "#FFFFFF"],
-                  stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
-                  children: [
-                    memberRow("Raihan A.", "raihan.a@example.com", "Success"),
-                    rule(),
-                    memberRow("Sinta W.", "sinta.w@example.com", "Warning"),
-                    rule(),
-                    memberRow("Bagus P.", "bagus.p@example.com", "Default")
-                  ]
-                },
-                { kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "All changes saved." } }
-              ]
-            }
-          }
-        ]
-      }
+      label: "Page \xB7 Candidate Pipeline (full benchmark)",
+      description: "The definitive full-page reference (1366\xD7768): Sidebar + AppBar + context bar + stage stepper + toolbar + a 7-column data table. Composed entirely from base components \u2014 study it to build your own pages.",
+      doc: { pages: [candidate_pipeline_default] }
     }
   ];
   var presets_default = presets;

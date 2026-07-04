@@ -9,41 +9,17 @@
 //   • theme-green — the canonical "retheme without touching components" demo.
 //   • badge / stat — the two smallest useful custom components (pill + card).
 //   • dashboard — a MINI page: a few base components composed together.
-//   • app-screen — a FULL page: a realistic screen built ONLY from base components
-//     (Breadcrumbs, Buttons, Tabs, search input, StatusChips, IconButtons, Toast).
+//   • candidate-pipeline — the FULL benchmark page, imported from design/pages (single source of
+//     truth — no duplication): the definitive "how to compose a real screen" reference, mirrored in
+//     the Guide's "Page formulas" tab. It's the whole app shell + bands + column-major table.
 // Every token referenced below already exists in design/foundations; every instance's props match
 // a real variant. (The `scope` field is metadata only.)
+//
+// Author: Raihan Allaam (@alamehan · https://alamehan.github.io/).
+
+import CandidatePipeline from "../design/pages/candidate-pipeline"
 
 export type Preset = { id: string; scope: "foundations" | "components" | "pages"; label: string; description: string; doc: any }
-
-// ── shared building shorthands (data only — expanded inline into each doc) ────────────────────
-const memberRow = (name: string, email: string, status: string) => ({
-	kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"],
-	pad: ["space/xs", "space/3xs"],
-	children: [
-		{
-			kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
-			children: [
-				{ kind: "box", w: 36, h: 36, radius: ["radius/full", 9999], fill: ["brand/brand-surface-soft", "#DBEAFE"] },
-				{
-					kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2],
-					children: [
-						{ kind: "text", value: name, style: "body/md-bold", color: "system/text-head" },
-						{ kind: "text", value: email, style: "body/sm", color: "system/text-mute" },
-					],
-				},
-			],
-		},
-		{
-			kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
-			children: [
-				{ kind: "instance", component: "StatusChip", props: { type: status } },
-				{ kind: "instance", component: "IconButton", props: { type: "Ghost", state: "Default" } },
-			],
-		},
-	],
-})
-const rule = () => ({ kind: "divider", fill: ["system/border-soft", "#E5E7EB"], width: "fill" })
 
 const presets: Preset[] = [
 	// ── THEME ────────────────────────────────────────────────────────────────────────────────
@@ -151,71 +127,15 @@ const presets: Preset[] = [
 		},
 	},
 	{
-		id: "app-screen",
+		// The REAL benchmark full page, imported straight from design/pages (one source of truth).
+		// It IS the worked example the Guide's "Page formulas" tab describes: 1366×768 app shell
+		// (full-height Sidebar + AppBar) → context/pipeline/toolbar bands → column-major data table,
+		// 100% composed from base components. Load it via "+ Add" to study a complete real screen.
+		id: "candidate-pipeline",
 		scope: "pages",
-		label: "Page · Full app screen",
-		description: "A complete, realistic screen built ONLY from base components: breadcrumbs, header actions, tabs, search toolbar, a member list with status chips, and a toast.",
-		doc: {
-			pages: [
-				{
-					name: "App Screen",
-					node: {
-						kind: "frame", dir: "col", width: 960, align: ["MIN", "MIN"],
-						pad: ["space/xxl", "space/xxl"], gap: ["space/lg", 12],
-						fill: ["system/surface-soft", "#F9FAFB"],
-						children: [
-							{ kind: "instance", component: "Breadcrumbs", props: { state: "Basic" } },
-							{
-								kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"],
-								children: [
-									{
-										kind: "frame", dir: "col", width: "hug", align: ["MIN", "MIN"], gap: ["space/3xs", 2],
-										children: [
-											{ kind: "text", value: "Team members", style: "title/lg-bold", color: "system/text-head" },
-											{ kind: "text", value: "Manage who has access to this workspace.", style: "body/sm", color: "system/text-mute" },
-										],
-									},
-									{
-										kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
-										children: [
-											{ kind: "instance", component: "Button", props: { type: "Outlined", state: "Default" }, overrides: { text: "Export" } },
-											{ kind: "instance", component: "Button", props: { type: "Filled", state: "Default" }, overrides: { text: "Invite member" } },
-										],
-									},
-								],
-							},
-							{ kind: "instance", component: "Tabs", props: { type: "Basic Text Only" } },
-							{
-								kind: "frame", dir: "row", width: "fill", align: ["SPACE_BETWEEN", "CENTER"],
-								children: [
-									{ kind: "instance", component: "FormInputUsed", props: { type: "Search with Icon", state: "Inactive" } },
-									{
-										kind: "frame", dir: "row", width: "hug", align: ["MIN", "CENTER"], gap: ["space/sm", 8],
-										children: [
-											{ kind: "instance", component: "Button", props: { type: "Tonal", state: "Default" }, overrides: { text: "Filters" } },
-											{ kind: "instance", component: "IconButton", props: { type: "Ghost", state: "Default" } },
-										],
-									},
-								],
-							},
-							{
-								kind: "frame", dir: "col", width: "fill", align: ["MIN", "MIN"],
-								pad: ["space/lg", "space/lg"], gap: ["space/sm", 8], radius: ["radius/lg", 8],
-								fill: ["neutral/pure-white", "#FFFFFF"], stroke: ["system/border-soft", "stroke/thin", "#E5E7EB", 1],
-								children: [
-									memberRow("Raihan A.", "raihan.a@example.com", "Success"),
-									rule(),
-									memberRow("Sinta W.", "sinta.w@example.com", "Warning"),
-									rule(),
-									memberRow("Bagus P.", "bagus.p@example.com", "Default"),
-								],
-							},
-							{ kind: "instance", component: "Toast", props: { style: "Filled", type: "Success" }, overrides: { text: "All changes saved." } },
-						],
-					},
-				},
-			],
-		},
+		label: "Page · Candidate Pipeline (full benchmark)",
+		description: "The definitive full-page reference (1366×768): Sidebar + AppBar + context bar + stage stepper + toolbar + a 7-column data table. Composed entirely from base components — study it to build your own pages.",
+		doc: { pages: [CandidatePipeline] },
 	},
 ]
 

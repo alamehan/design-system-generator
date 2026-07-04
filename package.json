@@ -4,6 +4,8 @@
 	"private": true,
 	"type": "module",
 	"description": "Design System → Figma: one JSON document rendered into Figma tokens, components, and pages.",
+	"author": "Raihan Allaam (@alamehan) <https://alamehan.github.io/>",
+	"homepage": "https://alamehan.github.io/",
 	"scripts": {
 		"build": "npm run build:main && npm run build:ui",
 		"build:main": "esbuild src/main.ts --bundle --format=iife --target=es2017 --outfile=code.js",

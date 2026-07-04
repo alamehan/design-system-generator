@@ -4,15 +4,15 @@
 > Compare ROOT against the value on the "DSG — Persistent Memory" page each session.
 > Match = the extracted zip is the expected state. Mismatch = STOP and investigate before editing.
 
-ROOT        ea59ab0a59df5eb5
+ROOT        fbe0bc965119d5fc
 FILES       113
 COMPONENTS  33 (files: 35)  Icon, Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, FormInputMaster, FormInputField, FormInputUsed, TextArea, RichTextEditor, FormControlMaster, FormControlUsed, RangeSlider, Breadcrumbs, ContextMenuItemMaster, ContextMenuUsed, Tabs, Avatar, InfoBlock, Pagination, TableColumn, TableRow, PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard
 PAGES       1  CandidatePipeline
 
 --- manifest (sha256[16]  path) ---
-c3f5ea658a95f041  CLAUDE.md
-789eb31b217a3689  README.md
-5d6c2320fa3afeca  design/README.md
+1ba5964ad132813b  CLAUDE.md
+e774b8ce62f816e4  README.md
+74f919bdb7b34f18  design/README.md
 28f8bc121c1bb555  design/components/_form-control.ts
 5a33d64a99e9a562  design/components/_form-input.ts
 5e909bf7a8aa7f49  design/components/app-bar.ts
@@ -40,7 +40,7 @@ a9a74a977f87cf5d  design/components/panel-section.ts
 87596a9b68c364b9  design/components/panel.ts
 c501f5f2e124f332  design/components/range-slider.ts
 a55001fcba4cea87  design/components/rich-text-editor.ts
-d4c77d378bb365f0  design/components/sidebar.ts
+6dcc4fe686099393  design/components/sidebar.ts
 10222da87a119b70  design/components/split-button.ts
 f7a4f78ef6925d16  design/components/status-chip.ts
 733556a5c54c6063  design/components/stepper.ts
@@ -58,7 +58,7 @@ a9be06b8d7dbbe23  design/foundations/paint-styles.ts
 590b1ad0c64dd4c0  design/foundations/typography.ts
 fa139700fdea22e9  design/index.ts
 39c07940cab27c16  design/meta.ts
-79b39c662fea8368  design/pages/candidate-pipeline.ts
+68238b4ffb569b1e  design/pages/candidate-pipeline.ts
 e77b171838a3fb1e  design/pages/index.ts
 cba687f7950cff10  design/templates/README.md
 140b674210b282f3  design/templates/component-composite.ts
@@ -73,12 +73,12 @@ c56cc95ee8136a26  docs/04-figma-api.md
 a835d207ab056281  docs/05-verification.md
 1bf9db8bcd1432a7  docs/06-roadmap.md
 0027027bf548a92e  docs/07-full-system-map.md
-45239264a36decfe  docs/08-coverage-map.md
+c507a460dfd26650  docs/08-coverage-map.md
 ec009e55ed447fc0  docs/MEMORY-AND-PLAN.md
-a2a4387912bdcd6f  examples/presets.ts
+1982b70b84ea1bc0  examples/presets.ts
 33e6f5477883fc1a  examples/toy.json
 73a43307e5d0af1f  manifest.json
-865fdccfcb3c0d3b  package.json
+ed5b7a7422361896  package.json
 b3238263c91abf08  reference/README.md
 6b150bdc352e4bc0  reference/e-systems-tokens.json
 9bd0ab0f4e1a0d4e  scripts/audit-nohalu.ts
@@ -87,7 +87,7 @@ e44587c57ad85c89  scripts/fingerprint.mjs
 0859a594ff88b1ed  scripts/gen-foundations.mjs
 f1bf426d3b627a1b  scripts/gen-icons.mjs
 4f6f3465fb10702b  scripts/rename-tokens.mjs
-7e44722caa4ff4c8  src/figma-stub.ts
+2a8425694c021507  src/figma-stub.ts
 9d5ea975fe08e13d  src/globals.d.ts
 8661838023dd1402  src/icons.extra.ts
 6bfc253e4ec6512e  src/icons.generated.ts
@@ -105,13 +105,13 @@ b734e29e37c1f319  src/registry.ts
 724df88fd41ef51e  src/render/color.ts
 e7814ea59300e81e  src/render/layout.ts
 75afa05537cc2696  src/render/showcase.ts
-ad4b25e9c71a7d03  src/render/specnode.ts
+d7ceecd0e70fbec9  src/render/specnode.ts
 813d90ace912ab66  src/schema.ts
 a685a08317d446d6  src/ui-preview.ts
 372d0560c10a9093  test/assert-bindings.ts
 1cdbb549a358071a  test/assert-component-layout.ts
 04a285f38df306b5  test/assert-composites.ts
-68eb0f835e57cd6d  test/assert-icons.ts
+4eb4c2b118ff3a8d  test/assert-icons.ts
 67cc52c3426fe1d6  test/assert-pages.ts
 162c86e5fb1e1061  test/assert-paints.ts
 e9379e380cd5a22c  test/assert-showcase.ts
@@ -119,7 +119,7 @@ e9379e380cd5a22c  test/assert-showcase.ts
 cb72720792e56ff6  test/assert-tokens.ts
 f48bc96ba3e538c8  test/assert-variant-layout.ts
 54e344813bd564b9  test/harness.ts
-f3480275da1a770f  test/preview.ts
+f1c790569f5b4161  test/preview.ts
 97893f68dc595436  test/staged.ts
 bfcf637458f912f3  tsconfig.json
-c9fb3f7481f0db19  ui.html
+fcbceca94d54754e  ui.html

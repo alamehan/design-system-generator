@@ -18,9 +18,11 @@ Button, IconButton, CustomButton, SplitButton, Chip, StatusChip, Toast, the Form
 RichTextEditor, the FormControl chain, RangeSlider, Breadcrumbs, the ContextMenu chain, Tabs) plus the
 **Fase C2 layout tier** for full pages (Avatar, InfoBlock, Pagination, TableColumn, TableRow,
 PanelSection, Panel, Modal, AppBar, Sidebar, Stepper, FilterField, CandidateCard) — many **composed
-from one another via instances** — plus Figma pages. **`design-system-master/`** (attached reference package: per-component JSON specs, catalog,
-foundations.json, and the 12 full-page benchmark screenshots in `screenshot_benchmark/`) is the
-grounding source for the C2+ tiers — read it, never extend it. `examples/toy.json` is a minimal second schema in **pure JSON**, kept to
+from one another via instances** — plus Figma pages (the first full-page sample is
+`design/pages/candidate-pipeline.ts`, faithful to benchmark _Index-1_, 1366×768, 100% instance-composed).
+The C2+ tiers were grounded on the **`design-system-master/`** reference package (per-component JSON specs +
+foundations.json + 12 full-page benchmark screenshots) — that folder was TEMPORARY and has since been
+removed; its specs are already re-authored into `design/`, so nothing consumes it now. `examples/toy.json` is a minimal second schema in **pure JSON**, kept to
 prove universality (the harness runs both — TS-authored AND raw JSON). Authoring guide: **`design/README.md`**.
 **Live status / inventory / handoff: `docs/08-coverage-map.md`** (THE current tracker; `docs/06-roadmap.md` +
 `docs/MEMORY-AND-PLAN.md` are earlier history).
@@ -254,6 +256,12 @@ instance { component, props?, overrides?, iconColor?, iconSize?, recolor?, hide?
 - `frame.minHeight`: `<number>` — a height FLOOR on a hug frame (grows with content; replaces spacer hacks)
 - `instance.overrides`: `{ text }` replaces the instance's first text node
 - **Instance composition overrides** (one master serves many uses — see `makeInstance`):
+  - `iconGlyph`: glyph name — swap the FIRST icon glyph in the instance (the component's CONTENT icon;
+    trailing affordance glyphs — a Chip's chevron/x, SplitButton's dropdown chevron — stay). Real Figma:
+    via `swapComponent` on the nested Icon INSTANCE (structural insert/remove inside instances THROWS —
+    a v1 replace-node attempt silently failed and LEAKED orphan glyphs onto the current page); stub/
+    preview: glyph-node rename (preview renders by name). Runs before `iconColor`. `assert-icons`
+    validates the name.
   - `iconColor`: color token — recolor every icon GLYPH in the instance (recursive, but ONLY subtrees
     named `icon`/`icon:<glyph>` — never the instance's own filled root; recoloring wider was the real
     Tabs bug where the active Elevated tab's white pill turned ink-colored)

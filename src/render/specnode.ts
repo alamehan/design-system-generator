@@ -177,6 +177,47 @@ function makeSpacer(node: any): any {
 	return f
 }
 
+// Swap the FIRST icon glyph in an instance — the data-side twin of Figma's "swap the nested Icon
+// instance" workflow (IconButton/Chip declare their LEADING Icon as the swappable property).
+// Only the FIRST glyph is swapped on purpose: trailing affordance glyphs (a Chip's chevron/x, a
+// SplitButton's dropdown chevron) are anatomy, not content.
+//
+// HOW (learned the hard way): real Figma CANNOT restructure nodes inside an instance — insert/
+// remove throw, and the v1 "replace the glyph node" approach silently failed AND leaked its
+// freshly-created replacement glyphs as orphans onto the user's current page. Swapping a NESTED
+// INSTANCE is a first-class override though → InstanceNode.swapComponent(the Icon master's target
+// glyph variant). Under the stub/preview (plain clones without swapComponent) the glyph node is
+// RENAMED instead — the preview renders glyphs BY NAME ("icon:<glyph>"), so the fallback is
+// visually exact there, and no node is ever created → nothing can leak.
+function swapFirstIconGlyph(root: any, glyph: string): void {
+	const m = MASTERS.get("Icon")
+	const target = m ? m.variants.find((v) => String(v.props && (v.props as any).glyph) === glyph) : null
+	const renameGlyphNodes = (n: any) => {
+		const nm = typeof n.name === "string" ? n.name : ""
+		if (nm === "icon" || nm.indexOf("icon:") === 0) try { n.name = "icon:" + glyph } catch {}
+		for (const ch of n.children || []) renameGlyphNodes(ch)
+	}
+	const walk = (n: any): boolean => {
+		for (const ch of n.children || []) {
+			const nm = typeof ch.name === "string" ? ch.name : ""
+			if (ch.type === "INSTANCE" && nm === "Icon") {
+				if (target && typeof ch.swapComponent === "function") {
+					try { ch.swapComponent(target.component); return true } catch {}
+				}
+				renameGlyphNodes(ch)
+				return true
+			}
+			if (nm === "icon" || nm.indexOf("icon:") === 0) {
+				renameGlyphNodes(ch)
+				return true
+			}
+			if (walk(ch)) return true
+		}
+		return false
+	}
+	walk(root)
+}
+
 // Recolor an instance's icon GLYPHS to a bound token — the per-instance icon override that makes the
 // shared Icon component usable in different-colored contexts (white on Filled, brand on Outlined) WITHOUT
 // editing the master. ONLY glyph subtrees are touched: makeIcon names every glyph node "icon:<glyph>"
@@ -230,6 +271,8 @@ async function makeInstance(node: any): Promise<any> {
 			try { t.characters = String(node.overrides.text) } catch {}
 		}
 	}
+	// Per-instance icon GLYPH swap — must run BEFORE iconColor so the fresh glyph gets recolored.
+	if (typeof node.iconGlyph === "string") try { swapFirstIconGlyph(inst, node.iconGlyph) } catch {}
 	// Per-instance icon color override (e.g. an Icon instance turns white inside a Filled button).
 	if (node.iconColor) recolorIcon(inst, node.iconColor)
 	// Per-instance icon SIZE override — the Icon master renders its glyph at 20px; rescale the whole
